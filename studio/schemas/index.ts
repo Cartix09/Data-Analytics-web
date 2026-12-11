@@ -1,27 +1,37 @@
+import { localeString, localeText, localeStringList, qaItem } from "./locale";
 import { siteSettings } from "./siteSettings";
 import { homepage } from "./homepage";
+import { founder } from "./founder";
 import { course } from "./course";
 import { service } from "./service";
-import { studentHub } from "./studentHub";
 import { faqGroup } from "./faq";
 import { resourcePost } from "./resource";
-import { translation } from "./translation";
-import { learningCourse } from "./learningCourse";
-import { learningModule } from "./learningModule";
-import { lesson } from "./lesson";
-import { studentAccess } from "./studentAccess";
+import { studentHub } from "./studentHub";
+import { portalCatalog, portalEnrollments } from "./portal";
 
 export const schemaTypes = [
+  localeString,
+  localeText,
+  localeStringList,
+  qaItem,
   siteSettings,
   homepage,
-  studentHub,
+  founder,
   course,
   service,
   faqGroup,
   resourcePost,
-  translation,
-  learningCourse,
-  learningModule,
-  lesson,
-  studentAccess,
+  studentHub,
+  portalCatalog,
+  portalEnrollments,
 ];
+
+/** Types edited as a single fixed document. */
+export const SINGLETONS: Record<string, string> = {
+  siteSettings: "siteSettings",
+  homepage: "homepage",
+  founder: "founder",
+  studentHub: "studentHub",
+  portalCatalog: "portal.catalog",
+  portalEnrollments: "portal.enrollments",
+};

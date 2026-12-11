@@ -1,47 +1,35 @@
 import type { Metadata } from "next";
 import { site } from "@/content/site";
+import { getDict, getLocale } from "@/lib/i18n";
+import type { Dictionary } from "@/content/i18n/en";
 
-interface BuildMetadataInput {
-  title: string;
-  description?: string;
-  path?: string;
-  noindex?: boolean;
-  ogImage?: string;
-}
+type PageKey = keyof Dictionary["meta"]["pages"];
 
-export function buildMetadata({
-  title,
-  description = site.description,
-  path = "/",
-  noindex = false,
-  ogImage = "/og/default.svg",
-}: BuildMetadataInput): Metadata {
-  const url = `${site.url}${path}`;
-  const fullTitle = title.includes(site.name) ? title : `${title} · ${site.name}`;
+/** Localized title/description, canonical URL and Open Graph for a page. */
+export async function pageMetadata(
+  page: PageKey | { title: string; description: string },
+  path: string,
+  opts: { noindex?: boolean } = {}
+): Promise<Metadata> {
+  const locale = await getLocale();
+  const d = getDict(locale);
+  const m = typeof page === "string" ? d.meta.pages[page] : page;
+  const url = `${site.url}${path === "/" ? "" : path}`;
+  const isHome = path === "/";
   return {
-    title: fullTitle,
-    description,
-    metadataBase: new URL(site.url),
+    title: isHome ? { absolute: m.title } : m.title,
+    description: m.description,
     alternates: { canonical: url },
-    robots: noindex ? { index: false, follow: false } : { index: true, follow: true },
+    robots: opts.noindex ? { index: false, follow: false } : undefined,
     openGraph: {
-      title: fullTitle,
-      description,
+      title: isHome ? m.title : `${m.title} · ${site.name}`,
+      description: m.description,
       url,
       siteName: site.name,
-      images: [{ url: ogImage, width: 1200, height: 630, alt: site.name }],
+      locale: d.meta.ogLocale,
       type: "website",
-      locale: "en_US",
+      images: [{ url: "/og/default.svg", width: 1200, height: 630, alt: site.name }],
     },
-    twitter: {
-      card: "summary_large_image",
-      title: fullTitle,
-      description,
-      images: [ogImage],
-    },
-    icons: {
-      icon: "/favicon.svg",
-      apple: "/apple-touch-icon.png",
-    },
+    twitter: { card: "summary_large_image", title: m.title, description: m.description },
   };
 }

@@ -1,41 +1,30 @@
-import { defineType, defineField } from "sanity";
+import { defineArrayMember, defineField, defineType } from "sanity";
 
-/**
- * A grouped FAQ document. `slot` decides where the group is rendered.
- */
 export const faqGroup = defineType({
   name: "faqGroup",
   title: "FAQ group",
   type: "document",
   fields: [
-    defineField({ name: "title", title: "Group title (internal)", type: "string" }),
     defineField({
       name: "slot",
       title: "Where it appears",
       type: "string",
       options: {
         list: [
-          { title: "Home / Courses page", value: "home" },
+          { title: "Homepage", value: "home" },
           { title: "Consulting page", value: "consulting" },
-          { title: "Student Hub", value: "studentHub" },
-          { title: "Course detail (per-course)", value: "course" },
         ],
+        layout: "radio",
       },
+      validation: (rule) => rule.required(),
     }),
-    defineField({
-      name: "items",
-      title: "Q & A entries",
-      type: "array",
-      of: [
-        {
-          type: "object",
-          fields: [
-            { name: "q", title: "Question", type: "string" },
-            { name: "a", title: "Answer", type: "text", rows: 4 },
-          ],
-        },
-      ],
-    }),
+    defineField({ name: "items", title: "Questions", type: "array", of: [defineArrayMember({ type: "qaItem" })] }),
   ],
-  preview: { select: { title: "title", subtitle: "slot" } },
+  preview: {
+    select: { slot: "slot", items: "items" },
+    prepare: ({ slot, items }) => ({
+      title: slot === "consulting" ? "Consulting FAQ" : "Homepage FAQ",
+      subtitle: `${(items as unknown[] | undefined)?.length ?? 0} questions`,
+    }),
+  },
 });
