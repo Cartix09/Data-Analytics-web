@@ -1,174 +1,92 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Check } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import type { Dictionary } from "@/content/i18n/en";
+import type { Locale } from "@/content/types";
 import { cn } from "@/lib/cn";
-
-const Schema = z.object({
-  name: z.string().min(2, "Tell us your name."),
-  email: z.string().email("Enter a valid email address."),
-  availability: z.array(z.string()).min(1, "Pick at least one slot that works."),
-  note: z.string().optional(),
-});
-type FormValues = z.infer<typeof Schema>;
+import { FormError, FormSuccess, Honeypot } from "./FormStatus";
+import { isEmail, useFormSubmit } from "./useFormSubmit";
 
 interface Props {
-  slots: readonly string[];
+  t: Dictionary["forms"];
+  hub: Dictionary["studentHub"]["availability"];
+  locale: Locale;
+  email: string;
+  slots: string[];
 }
 
-export function AvailabilityForm({ slots }: Props) {
-  const [done, setDone] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors },
-    reset,
-  } = useForm<FormValues>({
-    resolver: zodResolver(Schema),
-    defaultValues: { name: "", email: "", availability: [], note: "" },
-  });
+export function AvailabilityForm({ t, hub, locale, email, slots }: Props) {
+  const [v, setV] = useState({ name: "", email: "", note: "", website: "" });
+  const [picked, setPicked] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Partial<Record<"name" | "email" | "slots", string>>>({});
+  const { state, submit } = useFormSubmit("/api/availability");
 
-  const selected = watch("availability") ?? [];
+  const toggle = (s: string) => setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
 
-  const toggle = (slot: string) => {
-    const next = selected.includes(slot)
-      ? selected.filter((s) => s !== slot)
-      : [...selected, slot];
-    setValue("availability", next, { shouldValidate: true });
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (v.name.trim().length < 2) next.name = t.errors.name;
+    if (!isEmail(v.email)) next.email = t.errors.email;
+    if (!picked.length) next.slots = t.errors.slots;
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    await submit({ ...v, availability: picked, locale });
   };
 
-  const onSubmit = async (values: FormValues) => {
-    setSubmitting(true);
-    try {
-      await fetch("/api/availability", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      setDone(true);
-      reset();
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (done) {
-    return (
-      <div className="rounded-xl border border-border-light bg-white p-6 md:p-8" role="status">
-        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/10 text-accent-strong">
-          <Check size={18} aria-hidden />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">Thanks - got it.</h3>
-        <p className="mt-2 text-sm text-muted-light">
-          We&rsquo;ll use your availability when we schedule the next live session block.
-        </p>
-      </div>
-    );
-  }
+  if (state.status === "success") return <FormSuccess title={t.success.availabilityTitle} body={t.success.availabilityBody} />;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="avail-name" className="mb-2 block text-sm font-medium">
-            Name
-          </label>
-          <Input
-            id="avail-name"
-            placeholder="Your full name"
-            invalid={!!errors.name}
-            {...register("name")}
-          />
-          {errors.name ? (
-            <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
-          ) : null}
-        </div>
-        <div>
-          <label htmlFor="avail-email" className="mb-2 block text-sm font-medium">
-            Email
-          </label>
-          <Input
-            id="avail-email"
-            type="email"
-            placeholder="you@email.com"
-            invalid={!!errors.email}
-            {...register("email")}
-          />
-          {errors.email ? (
-            <p className="mt-1 text-xs text-danger">{errors.email.message}</p>
-          ) : null}
-        </div>
+    <form onSubmit={onSubmit} noValidate className="relative space-y-6">
+      <Honeypot value={v.website} onChange={(val) => setV((s) => ({ ...s, website: val }))} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="av-name" label={t.name} error={errors.name}>
+          <Input id="av-name" autoComplete="name" value={v.name} onChange={(e) => setV((s) => ({ ...s, name: e.target.value }))} invalid={!!errors.name} />
+        </Field>
+        <Field id="av-email" label={t.email} error={errors.email}>
+          <Input id="av-email" type="email" inputMode="email" autoComplete="email" value={v.email} onChange={(e) => setV((s) => ({ ...s, email: e.target.value }))} invalid={!!errors.email} />
+        </Field>
       </div>
-
       <fieldset>
-        <legend className="mb-3 block text-sm font-medium">
-          When are you generally free?
-        </legend>
+        <legend className="mb-2.5 text-[13.5px] font-medium">{hub.slotsLabel}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {slots.map((slot) => {
-            const isSelected = selected.includes(slot);
+          {slots.map((s) => {
+            const on = picked.includes(s);
             return (
-              <button
-                type="button"
-                key={slot}
-                aria-pressed={isSelected}
-                onClick={() => toggle(slot)}
+              <label
+                key={s}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-left text-sm font-medium transition-all duration-150 ease-out-soft",
-                  isSelected
-                    ? "border-accent bg-accent/10 text-accent-strong"
-                    : "border-border-light bg-white text-text-on-light hover:border-text-on-light/30"
+                  "press flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3.5 text-[14.5px] transition-colors",
+                  on ? "border-ink bg-ink text-fg-inverse" : "border-line-strong bg-white hover:border-fg/40"
                 )}
               >
-                <span>{slot}</span>
-                <span
-                  className={cn(
-                    "flex h-5 w-5 items-center justify-center rounded border",
-                    isSelected
-                      ? "bg-accent border-accent text-text-on-light"
-                      : "border-border-light"
-                  )}
-                  aria-hidden
-                >
-                  {isSelected ? <Check size={12} /> : null}
+                <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle(s)} />
+                <span className={cn("inline-flex h-4 w-4 items-center justify-center rounded-[4px] border", on ? "border-accent bg-accent text-ink" : "border-line-strong")}>
+                  {on ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden /> : null}
                 </span>
-              </button>
+                {s}
+              </label>
             );
           })}
         </div>
-        {errors.availability ? (
-          <p className="mt-2 text-xs text-danger">{errors.availability.message}</p>
+        {errors.slots ? (
+          <p role="alert" className="mt-2 text-[13px] text-danger">
+            {errors.slots}
+          </p>
         ) : null}
       </fieldset>
-
-      <div>
-        <label htmlFor="avail-note" className="mb-2 block text-sm font-medium">
-          Anything else? <span className="font-normal text-muted-light">(optional)</span>
-        </label>
-        <Textarea
-          id="avail-note"
-          placeholder="Time zone, scheduling constraints, conflicts, etc."
-          {...register("note")}
-        />
-      </div>
-
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-muted-light">
-          We use this to choose live session times that work for most students.
-        </p>
-        <Button type="submit" disabled={submitting}>
-          Send availability
-        </Button>
-      </div>
+      <Field id="av-note" label={hub.note}>
+        <Textarea id="av-note" className="min-h-[96px]" placeholder={hub.notePlaceholder} value={v.note} onChange={(e) => setV((s) => ({ ...s, note: e.target.value }))} />
+      </Field>
+      <FormError state={state} errors={t.errors} email={email} />
+      <Button type="submit" size="lg" arrow disabled={state.status === "sending"} className="w-full sm:w-auto">
+        {state.status === "sending" ? t.sending : hub.send}
+      </Button>
     </form>
   );
 }

@@ -1,30 +1,23 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
+import { handleForm, lines } from "@/lib/forms";
 
 const Schema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  availability: z.array(z.string().min(1)).min(1, "Pick at least one slot."),
-  note: z.string().max(2000).optional(),
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(200),
+  availability: z.array(z.string().trim().min(1).max(80)).min(1).max(20),
+  note: z.string().trim().max(2000).optional(),
+  locale: z.enum(["en", "az"]).optional(),
 });
 
 export async function POST(req: Request) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
-  }
-
-  const parsed = Schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { ok: false, error: "Validation failed", issues: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  // MVP: log only. Wire to Resend / a Google Sheet / a Notion DB in Phase 2.
-  console.log("[availability]", JSON.stringify(parsed.data));
-  return NextResponse.json({ ok: true });
+  return handleForm(req, Schema, "availability", (d) => ({
+    subject: `[ANLYTICS] Availability from ${d.name}`,
+    replyTo: d.email,
+    text: lines([
+      ["Name", d.name],
+      ["Email", d.email],
+      ["Slots", d.availability.join(", ")],
+      ["Language", d.locale],
+    ]) + (d.note ? `\n\nNote:\n${d.note}` : ""),
+  }));
 }

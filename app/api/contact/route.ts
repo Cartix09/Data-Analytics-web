@@ -1,31 +1,25 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
+import { handleForm, lines } from "@/lib/forms";
 
 const Schema = z.object({
   intent: z.enum(["course", "consulting", "corporate", "other"]),
-  name: z.string().min(2),
-  email: z.string().email(),
-  company: z.string().optional(),
-  message: z.string().min(10),
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(200),
+  company: z.string().trim().max(160).optional(),
+  message: z.string().trim().min(10).max(5000),
+  locale: z.enum(["en", "az"]).optional(),
 });
 
 export async function POST(req: Request) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
-  }
-
-  const parsed = Schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { ok: false, error: "Validation failed", issues: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  // MVP: log only. Wire to Resend/Postmark/Customer.io in Phase 2.
-  console.log("[contact]", JSON.stringify(parsed.data));
-  return NextResponse.json({ ok: true });
+  return handleForm(req, Schema, "contact", (d) => ({
+    subject: `[ANLYTICS] ${d.intent} enquiry from ${d.name}`,
+    replyTo: d.email,
+    text: lines([
+      ["Type", d.intent],
+      ["Name", d.name],
+      ["Email", d.email],
+      ["Company", d.company],
+      ["Language", d.locale],
+    ]) + `\n\n${d.message}`,
+  }));
 }

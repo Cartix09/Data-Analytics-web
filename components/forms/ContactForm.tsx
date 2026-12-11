@@ -1,177 +1,84 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Check, Send } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { RadioChipGroup } from "@/components/ui/RadioChipGroup";
+import type { Dictionary } from "@/content/i18n/en";
+import type { Locale } from "@/content/types";
+import { FormError, FormSuccess, Honeypot } from "./FormStatus";
+import { isEmail, useFormSubmit } from "./useFormSubmit";
 
-const intents = [
-  { value: "consulting", label: "Consulting inquiry" },
-  { value: "corporate", label: "Corporate training" },
-  { value: "course", label: "Course question" },
-  { value: "other", label: "Other" },
-];
+type Intent = "consulting" | "corporate" | "course" | "other";
 
-const Schema = z.object({
-  intent: z.enum(["course", "consulting", "corporate", "other"]),
-  name: z.string().min(2, "Tell us your name."),
-  email: z.string().email("Enter a valid email address."),
-  company: z.string().optional(),
-  message: z.string().min(10, "A sentence or two helps us reply well."),
-});
-type FormValues = z.infer<typeof Schema>;
+interface Props {
+  t: Dictionary["forms"];
+  common: Dictionary["common"];
+  locale: Locale;
+  email: string;
+  initialIntent?: string;
+}
 
-export function ContactForm() {
-  const [done, setDone] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors },
-    reset,
-  } = useForm<FormValues>({
-    resolver: zodResolver(Schema),
-    defaultValues: {
-      intent: "consulting",
-      name: "",
-      email: "",
-      company: "",
-      message: "",
-    },
-  });
+export function ContactForm({ t, common, locale, email, initialIntent }: Props) {
+  const start: Intent = (["consulting", "corporate", "course", "other"] as const).includes(initialIntent as Intent)
+    ? (initialIntent as Intent)
+    : "consulting";
+  const [intent, setIntent] = useState<Intent>(start);
+  const [values, setValues] = useState({ name: "", email: "", company: "", message: "", website: "" });
+  const [errors, setErrors] = useState<Partial<Record<"name" | "email" | "message", string>>>({});
+  const { state, submit } = useFormSubmit("/api/contact");
 
-  const intent = watch("intent");
+  const set = (k: keyof typeof values) => (v: string) => setValues((s) => ({ ...s, [k]: v }));
 
-  const onSubmit = async (values: FormValues) => {
-    setSubmitting(true);
-    try {
-      await fetch("/api/contact", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      setDone(true);
-      reset();
-    } finally {
-      setSubmitting(false);
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (values.name.trim().length < 2) next.name = t.errors.name;
+    if (!isEmail(values.email)) next.email = t.errors.email;
+    if (values.message.trim().length < 10) next.message = t.errors.message;
+    setErrors(next);
+    if (Object.keys(next).length) {
+      document.getElementById(`contact-${Object.keys(next)[0]}`)?.focus();
+      return;
     }
+    await submit({ ...values, intent, locale });
   };
 
-  if (done) {
-    return (
-      <div className="rounded-xl border border-border-light bg-white p-8" role="status">
-        <div className="flex h-12 w-12 items-center justify-center rounded-md bg-accent/10 text-accent-strong">
-          <Check size={20} aria-hidden />
-        </div>
-        <h3 className="mt-4 text-xl font-semibold">Message received.</h3>
-        <p className="mt-2 text-muted-light">
-          We&rsquo;ll reply within one business day. If your inquiry is time-sensitive, you can also email{" "}
-          <a className="underline hover:text-accent-strong" href="mailto:hello@anlytics.com">
-            hello@anlytics.com
-          </a>
-          .
-        </p>
-      </div>
-    );
-  }
+  if (state.status === "success") return <FormSuccess title={t.success.contactTitle} body={t.success.contactBody} email={email} />;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form onSubmit={onSubmit} noValidate className="relative space-y-6">
+      <Honeypot value={values.website} onChange={set("website")} />
       <div>
-        <label className="mb-3 block text-sm font-medium">What&rsquo;s this about?</label>
+        <p className="mb-2.5 text-[13.5px] font-medium">{t.whatAbout}</p>
         <RadioChipGroup
-          name="intent"
-          options={intents}
+          label={t.whatAbout}
           value={intent}
-          onChange={(v) => setValue("intent", v as FormValues["intent"])}
+          onChange={(v) => setIntent(v as Intent)}
+          options={(["consulting", "corporate", "course", "other"] as const).map((v) => ({ value: v, label: t.intents[v] }))}
         />
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="name" className="mb-2 block text-sm font-medium">
-            Name
-          </label>
-          <Input
-            id="name"
-            placeholder="Your full name"
-            invalid={!!errors.name}
-            aria-invalid={!!errors.name}
-            aria-describedby={errors.name ? "name-error" : undefined}
-            {...register("name")}
-          />
-          {errors.name ? (
-            <p id="name-error" className="mt-1 text-xs text-danger" aria-live="polite">
-              {errors.name.message}
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-medium">
-            Email
-          </label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="you@company.com"
-            invalid={!!errors.email}
-            aria-invalid={!!errors.email}
-            aria-describedby={errors.email ? "email-error" : undefined}
-            {...register("email")}
-          />
-          {errors.email ? (
-            <p id="email-error" className="mt-1 text-xs text-danger" aria-live="polite">
-              {errors.email.message}
-            </p>
-          ) : null}
-        </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="contact-name" label={t.name} error={errors.name}>
+          <Input id="contact-name" autoComplete="name" placeholder={t.namePlaceholder} value={values.name} onChange={(e) => set("name")(e.target.value)} invalid={!!errors.name} aria-describedby={errors.name ? "contact-name-error" : undefined} />
+        </Field>
+        <Field id="contact-email" label={t.email} error={errors.email}>
+          <Input id="contact-email" type="email" inputMode="email" autoComplete="email" placeholder={t.emailPlaceholder} value={values.email} onChange={(e) => set("email")(e.target.value)} invalid={!!errors.email} aria-describedby={errors.email ? "contact-email-error" : undefined} />
+        </Field>
       </div>
-
-      <div>
-        <label htmlFor="company" className="mb-2 block text-sm font-medium">
-          Company <span className="font-normal text-muted-light">(optional)</span>
-        </label>
-        <Input id="company" placeholder="Where you work" {...register("company")} />
-      </div>
-
-      <div>
-        <label htmlFor="message" className="mb-2 block text-sm font-medium">
-          Message
-        </label>
-        <Textarea
-          id="message"
-          placeholder={
-            intent === "consulting"
-              ? "What you're trying to fix or build, current stack, and timeline."
-              : intent === "corporate"
-                ? "Team size, current tools, and what good looks like."
-                : intent === "course"
-                  ? "Where you are now, where you'd like to be, and any course questions."
-                  : "Tell us what's on your mind."
-          }
-          invalid={!!errors.message}
-          aria-invalid={!!errors.message}
-          aria-describedby={errors.message ? "message-error" : undefined}
-          {...register("message")}
-        />
-        {errors.message ? (
-          <p id="message-error" className="mt-1 text-xs text-danger" aria-live="polite">
-            {errors.message.message}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-muted-light">We reply within one business day.</p>
-        <Button type="submit" disabled={submitting}>
-          <Send size={14} aria-hidden /> Send message
+      <Field id="contact-company" label={t.company} optional={common.optional}>
+        <Input id="contact-company" autoComplete="organization" placeholder={t.companyPlaceholder} value={values.company} onChange={(e) => set("company")(e.target.value)} />
+      </Field>
+      <Field id="contact-message" label={t.message} error={errors.message}>
+        <Textarea id="contact-message" placeholder={t.messagePlaceholders[intent]} value={values.message} onChange={(e) => set("message")(e.target.value)} invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} />
+      </Field>
+      <FormError state={state} errors={t.errors} email={email} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[13px] text-fg-muted">{t.sla}</p>
+        <Button type="submit" size="lg" arrow disabled={state.status === "sending"} className="w-full sm:w-auto">
+          {state.status === "sending" ? t.sending : t.send}
         </Button>
       </div>
     </form>
