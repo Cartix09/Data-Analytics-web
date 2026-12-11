@@ -198,6 +198,27 @@ test.describe("department explorer", () => {
     await expect(tabs.getByRole("tab", { name: "Executive Management" })).toBeFocused();
   });
 
+  test("switching department never shows the previous measure in transit", async ({ page }) => {
+    await page.goto("/consulting?team=finance#solutions", { waitUntil: "networkidle" });
+    // Click and sample every frame for longer than the tween: a currency total must never
+    // glide into the forecast accuracy figure (it once showed "129.4%").
+    const values = await page.evaluate(async () => {
+      const tab = [...document.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent?.trim() === "Supply Chain")!;
+      tab.click();
+      const seen: number[] = [];
+      const start = performance.now();
+      while (performance.now() - start < 900) {
+        const text = document.querySelector("#fn-panel .dash-kpis .subgrid-card")?.textContent ?? "";
+        const m = text.match(/(\d[\d,]*\.?\d*)%/);
+        if (text.includes("Forecast accuracy") && m) seen.push(parseFloat(m[1].replace(/,/g, "")));
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return seen;
+    });
+    expect(values.length).toBeGreaterThan(0);
+    expect(Math.max(...values)).toBeLessThanOrEqual(100);
+  });
+
   test("a shared link opens the chosen department", async ({ page }) => {
     await page.goto("/consulting?team=bi#solutions", { waitUntil: "networkidle" });
     await expect(page.getByRole("tab", { name: "Business Intelligence" })).toHaveAttribute("aria-selected", "true");
