@@ -1,238 +1,203 @@
-import { Check } from "lucide-react";
+import { Check, CalendarClock, Mail } from "lucide-react";
+import { getLocale } from "@/lib/i18n";
+import { getContent, getPageDict, getSiteConfig } from "@/lib/content";
+import { bookingHref } from "@/lib/booking";
+import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
-import { Container } from "@/components/ui/Container";
-import { Eyebrow } from "@/components/ui/Eyebrow";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
-import { BookingEmbed } from "@/components/consulting/BookingEmbed";
-import { Methodology } from "@/components/sections/Methodology";
-import { FaqAccordion } from "@/components/sections/FaqAccordion";
-import { FinalCtaBand } from "@/components/sections/FinalCtaBand";
-import { FadeInUp } from "@/components/motion/FadeInUp";
-import { ShowcaseDashboard } from "@/components/dashboard-mockup/ShowcaseDashboard";
-import { services, engagementModels, stacks } from "@/content/services";
-import { consultingFaq } from "@/content/faq";
-import { buildMetadata } from "@/lib/seo";
+import { Kicker } from "@/components/ui/Kicker";
+import { Dashboard } from "@/components/dashboard/Dashboard";
+import { BeforeAfter } from "@/components/sections/BeforeAfter";
+import { Method } from "@/components/sections/Method";
+import { FaqSection } from "@/components/sections/FaqSection";
+import { FinalCta } from "@/components/sections/FinalCta";
+import { ServiceIcon } from "@/components/consulting/ServiceIcon";
+import { Reveal } from "@/components/motion/Reveal";
 
-export const metadata = buildMetadata({
-  title: "Consulting",
-  description:
-    "Power BI dashboard builds, reporting automation, and analytics audits, delivered by an analytics team that works with real business reporting every day.",
-  path: "/consulting",
-});
+export const generateMetadata = () => pageMetadata("consulting", "/consulting");
 
-export default function ConsultingPage() {
+export default async function ConsultingPage() {
+  const locale = await getLocale();
+  const [dict, content, site] = await Promise.all([getPageDict(locale), getContent(locale), getSiteConfig()]);
+  const t = dict.consultingPage;
+  const book = bookingHref(site);
+  const external = book.startsWith("http");
+
   return (
     <>
       <PageHero
-        eyebrow="Consulting"
-        title="Reporting that earns its place on the leadership screen."
-        subtitle="Power BI dashboard builds, reporting automation, and analytics audits, delivered by an analytics team that works with real business reporting every day."
-        tone="dark"
-      >
-        <div className="flex flex-wrap gap-3">
-          <Button href="#book" size="lg">
-            Book a consultation
-          </Button>
-          <Button href="#how-we-work" variant="secondary-dark" size="lg">
-            See how we work
-          </Button>
-        </div>
-      </PageHero>
+        kicker={t.hero.eyebrow}
+        title={t.hero.title}
+        subtitle={t.hero.subtitle}
+        actions={
+          <>
+            <Button href={book} variant="accent" size="lg" arrow>
+              {t.hero.primaryCta}
+            </Button>
+            <Button href="#method" variant="outline-dark" size="lg">
+              {t.hero.secondaryCta}
+            </Button>
+          </>
+        }
+      />
 
-      {/* Services */}
-      <Section tone="light">
-        <Container>
-          <FadeInUp className="max-w-2xl">
-            <Eyebrow>Services</Eyebrow>
-            <h2 className="mt-4 text-display-md md:text-display-lg text-balance">
-              Hands-on analytics support for teams that need working reporting systems.
-            </h2>
-          </FadeInUp>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 items-stretch">
-            {services.map((s, i) => (
-              <FadeInUp key={s.slug} delay={i * 0.04} id={s.slug} className="h-full">
-                <Card hover className="h-full flex flex-col">
-                  <div className="flex items-start gap-5">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-strong text-xl font-semibold">
-                      0{i + 1}
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-xl font-semibold leading-snug min-h-[3.25rem]">
-                        {s.title}
-                      </h3>
-                      <p className="mt-2 text-sm text-muted-light leading-relaxed">
-                        {s.summary}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-6 grid gap-6 sm:grid-cols-2 flex-1">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-muted-light">
-                        Outcomes
-                      </p>
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {s.outcomes.map((o) => (
-                          <li key={o} className="flex gap-2">
-                            <Check
-                              size={14}
-                              aria-hidden
-                              className="mt-1 text-accent-strong shrink-0"
-                            />
-                            <span className="leading-relaxed">{o}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-muted-light">
-                        Deliverables
-                      </p>
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {s.deliverables.map((d) => (
-                          <li key={d} className="flex gap-2">
-                            <span className="text-accent-strong shrink-0">-</span>
-                            <span className="leading-relaxed">{d}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </Card>
-              </FadeInUp>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      {/* Methodology */}
-      <div id="how-we-work">
-        <Methodology tone="dark" />
-      </div>
-
-      {/* Stacks */}
-      <Section tone="white" spacing="tight">
-        <Container>
-          <FadeInUp className="text-center max-w-2xl mx-auto">
-            <Eyebrow>Stacks we work in</Eyebrow>
-            <h2 className="mt-4 text-display-md text-balance">
-              We meet you where your data already lives.
-            </h2>
-          </FadeInUp>
-          <FadeInUp delay={0.05} className="mt-8 flex flex-wrap justify-center gap-2">
-            {stacks.map((s) => (
-              <Chip key={s} className="text-sm">{s}</Chip>
-            ))}
-          </FadeInUp>
-        </Container>
-      </Section>
-
-      {/* Engagement models */}
-      <Section tone="light">
-        <Container>
-          <FadeInUp className="max-w-2xl">
-            <Eyebrow>Engagement models</Eyebrow>
-            <h2 className="mt-4 text-display-md text-balance">
-              Three ways we typically work.
-            </h2>
-          </FadeInUp>
-          <div className="mt-12 grid gap-6 md:grid-cols-3 items-stretch">
-            {engagementModels.map((m, i) => (
-              <FadeInUp key={m.title} delay={i * 0.05} className="h-full">
-                <Card hover className="h-full flex flex-col">
-                  <h3 className="text-lg font-semibold min-h-[3rem]">{m.title}</h3>
-                  <p className="mt-3 text-sm text-muted-light leading-relaxed">{m.body}</p>
-                </Card>
-              </FadeInUp>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      {/* Example reporting scenarios */}
-      <Section tone="dark">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
-            <FadeInUp>
-              <Eyebrow tone="dark">Example reporting scenarios</Eyebrow>
-              <h2 className="mt-4 text-display-md text-text-on-dark text-balance">
-                Selected dashboard formats.
-              </h2>
-              <p className="mt-4 text-muted-dark leading-relaxed max-w-xl">
-                The visuals below are illustrative dashboard layouts that show the kind of reporting we build for finance, operations, and marketing teams. Real client write-ups are prepared privately for consultation calls once NDAs are in place.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button href="#book">Book a private walkthrough</Button>
-                <Button href="/contact" variant="secondary-dark">
-                  Email us first
-                </Button>
+      <Section tone="paper" aria-labelledby="services-title">
+        <SectionHeader kicker={t.services.eyebrow} title={t.services.title} id="services-title" className="mb-12" />
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
+          {content.services.map((s, i) => (
+            <Reveal key={s.slug} id={s.slug} delay={40} className="grid scroll-mt-[calc(var(--header-h)+1.5rem)] gap-8 p-7 sm:p-9 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-5">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-accent-wash text-accent-ink">
+                    <ServiceIcon kind={s.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="tabular font-mono text-[12.5px] text-fg-subtle">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <h3 className="mt-5 text-title-lg">{s.title}</h3>
+                <p className="mt-3 text-[16px] leading-relaxed text-fg-muted">{s.summary}</p>
               </div>
-            </FadeInUp>
-            <FadeInUp delay={0.05}>
-              <div className="grid grid-cols-2 gap-4">
-                <ShowcaseDashboard variant="sales" />
-                <ShowcaseDashboard variant="ops" />
-                <ShowcaseDashboard variant="marketing" />
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] flex items-center justify-center p-8 text-center">
-                  <p className="text-sm text-muted-dark">
-                    More dashboards added once client consent is granted.
-                  </p>
+              <div className="grid gap-8 sm:grid-cols-2 lg:col-span-7">
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t.services.outcomes}</p>
+                  <ul className="mt-4 space-y-3">
+                    {s.outcomes.map((o) => (
+                      <li key={o} className="flex items-start gap-2.5 text-[15px] leading-snug">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" aria-hidden />
+                        {o}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t.services.deliverables}</p>
+                  <ul className="mt-4 space-y-3">
+                    {s.deliverables.map((d) => (
+                      <li key={d} className="flex items-start gap-2.5 text-[15px] leading-snug text-fg-muted">
+                        <span aria-hidden className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-fg-subtle" />
+                        {d}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
-            </FadeInUp>
-          </div>
-        </Container>
+            </Reveal>
+          ))}
+        </div>
       </Section>
 
-      <FaqAccordion items={consultingFaq} tone="light" title="Engagement, scoping, and the rest." />
-
-      {/* Booking */}
-      <Section tone="white" id="book">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
-            <FadeInUp>
-              <Eyebrow>Book a consultation</Eyebrow>
-              <h2 className="mt-4 text-display-md text-balance">
-                Tell us what your team is trying to solve.
-              </h2>
-              <p className="mt-4 text-muted-light leading-relaxed">
-                A 30-minute call is usually enough to scope the work. If we are not the right fit, we will say so directly and point you toward someone who is.
-              </p>
-              <ul className="mt-6 space-y-2.5 text-sm text-text-on-light">
-                <li className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 text-accent-strong" />
-                  <span>Mutual NDA available before the call.</span>
-                </li>
-                <li className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 text-accent-strong" />
-                  <span>Remote-first; on-site available for kickoff workshops.</span>
-                </li>
-                <li className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 text-accent-strong" />
-                  <span>Reply within one business day.</span>
-                </li>
-              </ul>
-            </FadeInUp>
-            <FadeInUp delay={0.05}>
-              <BookingEmbed />
-            </FadeInUp>
-          </div>
-        </Container>
+      <Section tone="ink" aria-labelledby="scenarios-title">
+        <SectionHeader
+          tone="dark"
+          align="split"
+          kicker={t.scenarios.eyebrow}
+          title={t.scenarios.title}
+          body={t.scenarios.body}
+          id="scenarios-title"
+          className="mb-12"
+        />
+        <Reveal>
+          <Dashboard t={dict.dashboard} common={dict.common} locale={locale} variant="full" />
+        </Reveal>
+        <Reveal className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button href={book} variant="accent" arrow>
+            {t.scenarios.cta}
+          </Button>
+          <Button href="/contact?intent=consulting" variant="outline-dark">
+            {t.scenarios.secondary}
+          </Button>
+        </Reveal>
       </Section>
 
-      <FinalCtaBand
-        primary={{
-          label: "Book a consultation",
-          href: "#book",
-          description: "Need dashboards or reporting that ships?",
-        }}
-        secondary={{
-          label: "Train your team",
-          href: "/contact",
-          description: "Bring ANLYTICS to your analytics team.",
-        }}
+      <Section tone="paper" aria-labelledby="automation-title">
+        <SectionHeader align="split" kicker={t.beforeAfter.eyebrow} title={t.beforeAfter.title} body={t.beforeAfter.body} id="automation-title" className="mb-12" />
+        <BeforeAfter t={dict.beforeAfter} />
+      </Section>
+
+      <Section id="method" tone="white" aria-labelledby="method-title">
+        <SectionHeader align="split" kicker={dict.home.method.eyebrow} title={dict.home.method.title} body={dict.home.method.body} id="method-title" className="mb-14" />
+        <Method steps={content.method} tone="light" />
+      </Section>
+
+      <Section tone="paper-2" aria-labelledby="engagement-title">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-7">
+            <SectionHeader kicker={t.engagement.eyebrow} title={t.engagement.title} id="engagement-title" className="mb-10" />
+            <ol className="space-y-3">
+              {content.engagementModels.map((m, i) => (
+                <Reveal as="li" key={m.title} delay={i * 60} className="grid grid-cols-[2.5rem_1fr] gap-4 rounded-lg border border-line bg-white p-6">
+                  <span className="tabular font-mono text-[13px] text-accent-ink">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <p className="text-title">{m.title}</p>
+                    <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">{m.body}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+          <div className="lg:col-span-5">
+            <SectionHeader kicker={t.stacks.eyebrow} title={t.stacks.title} className="mb-10" />
+            <Reveal as="ul" className="flex flex-wrap gap-2">
+              {content.stacks.map((s) => (
+                <li key={s} className="rounded-md border border-line-strong bg-white px-3.5 py-2 text-[14.5px] font-medium">
+                  {s}
+                </li>
+              ))}
+            </Reveal>
+          </div>
+        </div>
+      </Section>
+
+      <FaqSection kicker={t.faq.eyebrow} title={t.faq.title} items={content.faq.consulting} tone="white" />
+
+      <Section id="book" tone="paper" aria-labelledby="book-title">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+          <Reveal className="lg:col-span-6">
+            <Kicker>{t.book.eyebrow}</Kicker>
+            <h2 id="book-title" className="mt-4 text-display-sm">
+              {t.book.title}
+            </h2>
+            <p className="mt-5 text-[16.5px] leading-relaxed text-fg-muted">{t.book.body}</p>
+            <ul className="mt-8 space-y-3">
+              {t.book.points.map((p) => (
+                <li key={p} className="flex items-start gap-3 text-[15.5px]">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-accent-ink" aria-hidden />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal delay={80} className="flex flex-col gap-4 lg:col-span-6">
+            <div className="surface-dark relative overflow-hidden rounded-xl p-7 sm:p-9">
+              <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />
+              <div className="relative">
+                <CalendarClock className="h-6 w-6 text-accent" aria-hidden />
+                <p className="mt-5 text-title-lg">{dict.contactPage.callTitle}</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-fg-inverse-muted">
+                  {external ? dict.contactPage.callBody : dict.contactPage.callUnavailable}
+                </p>
+                <Button href={book} variant="accent" className="mt-7" arrow={external ? "external" : true}>
+                  {external ? dict.contactPage.callCta : dict.nav.contact}
+                </Button>
+              </div>
+            </div>
+            <a href={`mailto:${site.email}`} className="lift group flex items-center gap-4 rounded-xl border border-line bg-white p-6">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-accent-wash text-accent-ink">
+                <Mail className="h-5 w-5" aria-hidden />
+              </span>
+              <span>
+                <span className="block text-[13px] text-fg-muted">{dict.contactPage.emailTitle}</span>
+                <span className="block text-[16px] font-medium">{site.email}</span>
+              </span>
+            </a>
+          </Reveal>
+        </div>
+      </Section>
+
+      <FinalCta
+        primary={{ title: t.finalCta.primaryTitle, cta: t.finalCta.primaryCta, href: book }}
+        secondary={{ title: t.finalCta.secondaryTitle, cta: t.finalCta.secondaryCta, href: "/courses/corporate-analytics-training" }}
       />
     </>
   );

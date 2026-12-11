@@ -1,81 +1,56 @@
-import { Mail, MessageSquare } from "lucide-react";
+import { CalendarClock, Mail } from "lucide-react";
+import { getLocale } from "@/lib/i18n";
+import { getPageDict, getSiteConfig } from "@/lib/content";
+import { bookingHref } from "@/lib/booking";
+import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
-import { Container } from "@/components/ui/Container";
-import { Eyebrow } from "@/components/ui/Eyebrow";
+import { Button } from "@/components/ui/Button";
 import { ContactForm } from "@/components/forms/ContactForm";
-import { BookingEmbed } from "@/components/consulting/BookingEmbed";
-import { FadeInUp } from "@/components/motion/FadeInUp";
-import { site } from "@/content/site";
-import { buildMetadata } from "@/lib/seo";
+import { Reveal } from "@/components/motion/Reveal";
 
-export const metadata = buildMetadata({
-  title: "Contact",
-  description:
-    "Course questions, consulting inquiries, corporate training - one inbox. We reply within one business day.",
-  path: "/contact",
-});
+export const generateMetadata = () => pageMetadata("contact", "/contact");
 
-export default function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ intent?: string }> }) {
+  const locale = await getLocale();
+  const [{ intent }, dict, site] = await Promise.all([searchParams, getPageDict(locale), getSiteConfig()]);
+  const t = dict.contactPage;
+  const book = bookingHref(site);
+  const hasBooking = book.startsWith("http");
+
   return (
     <>
-      <PageHero
-        eyebrow="Contact"
-        title="Tell us what your team is trying to figure out."
-        subtitle="Whether you're scoping a dashboard build, automating recurring reports, training your analytics team, or picking the right course for yourself - the same inbox reads them all. We reply within one business day."
-      />
-
-      <Section tone="light">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
-            <FadeInUp>
-              <div className="rounded-xl border border-border-light bg-white p-6 md:p-10">
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent/10 text-accent-strong">
-                    <MessageSquare size={18} aria-hidden />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">Send a message</p>
-                    <p className="text-xs text-muted-light">
-                      We read every message personally.
-                    </p>
-                  </div>
-                </div>
-                <ContactForm />
+      <PageHero kicker={t.hero.eyebrow} title={t.hero.title} subtitle={t.hero.subtitle} />
+      <Section tone="paper" spacing="tight" className="pt-12 sm:pt-16">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <Reveal className="rounded-xl border border-line bg-white p-6 shadow-card sm:p-9 lg:col-span-8">
+            <h2 className="text-title-lg">{t.formTitle}</h2>
+            <p className="mt-1.5 text-[14.5px] text-fg-muted">{t.formNote}</p>
+            <div className="mt-8">
+              <ContactForm t={dict.forms} common={dict.common} locale={locale} email={site.email} initialIntent={intent} />
+            </div>
+          </Reveal>
+          <Reveal delay={80} className="flex flex-col gap-4 lg:col-span-4">
+            <div className="surface-dark relative overflow-hidden rounded-xl p-7">
+              <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />
+              <div className="relative">
+                <CalendarClock className="h-6 w-6 text-accent" aria-hidden />
+                <p className="mt-5 text-title">{t.callTitle}</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-fg-inverse-muted">{hasBooking ? t.callBody : t.callUnavailable}</p>
+                {hasBooking ? (
+                  <Button href={book} variant="accent" className="mt-6" arrow="external">
+                    {t.callCta}
+                  </Button>
+                ) : null}
               </div>
-            </FadeInUp>
-            <FadeInUp delay={0.05}>
-              <div className="space-y-6">
-                <div>
-                  <Eyebrow>Or book a call</Eyebrow>
-                  <h2 className="mt-4 text-2xl font-semibold text-balance">
-                    Pick a 30-minute slot that works.
-                  </h2>
-                  <p className="mt-3 text-muted-light leading-relaxed">
-                    For consulting inquiries and corporate training, a short call is usually faster than email. We&rsquo;ll confirm by email after you book.
-                  </p>
-                </div>
-                <BookingEmbed />
-                <div className="rounded-xl border border-border-light bg-white p-6">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent/10 text-accent-strong">
-                      <Mail size={16} aria-hidden />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold">Prefer email?</p>
-                      <a
-                        href={`mailto:${site.email}`}
-                        className="text-sm text-accent-strong hover:underline"
-                      >
-                        {site.email}
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </FadeInUp>
-          </div>
-        </Container>
+            </div>
+            <a href={`mailto:${site.email}`} className="lift group rounded-xl border border-line bg-white p-7">
+              <Mail className="h-6 w-6 text-accent-ink" aria-hidden />
+              <p className="mt-5 text-[13.5px] text-fg-muted">{t.emailTitle}</p>
+              <p className="mt-1 break-all text-[16px] font-medium">{site.email}</p>
+            </a>
+          </Reveal>
+        </div>
       </Section>
     </>
   );
