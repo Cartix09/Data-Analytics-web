@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, Info, TrendingDown, TrendingUp } from "lucide-react";
 import { LineChart } from "@/components/charts/LineChart";
 import { useTweenedArray } from "@/components/charts/useTween";
@@ -67,7 +67,23 @@ export function Dashboard({ t, common, locale, variant = "hero", scenario: contr
     () => [...view.actual, ...view.plan, ...view.priorYear, target[0], target[1], ...view.bars, ...view.kpis.map((k) => k.value)],
     [view, target]
   );
-  const tw = useTweenedArray(flat);
+  // Filters (period, region) keep the measure, so values glide. A new view is a
+  // different measure: values jump and the panels cross-fade instead.
+  const tw = useTweenedArray(flat, 560, scenario);
+  const kpiRef = useRef<HTMLDivElement>(null);
+  const chartsRef = useRef<HTMLDivElement>(null);
+  const shownScenario = useRef(scenario);
+  useEffect(() => {
+    if (shownScenario.current === scenario) return;
+    shownScenario.current = scenario;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frames = reduce
+      ? [{ opacity: 0.4 }, { opacity: 1 }]
+      : [{ opacity: 0.001, transform: "translate3d(0, 6px, 0)" }, { opacity: 1, transform: "none" }];
+    const options: KeyframeAnimationOptions = { duration: reduce ? 160 : 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" };
+    kpiRef.current?.animate(frames, options);
+    chartsRef.current?.animate(frames, { ...options, delay: reduce ? 0 : 40 });
+  }, [scenario]);
   const actual = tw.slice(0, 12);
   const plan = tw.slice(12, 24);
   const prior = tw.slice(24, 36);
@@ -147,7 +163,7 @@ export function Dashboard({ t, common, locale, variant = "hero", scenario: contr
       </div>
 
       {/* KPIs: label, value and delta rows line up across tiles (subgrid). */}
-      <div className="dash-kpis grid grid-cols-2 gap-px bg-white/[0.07]">
+      <div ref={kpiRef} className="dash-kpis grid grid-cols-2 gap-px bg-white/[0.07]">
         {view.kpis.map((k, i) => {
           const good = k.lowerIsBetter ? k.delta <= 0 : k.delta >= 0;
           const Icon = k.delta >= 0 ? TrendingUp : TrendingDown;
@@ -168,7 +184,7 @@ export function Dashboard({ t, common, locale, variant = "hero", scenario: contr
       </div>
 
       {/* Charts */}
-      <div className="dash-charts grid gap-6 px-4 pb-4 pt-5 sm:px-5">
+      <div ref={chartsRef} className="dash-charts grid gap-6 px-4 pb-4 pt-5 sm:px-5">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <p className="text-[13px] font-medium">
