@@ -89,6 +89,12 @@ const enDict = {
     switchingLanguage: "Switching language",
   },
 
+  /** Only visible to editors previewing unpublished changes from the Studio. */
+  preview: {
+    label: "Preview of unpublished changes",
+    exit: "Exit preview",
+  },
+
   common: {
     illustrative: "Illustrative data",
     illustrativeNote: "Sample figures for demonstration. Not client results.",
@@ -434,9 +440,15 @@ const enDict = {
     caseStudies: {
       eyebrow: "Case studies",
       title: "Selected client work.",
-      challenge: "Challenge",
-      approach: "Approach",
-      result: "Result",
+      challenge: "Business problem",
+      before: "Reporting before",
+      approach: "Solution",
+      technologies: "Technologies",
+      deliverables: "Deliverables",
+      result: "Verified outcomes",
+      screenshots: "Screenshots",
+      anonymised: "Client details withheld at the client's request.",
+      cta: "Discuss a similar project",
       kinds: { consulting: "Consulting project", training: "Training program" },
     },
     testimonials: { eyebrow: "Client feedback", title: "What clients say." },
@@ -534,7 +546,7 @@ const enDict = {
     callTitle: "Prefer a call?",
     callBody: "For consulting and corporate training, a short call is often faster than email.",
     callCta: "Book a 30-minute call",
-    callUnavailable: "Online booking is being set up. Email us and we will propose a time.",
+    callUnavailable: "Online booking is being set up. Send us a message and we will propose a time.",
     emailTitle: "Prefer email?",
   },
 
@@ -610,7 +622,7 @@ const enDict = {
         problem: "A few sentences about the problem help us prepare.",
       },
       successTitle: "Enquiry received.",
-      successBody: "Thank you. We will reply with next steps within one business day. If it is urgent, you can also email",
+      successBody: "Thank you. We will reply with next steps within one business day.",
     },
     errors: {
       name: "Please enter your name.",
@@ -619,13 +631,13 @@ const enDict = {
       role: "Please tell us your current role.",
       whyNow: "Please add a sentence or two.",
       slots: "Pick at least one time slot.",
-      generic: "Something went wrong. Please try again or email us directly.",
-      notConfigured: "Online messages are temporarily unavailable. Please email us directly.",
+      generic: "Something went wrong and your message was not sent. Please try again or contact us directly:",
+      notConfigured: "Online messages are temporarily unavailable, so your message was not sent. Please contact us directly:",
       rateLimited: "Too many attempts. Please wait a minute and try again.",
     },
     success: {
       contactTitle: "Message received.",
-      contactBody: "We will reply within one business day. If it is urgent, you can also email",
+      contactBody: "We will reply within one business day.",
       applicationTitle: "Application received.",
       applicationBody: "We will review it and reply within two business days with next steps.",
       waitlistTitle: "You are on the waitlist.",
@@ -634,6 +646,47 @@ const enDict = {
       availabilityBody: "Thank you. We use these answers to choose session times that work for most students.",
       newsletter: "You are subscribed. The first issue is on its way.",
     },
+    /** Reference number, direct contact, and the panel shown when online forms are unavailable. */
+    direct: {
+      refLabel: "Your reference",
+      urgent: "Urgent? Contact us directly:",
+      linkedin: "Alish Niftaliyev on LinkedIn",
+      unavailableTitle: "Contact us directly",
+      unavailableBody: "Our online form is temporarily unavailable. You can reach Alish Niftaliyev directly here:",
+      emailLabel: "Email",
+      linkedinLabel: "LinkedIn message",
+      callLabel: "Book a call",
+    },
+  },
+
+  /** Confirmation emails to people who write in (sent only once a sending domain is verified). */
+  emails: {
+    greeting: "Thank you, {name}.",
+    greetingNoName: "Thank you.",
+    intro: {
+      enquiry: "We have received your project enquiry about {topic}.",
+      training: "We have received your corporate training enquiry.",
+      contact: "We have received your message.",
+      application: "We have received your application for {topic}.",
+      waitlist: "You are on the waitlist for {topic}.",
+    },
+    next: {
+      enquiry: "We will reply with next steps within one business day. If anything changes in the meantime, simply reply to this email.",
+      training: "We will reply with next steps within one business day. If anything changes in the meantime, simply reply to this email.",
+      contact: "We will reply within one business day. If anything changes in the meantime, simply reply to this email.",
+      application: "We will review it and reply within two business days with next steps.",
+      waitlist: "We will email you when enrollment opens.",
+    },
+    subject: {
+      enquiry: "We received your enquiry",
+      training: "We received your training enquiry",
+      contact: "We received your message",
+      application: "We received your application",
+      waitlist: "You are on the waitlist",
+    },
+    refLabel: "Your reference",
+    summaryTitle: "What you sent us",
+    footer: "ANLYTICS, analytics consulting and training. You received this email because you contacted us through our website.",
   },
 
   newsletter: {
@@ -753,6 +806,7 @@ const enDict = {
       greeting: "Hello,",
       body: "Use the link below to sign in to the ANLYTICS learning portal. It works once and expires in 15 minutes.",
       footer: "If you did not request this, you can ignore this email.",
+      button: "Sign in to the portal",
     },
     denied: {
       title: "This module is not in your enrollment.",

@@ -30,7 +30,7 @@ const projects = (["chromium", "webkit"] as const).flatMap((browserName) =>
     const tablet = w === 768;
     return {
       name,
-      testIgnore: FLOW_PROJECTS.has(name) ? undefined : /flows\.spec\.ts/,
+      testIgnore: FLOW_PROJECTS.has(name) ? undefined : /(flows|delivery)\.spec\.ts/,
       use: {
         ...(phone && browserName === "webkit" ? devices["iPhone 13"] : {}),
         browserName,

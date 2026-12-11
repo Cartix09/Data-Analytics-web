@@ -14,6 +14,7 @@ import { Curriculum } from "@/components/courses/Curriculum";
 import { FounderBlock } from "@/components/sections/FounderBlock";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { ApplicationForm } from "@/components/forms/ApplicationForm";
+import { DirectContactPanel } from "@/components/forms/FormStatus";
 import { Reveal } from "@/components/motion/Reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -244,7 +245,11 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             </p>
           </Reveal>
           <Reveal delay={80} className="rounded-xl border border-line bg-white p-6 shadow-card sm:p-8 lg:col-span-7">
-            <ApplicationForm t={dict.forms} common={dict.common} locale={locale} email={site.email} courseSlug={course.slug} mode={mode} />
+            {site.formsLive ? (
+              <ApplicationForm t={dict.forms} common={dict.common} locale={locale} contact={site.contact} courseSlug={course.slug} mode={mode} />
+            ) : (
+              <DirectContactPanel contact={site.contact} t={dict.forms.direct} />
+            )}
           </Reveal>
         </div>
       </Section>

@@ -9,8 +9,15 @@ export const siteSettings = defineType({
       name: "email",
       title: "Public contact email",
       type: "string",
-      description: "Shown on the contact page, footer and error messages.",
+      description:
+        "Shown on the contact page, in the footer and next to every form. Only enter an address that already receives mail. Leave empty and the site offers Alish's LinkedIn instead.",
       validation: (rule) => rule.email(),
+    }),
+    defineField({
+      name: "founderLinkedin",
+      title: "Alish's LinkedIn profile",
+      type: "url",
+      description: "Used as the direct contact option when no public email is set.",
     }),
     defineField({
       name: "bookingUrl",

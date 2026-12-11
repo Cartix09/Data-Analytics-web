@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ContactLink } from "@/components/forms/FormStatus";
 import { Lock, LogOut } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
 import { getPageDict, getSiteConfig } from "@/lib/content";
@@ -49,9 +50,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
             )}
             <p className="mt-6 text-[14px] leading-relaxed text-fg-muted">
               {t.signIn.help}{" "}
-              <a href={`mailto:${site.email}`} className="font-medium text-accent-ink underline-offset-4 hover:underline">
-                {site.email}
-              </a>
+              <ContactLink contact={site.contact} t={dict.forms.direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
             </p>
           </div>
         </Section>
@@ -88,9 +87,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
             <p className="text-title">{t.dashboard.noAccessTitle}</p>
             <p className="mt-2 text-[15.5px] leading-relaxed text-fg-muted">
               {t.dashboard.noAccessBody}{" "}
-              <a href={`mailto:${site.email}`} className="font-medium text-accent-ink underline-offset-4 hover:underline">
-                {site.email}
-              </a>
+              <ContactLink contact={site.contact} t={dict.forms.direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
             </p>
           </div>
         ) : (

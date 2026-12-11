@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
+import type { DirectContact } from "@/lib/content";
 import { FormError, Honeypot } from "./FormStatus";
 import { isEmail, useFormSubmit } from "./useFormSubmit";
 
@@ -13,11 +14,12 @@ interface Props {
   t: Dictionary["newsletter"];
   forms: Dictionary["forms"];
   locale: Locale;
-  email: string;
+  /** Working direct channel (public email, otherwise LinkedIn). */
+  contact: DirectContact;
   source: string;
 }
 
-export function NewsletterForm({ t, forms, locale, email, source }: Props) {
+export function NewsletterForm({ t, forms, locale, contact, source }: Props) {
   const [value, setValue] = useState("");
   const [hp, setHp] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function NewsletterForm({ t, forms, locale, email, source }: Props) {
         </p>
       ) : null}
       <div className="mt-3">
-        <FormError state={state} errors={forms.errors} email={email} />
+        <FormError state={state} errors={forms.errors} contact={contact} t={forms.direct} />
       </div>
       <p className="mt-3 text-[13px] text-fg-muted">{t.privacy}</p>
     </form>

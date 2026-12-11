@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { kvConfigured, kvPipeline } from "@/lib/kv";
 
 /**
  * Signed, expiring tokens (HMAC-SHA256) for magic links and sessions.
@@ -70,12 +71,13 @@ export function verifyToken(purpose: Purpose, token: string | undefined | null):
 }
 
 /**
- * Used magic-link nonces. In memory, so single use is enforced per server
- * instance; the 15 minute expiry bounds the remaining window.
+ * Used magic-link nonces. With the shared store (lib/kv.ts) a link works
+ * once across every server instance. Without it the record is per instance
+ * and the 15 minute expiry bounds the remaining window.
  */
 const used = (store.__anlUsedNonces ??= new Map<string, number>());
 
-export function consumeNonce(nonce: string, expiresAt: number): boolean {
+function memoryConsume(nonce: string, expiresAt: number): boolean {
   const now = Date.now();
   for (const [n, x] of used) if (x < now) used.delete(n);
   if (used.has(nonce)) return false;
@@ -83,6 +85,19 @@ export function consumeNonce(nonce: string, expiresAt: number): boolean {
   return true;
 }
 
-export function isNonceUsed(nonce: string): boolean {
+export async function consumeNonce(nonce: string, expiresAt: number): Promise<boolean> {
+  if (kvConfigured) {
+    const ttl = Math.max(1000, expiresAt - Date.now());
+    const out = await kvPipeline([["SET", `anl:nonce:${nonce}`, "1", "PX", ttl, "NX"]]);
+    if (out) return out[0] === "OK";
+  }
+  return memoryConsume(nonce, expiresAt);
+}
+
+export async function isNonceUsed(nonce: string): Promise<boolean> {
+  if (kvConfigured) {
+    const out = await kvPipeline([["EXISTS", `anl:nonce:${nonce}`]]);
+    if (out) return Number(out[0]) === 1;
+  }
   return used.has(nonce);
 }

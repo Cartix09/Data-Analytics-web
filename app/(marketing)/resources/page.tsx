@@ -29,6 +29,8 @@ export default async function ResourcesPage() {
         />
       </Section>
 
+      {/* Sign-ups need a delivery channel; without one the block is left out rather than collecting nothing. */}
+      {site.formsLive ? (
       <Section tone="white" aria-labelledby="newsletter-title">
         <Reveal className="grid gap-8 rounded-xl border border-line bg-paper p-7 sm:p-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
@@ -38,10 +40,11 @@ export default async function ResourcesPage() {
             </h2>
           </div>
           <div className="lg:col-span-6">
-            <NewsletterForm t={dict.newsletter} forms={dict.forms} locale={locale} email={site.email} source="resources" />
+            <NewsletterForm t={dict.newsletter} forms={dict.forms} locale={locale} contact={site.contact} source="resources" />
           </div>
         </Reveal>
       </Section>
+      ) : null}
     </>
   );
 }

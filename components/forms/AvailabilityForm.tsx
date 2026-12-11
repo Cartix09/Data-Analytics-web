@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Field } from "@/components/ui/Field";
 import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
+import type { DirectContact } from "@/lib/content";
 import { cn } from "@/lib/cn";
 import { FormError, FormSuccess, Honeypot } from "./FormStatus";
 import { isEmail, useFormSubmit } from "./useFormSubmit";
@@ -16,11 +17,12 @@ interface Props {
   t: Dictionary["forms"];
   hub: Dictionary["studentHub"]["availability"];
   locale: Locale;
-  email: string;
+  /** Working direct channel (public email, otherwise LinkedIn). */
+  contact: DirectContact;
   slots: string[];
 }
 
-export function AvailabilityForm({ t, hub, locale, email, slots }: Props) {
+export function AvailabilityForm({ t, hub, locale, contact, slots }: Props) {
   const [v, setV] = useState({ name: "", email: "", note: "", website: "" });
   const [picked, setPicked] = useState<string[]>([]);
   const [errors, setErrors] = useState<Partial<Record<"name" | "email" | "slots", string>>>({});
@@ -39,7 +41,7 @@ export function AvailabilityForm({ t, hub, locale, email, slots }: Props) {
     await submit({ ...v, availability: picked, locale });
   };
 
-  if (state.status === "success") return <FormSuccess title={t.success.availabilityTitle} body={t.success.availabilityBody} />;
+  if (state.status === "success") return <FormSuccess title={t.success.availabilityTitle} body={t.success.availabilityBody} state={state} t={t.direct} />;
 
   return (
     <form onSubmit={onSubmit} noValidate className="relative space-y-6">
@@ -83,7 +85,7 @@ export function AvailabilityForm({ t, hub, locale, email, slots }: Props) {
       <Field id="av-note" label={hub.note}>
         <Textarea id="av-note" className="min-h-[96px]" placeholder={hub.notePlaceholder} value={v.note} onChange={(e) => setV((s) => ({ ...s, note: e.target.value }))} />
       </Field>
-      <FormError state={state} errors={t.errors} email={email} />
+      <FormError state={state} errors={t.errors} contact={contact} t={t.direct} />
       <Button type="submit" size="lg" arrow disabled={state.status === "sending"} className="w-full sm:w-auto">
         {state.status === "sending" ? t.sending : hub.send}
       </Button>

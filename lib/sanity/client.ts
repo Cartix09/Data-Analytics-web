@@ -1,4 +1,5 @@
 import "server-only";
+import { draftMode } from "next/headers";
 import { createClient, type QueryParams } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/studio/env";
 
@@ -35,12 +36,60 @@ const privateClient =
 
 export const privateSanityConfigured = !!privateClient;
 
+/**
+ * Preview client (Sanity Presentation tool): reads drafts and marks every
+ * editable string with invisible "stega" characters so the overlay can map
+ * text on the page back to its field in the Studio. Only used while Next.js
+ * draft mode is on, which only /api/draft-mode/enable can switch on after
+ * Sanity has validated its one-time secret. Values that drive logic (enum
+ * fields, keys, slugs, links) are never marked.
+ */
+const NO_STEGA = new Set(["level", "audience", "kind", "slot", "category", "day", "week", "disclosure"]);
+export const previewClient =
+  sanityConfigured && readToken
+    ? createClient({
+        projectId,
+        dataset,
+        apiVersion,
+        useCdn: false,
+        token: readToken,
+        perspective: "drafts",
+        stega: {
+          enabled: true,
+          studioUrl: "/studio",
+          filter: (props) => {
+            const last = props.sourcePath.at(-1);
+            if (typeof last === "string" && NO_STEGA.has(last)) return false;
+            return props.filterDefault(props);
+          },
+        },
+      })
+    : null;
+
+/** Draft mode is only readable inside a request; anywhere else it is off. */
+export async function isPreview(): Promise<boolean> {
+  if (!previewClient) return false;
+  try {
+    return (await draftMode()).isEnabled;
+  } catch {
+    return false;
+  }
+}
+
 export async function sanityFetch<T>(
   query: string,
   params: QueryParams = {},
   tags: string[] = []
 ): Promise<T | null> {
   if (!publicClient) return null;
+  if (await isPreview()) {
+    try {
+      return await previewClient!.fetch<T>(query, params, { cache: "no-store" });
+    } catch (err) {
+      console.warn("[sanity:preview] query failed:", (err as Error).message);
+      return null;
+    }
+  }
   try {
     return await publicClient.fetch<T>(query, params, {
       next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity", ...tags] },

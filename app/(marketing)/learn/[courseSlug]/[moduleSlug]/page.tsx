@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { contactHref } from "@/components/forms/FormStatus";
 import { notFound } from "next/navigation";
 import { Lock } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
@@ -32,7 +33,7 @@ export default async function PortalModulePage({ params }: { params: Promise<{ c
             <Lock className="h-5 w-5 text-fg-muted" aria-hidden />
             <p className="mt-4 text-title">{t.denied.title}</p>
             <p className="mt-2 text-[15.5px] leading-relaxed text-fg-muted">{t.denied.body}</p>
-            <Button href={`mailto:${site.email}`} variant="secondary" className="mt-6">
+            <Button href={contactHref(site.contact)} variant="secondary" className="mt-6">
               {t.dashboard.requestAccess}
             </Button>
           </div>

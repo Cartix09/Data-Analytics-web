@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Kicker } from "@/components/ui/Kicker";
 import { AvailabilityForm } from "@/components/forms/AvailabilityForm";
+import { DirectContactPanel } from "@/components/forms/FormStatus";
 import { Reveal } from "@/components/motion/Reveal";
 
 export const generateMetadata = () => pageMetadata("studentHub", "/login", { noindex: true });
@@ -120,7 +121,11 @@ export default async function StudentHubPage() {
             <p className="mt-5 text-[16px] leading-relaxed text-fg-muted">{t.availability.body}</p>
           </Reveal>
           <Reveal delay={80} className="rounded-xl border border-line bg-white p-6 shadow-card sm:p-8 lg:col-span-7">
-            <AvailabilityForm t={dict.forms} hub={t.availability} locale={locale} email={site.email} slots={hub.availabilitySlots} />
+            {site.formsLive ? (
+              <AvailabilityForm t={dict.forms} hub={t.availability} locale={locale} contact={site.contact} slots={hub.availabilitySlots} />
+            ) : (
+              <DirectContactPanel contact={site.contact} t={dict.forms.direct} />
+            )}
           </Reveal>
         </div>
       </Section>
