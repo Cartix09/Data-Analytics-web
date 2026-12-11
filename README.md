@@ -1,336 +1,218 @@
-# ANLYTICS - Phase 1 MVP
+# ANLYTICS website
 
-A premium, data-native marketing website for **ANLYTICS** - the analytics studio and school led by Alish Niftaliyev (Expert Data Analyst at Procter & Gamble · PL-300 Instructor & Mentor).
+Analytics consulting and Power BI, SQL and Python training, led by Alish Niftaliyev.
+Next.js 15 (App Router), React 19, Tailwind CSS 3, Sanity 3, deployed on Vercel.
 
-This is the **Phase 1** public website. The full LMS (auth, lessons, payments, certificates) is intentionally deferred to Phase 2 - `/login` is a placeholder.
+- English is the default language; Azerbaijani is complete across every page, form, error message and metadata.
+- Content comes from Sanity when documents exist and falls back to the typed files in `content/data/`.
+- The learning portal (`/learn`) uses passwordless sign-in links and per-module enrollment that you manage in Sanity.
 
-## Stack
-
-- **Next.js 15** (App Router) · **React 19** · **TypeScript** (strict)
-- **Tailwind CSS 3** with CSS-variable design tokens
-- **Framer Motion** for entrance animations
-- **lucide-react** for icons
-- **React Hook Form + Zod** for forms
-- Self-hosted **Inter** + **JetBrains Mono** via `next/font`
+---
 
 ## Quick start
 
 ```bash
 pnpm install
-cp .env.example .env.local      # fill values where you have them
-pnpm dev                         # http://localhost:3000
+cp .env.example .env.local      # fill in what you have; everything is optional locally
+pnpm dev                        # http://localhost:3000
 ```
 
-Useful commands:
+Checks:
 
 ```bash
-pnpm dev          # local dev
-pnpm build        # production build
-pnpm start        # serve the built app
-pnpm typecheck    # tsc --noEmit
-pnpm lint         # next lint
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm test:e2e                   # see "Testing" below
 ```
+
+### Preview on an iPhone or iPad (same Wi-Fi)
+
+```bash
+ipconfig getifaddr en0                     # your Mac's LAN address, e.g. 192.168.1.20
+pnpm dev -H 0.0.0.0 -p 3000                # then open http://192.168.1.20:3000 on the phone
+# or, closer to production:
+pnpm build && pnpm start -H 0.0.0.0 -p 3000
+```
+
+This is a real-device check over plain http. Automated WebKit tests are useful, but they don't replace it.
+
+---
 
 ## Environment variables
 
-| Variable | Purpose |
+Every name is listed with an explanation in `.env.example`. Only `NEXT_PUBLIC_*` values are sent to the browser.
+
+| Variable | Needed for | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | canonical URLs, sitemap, sign-in links | falls back to the Vercel production URL |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | public email shown on the site | default `hello@anlytics.com` |
+| `NEXT_PUBLIC_BOOKING_URL` | "Book a consultation" buttons | empty → contact form with "consulting" preselected |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_API_VERSION` | CMS | public by design |
+| `SANITY_API_READ_TOKEN` | learning portal | Viewer token, server only |
+| `SANITY_REVALIDATE_SECRET` | instant refresh after publishing | shared with the Sanity webhook |
+| `RESEND_API_KEY`, `RESEND_FROM`, `CONTACT_TO_EMAIL` | forms and sign-in emails | sender must be on a domain verified in Resend |
+| `AUTH_SECRET` | learning portal | 32+ random characters: `openssl rand -base64 48` |
+| `LEARN_DEMO` | local development only | `1` = demo courses, sign-in link printed to the console |
+
+If email isn't configured, the forms tell the visitor honestly that the message could not be sent and show the email address instead. They never pretend to have received it.
+
+---
+
+## Deploying (Vercel)
+
+- **Framework preset:** Next.js. **Build command:** `pnpm build`. **Output directory:** leave it at the default (`.next`). It is not `dist`.
+- Set the environment variables above for **Production** and **Preview**.
+- Security headers (HSTS, `nosniff`, frame and referrer policy, a minimal CSP) are set in `next.config.ts`.
+  Portal pages are additionally sent with `Cache-Control: private, no-store` and `X-Robots-Tag: noindex`.
+- The `revival/premium-polish` branch gets a Vercel preview URL. Production changes only when it is merged into `main`.
+
+---
+
+## Content and Sanity
+
+Project `ytrbxf0q`, dataset `production`. The Studio is embedded at `/studio` (and `/admin` redirects to it).
+
+### One-time setup
+
+1. **CORS:** in sanity.io/manage, go to API, then CORS origins, and add each origin that will open the Studio, with **Allow credentials** ticked:
+   - `http://localhost:3000`
+   - `https://data-analytics-web-woad.vercel.app`
+   - your custom domain, once you have one
+
+   Without this, `/studio` cannot sign in on that domain.
+2. **Webhook (optional, recommended):** in API, then Webhooks, create one with:
+   - URL: `https://<your-domain>/api/revalidate`
+   - Method: POST
+   - Trigger on: create, update and delete
+   - Projection: `{_type}`
+   - Secret: the same value as `SANITY_REVALIDATE_SECRET`
+
+   Published changes then appear immediately. Without the webhook they appear within 60 seconds.
+3. **Portal token:** in API, then Tokens, add a **Viewer** token. Put it in `SANITY_API_READ_TOKEN` in Vercel and never in code.
+
+### What editors can change
+
+Every text field has an **English** and an **Azerbaijani** box. English is required. If Azerbaijani is empty, the site shows the English text and the Studio shows a warning.
+
+| Document | Controls |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical site URL (used for OG, sitemap, JSON-LD). |
-| `NEXT_PUBLIC_BOOKING_URL` | Cal.com / Calendly URL embedded on `/consulting` and `/contact`. |
-| `RESEND_API_KEY` | (Phase 2) For wiring `/api/contact`, `/api/newsletter`, `/api/applications`. |
-| `CONTACT_TO_EMAIL` | Inbox to receive contact submissions. |
+| Site settings | contact email, booking URL, social links |
+| Homepage | hero kicker, headline, subheadline, trust line |
+| Founder | name, roles, bio, credentials, beliefs, quote, LinkedIn |
+| Courses | card text, course page, curriculum weeks, FAQ, status, order, featured flag |
+| Services | consulting service rows and cards |
+| FAQ groups | the home and consulting FAQs |
+| Resource posts | Analytics Journal entries |
+| Student hub | Teams sessions, availability slots, materials |
+| Learning portal: catalog / enrollments | private, see below |
 
-In MVP the API routes accept submissions and `console.log` them so you can see they work. Wire them to Resend / a CRM in Phase 2.
+**Collections:** if a collection (for example Courses) has at least one published document, Sanity becomes the source for that collection. Otherwise the site uses `content/data/en.ts` and `az.ts`. Create every course before publishing the first one, so the site never switches to a half-filled list.
 
-## Cal.com booking setup
+**Testing an edit safely:** create a *new* document (for example a test FAQ group or resource post), publish it, check the preview deployment, then delete it. Don't experiment on documents that are already live.
 
-**You do not need the Cal.com API for the MVP.** The site embeds a Cal.com (or Calendly) link directly via iframe.
+The live Studio was not exercised end to end during this rebuild, because CORS is not yet configured for the deployed domain. Run the safe test above once CORS is set.
 
-To configure:
-
-1. Create an event type in Cal.com (e.g. a 30-minute consultation).
-2. Copy the booking URL - for example `https://cal.com/your-username/30min`.
-3. Add it to `.env.local`:
-   ```
-   NEXT_PUBLIC_BOOKING_URL=https://cal.com/your-username/30min
-   ```
-4. Restart `pnpm dev` (env vars are baked at server start).
-
-The embed appears on `/consulting` and `/contact`. If `NEXT_PUBLIC_BOOKING_URL` is empty, the `BookingEmbed` component renders a clean "not configured" fallback with an email CTA instead of a broken iframe - so the site never looks broken even before booking is set up.
-
-**When do you need the Cal.com API?** Only later - for custom scheduling logic, automatic CRM sync (HubSpot / Salesforce / Pipedrive), routing forms with conditional logic, or programmatic availability lookups. For Phase 1, the public booking URL is enough.
-
-## Student Hub
-
-`/login` renders a temporary **Student Hub** with:
-
-- Google Classroom link (course materials and assignments).
-- Three Microsoft Teams weekly live session links.
-- An availability form (`POST /api/availability`).
-- A "Course materials" grid.
-
-All editable content lives in [`content/studentHub.ts`](./content/studentHub.ts) - Google Classroom URL, Teams meeting URLs, weekly session schedule, materials list. Edit that file and redeploy. No CMS or admin UI yet.
-
-**Phase 2 plan:** replace `content/studentHub.ts` with a Sanity-backed CMS or a proper authenticated admin area so Alish and Mursal can edit hub links and materials without a code deploy.
-
-## Sanity CMS setup
-
-ANLYTICS ships with a real browser-based content editor - **Sanity Studio** mounted at `/studio`. `/admin` is an alias that redirects to `/studio`.
-
-### Configure
-
-1. Create a free project at [sanity.io/manage](https://sanity.io/manage).
-2. Copy the **project ID** and **dataset name** (usually `production`).
-3. Add to `.env.local`:
-
-   ```
-   NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
-   NEXT_PUBLIC_SANITY_DATASET=production
-   NEXT_PUBLIC_SANITY_API_VERSION=2024-12-01
-   ```
-
-4. In the Sanity Manage dashboard, add `http://localhost:3000` (and your production domain) to the **CORS Origins** list with "Allow credentials" enabled.
-5. Restart `pnpm dev`. Visit `/studio` (or `/admin`) - log in with the Sanity account that owns the project.
-
-When `NEXT_PUBLIC_SANITY_PROJECT_ID` is unset, `/studio` renders a setup screen that walks through these steps. Every page on the site continues to render correctly from the TypeScript content files - nothing breaks, editing just isn't live in the browser yet.
-
-### Editable content types (Sanity schemas)
-
-| Schema | What it controls |
-| --- | --- |
-| `siteSettings` *(singleton)* | Brand name, tagline, email, social URLs, booking URL, footer credit |
-| `homepage` *(singleton)* | Hero, Learn/Hire split, Consulting preview, Final CTA copy |
-| `studentHub` *(singleton)* | Google Classroom URL, Teams sessions, availability slots, course materials |
-| `course` | Per-course content (title, outcome, curriculum, FAQ, level, format, audience, pricing note) |
-| `service` | Consulting service cards (title, summary, outcomes, deliverables, icon) |
-| `faqGroup` | FAQ groups by slot (home / consulting / studentHub / per-course) |
-| `resourcePost` | Resources / blog post placeholders |
-| `translation` | UI string overrides (key, English, Azerbaijani) - for browser-editing labels |
-
-### Versions pinned
-
-- `sanity` and `@sanity/vision`: **3.99.x** (matches `next-sanity@9.x` peer requirement).
-- `next-sanity`: **9.12.x** (compatible with Next.js 15). Sanity 5.x + next-sanity 13.x require Next 16, so we pinned to the previous major.
-- `styled-components`: **6.x** (required by Sanity 3 Studio).
-
-### Current wiring + fallback
-
-The site uses Sanity where wired, with **automatic fallback** to `content/*.ts` when Sanity is empty or unconfigured. Today's wiring:
-
-| Surface | Source |
-| --- | --- |
-| Homepage hero copy | Sanity `homepage.hero` → fallback to `content/i18n/en.ts > hero` |
-| Site settings | Sanity `siteSettings` → fallback to `content/site.ts` (via `studio/data.ts`) |
-| Courses, services, student hub, FAQ, resources | Fetcher pattern is defined in `studio/data.ts` - schemas exist, individual pages still read from TS fallback until you publish documents in Sanity |
-
-### Roadmap for full Sanity migration
-
-Pages still using `content/*.ts` only (TODO - wire `studio/data.ts` getters in next pass):
-
-- `/consulting` services + engagement models
-- `/courses` catalog and the Power BI detail page
-- `/login` Student Hub
-- `/resources` post grid
-- FAQ accordions
-- Long-form bio + legal pages
-
-When a document is published in Sanity, that page automatically switches over.
+---
 
 ## Learning portal (`/learn`)
 
-The learning portal is a Udemy-style area for enrolled students. Payment is handled manually outside the website (bank transfer or invoice), and access is granted per-student, per-module.
+Manual payment, manual enrollment, no Stripe.
 
-### Manual enrollment flow
+### Enrolling a student
 
-1. Student pays outside the website (bank transfer / invoice / cash).
-2. Alish confirms the payment to Mursal.
-3. Mursal opens **`/studio` → Learning portal → Student enrollments** and creates a `studentAccess` document with:
-   - the student's email (must match exactly what they type at sign-in),
-   - the course reference,
-   - the list of `allowedModules` (module slugs the student paid for),
-   - `status: active`, optional access dates and payment notes.
-4. Student visits `/learn`, enters their email, and only sees the modules on their access list.
+1. Payment is confirmed (bank transfer or invoice).
+2. In the Studio, open **Learning portal: enrollments**, add the student's email, choose the course, and either list the modules they may open or leave the list empty for the whole course. Set status to **active** and optionally an access end date.
+3. Publish. Tell the student to go to `/learn` and request a sign-in link.
 
-Sanity documents win; the demo fallback in `content/learning.ts` is only used for local dev.
+Set status to **paused** or **revoked**, or remove a module, and the change takes effect on the student's next page load. Access is checked on every request.
 
-### Routes
+### How sign-in works
 
-| Route | What it does |
-| --- | --- |
-| `/learn` | Sign-in prompt if no student cookie; otherwise a dashboard of the student's enrolled courses and modules. |
-| `/learn/[courseSlug]` | Course-level module list with locked/unlocked chips. |
-| `/learn/[courseSlug]/[moduleSlug]` | Lesson list inside a purchased module. |
-| `/learn/[courseSlug]/[moduleSlug]/[lessonSlug]` | Lesson player (embeds YouTube, Vimeo, Mux, or Google Drive; renders materials + type + minutes). |
+- The student enters an email and always sees the same response, whether or not that email is enrolled, so nobody can probe for students.
+- Enrolled emails receive a link that is signed (HMAC-SHA256), expires in 15 minutes and works once.
+- Opening the link shows a **Sign in** button. Only that button press consumes the link, so email scanners that pre-open links can't burn it.
+- The session is an httpOnly, `Secure`, `SameSite=Lax` cookie that lasts 14 days. It only proves who the student is. Each page re-reads the enrollment.
+- Locked modules render no lesson data at all, and lesson URLs inside them redirect away.
+- Sign-in requests are rate limited per IP and per email.
 
-### Access control (Phase 1)
+The portal is **off** in production until `AUTH_SECRET`, `SANITY_API_READ_TOKEN` and `RESEND_API_KEY` (with `RESEND_FROM` on a verified domain) are all set. It never falls back to demo data in production.
 
-Access checks live in `lib/enrollment.ts` and run on the server for every `/learn/*` page. Any request to an un-purchased module `redirect()`s back to `/learn`. The cookie is `httpOnly` and `sameSite: lax`.
+Locally, `LEARN_DEMO=1 pnpm dev` gives you three demo modules:
 
-**Phase 1 caveat:** the sign-in step just accepts an email and trusts it. That is enough for a small, invite-only cohort where the admin knows every paying email in advance - but it is **not** production-grade auth for a public paid product.
+- `student@example.com` can open modules 1 and 2.
+- `revoked@example.com` has been revoked.
+- The sign-in link is printed to the terminal.
 
-### Phase 2 upgrade path
+**Limits to know:**
 
-- **Auth:** magic-link email (Resend + a `verificationToken` table), Clerk, Auth.js, or Supabase Auth. Replace `signInAsStudent` with a real verified flow before opening the portal publicly.
-- **Access records:** move `studentAccess` from Sanity into a proper database (Supabase / Postgres) if the number of enrolled students grows past a few hundred.
-- **Video hosting:** private Vimeo, Mux, or Bunny Stream. Signed playback URLs stop link sharing. **Google Drive links are convenient but weak** - anyone with the link can watch, so it is fine for cohort-known students but not for paid open enrollment.
-- **Certificates + progress:** add a `lessonProgress` table keyed on `(userId, lessonId)` and a certificate generator once real auth is in place.
+- Single-use links and rate limits are tracked in server memory. On serverless they apply per instance; the 15-minute expiry bounds the window.
+- Lesson progress is stored on the student's device.
 
-### Sanity schemas for the portal
+### Video hosting
 
-| Schema | Purpose |
-| --- | --- |
-| `learningCourse` | Course container (title, slug, summary, list of module refs). |
-| `learningModule` | Module (slug, title, summary, list of lesson refs). |
-| `lesson` | Lesson (title, type, videoUrl, description, materials, estimated minutes). |
-| `studentAccess` | The enrollment record: student email + course + `allowedModules[]` + status + dates + notes. |
+The portal stores a video URL per lesson and embeds it. YouTube, Vimeo, Google Drive, Bunny Stream and Mux URLs are recognised. The portal hides lessons from students who aren't enrolled, but **anyone who obtains a raw video URL can watch it unless the host restricts it**:
 
-## Internationalization (English / Azerbaijani)
+| Host | Protection | Notes |
+| --- | --- | --- |
+| Google Drive | link sharing only | free; fine as a stopgap, but a leaked link stays open |
+| YouTube (unlisted) | none beyond obscurity | free; avoid for paid content |
+| Vimeo (paid plan) | embed only on your domain, hidden from vimeo.com | simplest real protection |
+| Bunny Stream | domain allowlist, plus expiring signed URLs | low usage-based cost; strongest per-student option |
+| Mux | signed playback (JWT) | developer-oriented, usage-based |
 
-The site supports two locales out of the box: **English** (`en`, default) and **Azerbaijani** (`az`).
+Recommendation: Vimeo with domain-restricted embeds to start, or Bunny Stream if per-student expiring links are wanted (signing would need a small server change). None of these has been activated. Check current pricing before choosing.
 
-How it works:
+---
 
-- Dictionaries live in `content/i18n/en.ts` and `content/i18n/az.ts`. `en.ts` defines the canonical `Dictionary` type; `az.ts` implements the same shape.
-- `lib/i18n.ts` exposes `getLocale()` (reads the `anlytics_locale` cookie in server components) and `getDict(locale)`.
-- `app/actions/locale.ts` is a server action that sets the cookie and revalidates the layout.
-- `components/layout/LanguageSwitcher.tsx` renders the `EN / AZ` toggle. It is mounted in the top header (desktop) and inside the mobile drawer.
+## Language (English / Azerbaijani)
 
-Currently translated:
+- The choice is stored in the `anlytics_locale` cookie and switched in place, without leaving the page.
+- `?lang=az` or `?lang=en` on any URL sets the language and redirects to the clean URL. Use this for links shared on social media.
+- `<html lang>`, titles, descriptions, Open Graph locale, aria labels, form errors and emails all follow the language.
+- Interface strings live in `content/i18n/en.ts` and `az.ts` (type-checked against each other). Editorial content comes from Sanity or `content/data/`.
+- Because both languages share one URL, search engines index the English version. Separate `/az/...` URLs would be a routing migration; it is not done.
 
-- Header nav + mobile drawer + language switcher (in the top header).
-- Homepage hero, Learn/Hire split, Consulting preview, Methodology, Final CTA.
-- Course filter labels and shared course-card labels (View course / Notify me / Coming soon / weeks / workshop).
-- Footer column headings, credit, newsletter labels.
-- FAQ section default heading + eyebrow.
+---
 
-**TODO:** the long-form copy below is still English-only and needs Azerbaijani versions:
+## Testing
 
-- Individual course detail bodies (curriculum weeks, capstones, FAQ answers).
-- `/consulting` service outcomes/deliverables, engagement models, case studies text.
-- `/about` founder bio paragraphs and "what we believe" body copy.
-- `/resources` post titles & descriptions.
-- `/contact` and `/login` form placeholder copy.
-- `/learn` portal body copy.
-- Legal pages (`/legal/privacy`, `/legal/terms`).
+```bash
+pnpm dev -p 3100                       # or: pnpm build && pnpm start -p 3100
+pnpm test:e2e                          # Chromium + WebKit, 7 viewports each
+E2E_BASE_URL=http://localhost:3200 pnpm test:e2e --project=webkit-390x844
+LEARN_DEMO=1 pnpm dev -p 3100          # needed for the portal tests (they skip otherwise)
+```
 
-To add a new translatable string:
+The tests run at 1440×900, 1280×800, 1920×1080, 768×1024, 390×844, 428×926 and 375×667, in both English and Azerbaijani. They check:
 
-1. Add the key to `content/i18n/en.ts` (canonical type).
-2. Add the same key with the Azerbaijani value to `content/i18n/az.ts`.
-3. Read it in your component via `const t = getDict(await getLocale());`. For client components, pass `dict` as a prop from a server component.
+- every page for horizontal overflow, hidden content, em and en dashes, card rows out of alignment, clipped text, untranslated English on AZ pages, and console errors
+- the dashboard filters, and pointer, touch and keyboard read-outs
+- the mobile menu
+- switching and persisting the language
+- forms
+- the full portal flow
 
-Product/brand tokens (Power BI, SQL, Python, PL-300, DAX, ANLYTICS, Procter & Gamble) stay in their original form across all locales.
+Playwright's WebKit is close to Safari, but it is not an iPhone.
 
-## Admin guide
-
-`/admin` redirects to `/studio`, the real Sanity Studio. Alish and Mursal edit every configured content type in the browser from there. `/studio` uses Sanity's built-in auth (log in with the account that owns the Sanity project).
-
-Where to edit (full list also in the admin page):
-
-| Area | File |
-| --- | --- |
-| Site settings (email, tagline, socials) | `content/site.ts` |
-| Courses (catalog, curriculum, FAQ) | `content/courses.ts` |
-| Student Hub links (Classroom, Teams, materials) | `content/studentHub.ts` |
-| Consulting services + engagement models | `content/services.ts` |
-| Home / consulting FAQ | `content/faq.ts` |
-| Resources / blog placeholders | `content/resources.ts` |
-| Founder bio | `content/founder.ts` |
-| Translations | `content/i18n/en.ts` + `content/i18n/az.ts` |
-| Booking URL, email destination | `.env.local` |
-
-**Phase 2 plan for editing:** introduce **Sanity Studio** (or Payload CMS) as a hosted admin so Alish and Mursal can edit content in a browser without a deploy. The TypeScript content shapes can be mirrored directly into Sanity schemas, so components don't move. Phase 3 adds an authenticated admin area for student-management features.
+---
 
 ## Project structure
 
 ```
-app/
-  (marketing)/          Marketing layout (Header + Footer + sticky CTA)
-    page.tsx                                /
-    courses/page.tsx                        /courses
-    courses/power-bi-pl-300/page.tsx        /courses/power-bi-pl-300
-    consulting/page.tsx
-    about/page.tsx
-    resources/page.tsx
-    contact/page.tsx
-  legal/
-    layout.tsx
-    privacy/page.tsx
-    terms/page.tsx
-  login/                Standalone (no marketing chrome) - placeholder
-    layout.tsx
-    page.tsx
-  api/
-    contact/route.ts
-    newsletter/route.ts
-    applications/route.ts
-  layout.tsx            Root layout (fonts, theme, JSON-LD)
-  globals.css
-  not-found.tsx         Custom 404
-  sitemap.ts
-  robots.ts
-
-components/
-  ui/                   Button, Container, Section, Eyebrow, Card, Chip, Logo, Input, Textarea, RadioChipGroup
-  layout/               Header, MobileNavDrawer, Footer, StickyMobileCta
-  sections/             Hero, TrustStrip, LearnHireSplit, FeaturedCourses, Methodology,
-                        ConsultingPreview, DashboardShowcase, FounderBlock,
-                        TestimonialsPlaceholder, FaqAccordion, FinalCtaBand,
-                        NewsletterInline, PageHero
-  courses/              CourseCard, CurriculumAccordion
-  consulting/           ServiceCard, BookingEmbed
-  forms/                ContactForm, ApplicationForm
-  dashboard-mockup/     HeroDashboard, ShowcaseDashboard + parts (KpiTile, ChartLine,
-                        Slicer, MatrixVisual)
-  motion/               FadeInUp
-
-content/                All site copy lives here as typed TS objects
-  site.ts courses.ts services.ts methodology.ts faq.ts
-  founder.ts testimonials.ts resources.ts nav.ts
-
-lib/                    cn, SEO metadata helpers, JSON-LD helpers
-
-public/                 Static assets (favicon, OG image)
+app/(marketing)/       pages (home, courses, consulting, about, resources, contact, login, legal, learn)
+app/api/               form endpoints and the Sanity revalidation webhook
+app/actions/           server actions (language, portal sign-in)
+components/            ui, layout, sections, dashboard, charts, forms, learn, motion
+content/i18n/          interface strings (en, az)
+content/data/          fallback editorial content (en, az)
+lib/                   content loading, SEO, email, rate limit, auth, portal
+studio/                Sanity schemas and desk structure
+e2e/                   Playwright tests
 ```
 
-## Editing content
+## Content rules
 
-All copy is in `content/*.ts`. To change a course outcome, an FAQ entry, the founder bio, or the navigation labels, edit the corresponding file - no component edits required.
-
-When the time comes to swap the TS files for a CMS (Sanity is the planned route), keep the same TypeScript types so the components don't move.
-
-## Design tokens
-
-Defined as CSS variables in `app/globals.css` and surfaced through Tailwind in `tailwind.config.ts`:
-
-- Surfaces: `bg-base #0A0A0B`, `bg-elevated #111114`, `bg-light #FAFAF9`, `bg-white #FFFFFF`
-- Borders: `border-light #E5E5E5`, `border-dark #1F1F23`
-- Text: `text-on-dark #FAFAFA`, `text-on-light #0A0A0B`, `muted-dark`, `muted-light`
-- Accent: `accent #22D3EE` (single brand accent), `accent-strong #0891B2`, `accent-soft #CFFAFE`
-
-## Honest content rules
-
-- **No fake metrics.** "1,200+ students" doesn't appear anywhere - it isn't true yet.
-- **No fake testimonials.** `content/testimonials.ts` ships empty; the testimonials section renders an honest empty state with a single anchor quote from the founder.
-- **No lorem ipsum.** All copy is the real, ready-to-use copy.
-
-## Deferred to Phase 2
-
-- Real LMS (auth, lessons, video, progress, certificates).
-- Stripe Checkout / Stripe Billing for cohort and self-paced enrollment.
-- Sanity CMS for the marketing site (or another headless CMS).
-- Mux for video hosting + signed playback URLs.
-- Email automation backends (Resend / Customer.io / ConvertKit).
-- Case studies, success-story detail pages, careers page.
-
-## Phase 1 launch checklist
-
-- [ ] Replace placeholder LinkedIn / YouTube / X URLs in `content/site.ts`.
-- [ ] Wire `NEXT_PUBLIC_BOOKING_URL` to your real Cal.com / Calendly URL.
-- [ ] Decide whether self-paced courses should also link to live pages - currently `/courses/[slug]` exists only for `power-bi-pl-300`; other courses' cards link to `/contact` and show a "Coming soon" chip.
-- [ ] Hook up `/api/contact`, `/api/newsletter`, `/api/applications` to Resend or a CRM.
-- [ ] Set up an analytics tool (Plausible or PostHog recommended).
-- [ ] Replace the `AN` initials placeholder in the founder block with a real photo when ready.
-- [ ] Run `pnpm build` and verify Lighthouse mobile scores ≥ 90 / 95 / 95 / 95.
-
-- Built by Alish Niftaliyev.
+- No invented clients, testimonials, logos, revenue, statistics or case studies. The dashboard is labelled **Illustrative data** and the automation example is labelled as illustrative.
+- Alish Niftaliyev is credited as **Expert Data Analyst** at Procter & Gamble and PL-300 instructor.
+- No em or en dashes in visible copy (the tests check this).
