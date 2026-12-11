@@ -5,6 +5,13 @@ import type { Dictionary } from "@/content/i18n/en";
 
 type PageKey = keyof Dictionary["meta"]["pages"];
 
+/**
+ * The social card rendered by app/opengraph-image.tsx. Listed explicitly
+ * because a page that sets its own openGraph replaces the parent's, and
+ * Next.js then drops the inherited file-based image.
+ */
+export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "ANLYTICS, analytics consulting for business", type: "image/png" };
+
 /** Localized title/description, canonical URL and Open Graph for a page. */
 export async function pageMetadata(
   page: PageKey | { title: string; description: string },
@@ -28,8 +35,8 @@ export async function pageMetadata(
       siteName: site.name,
       locale: d.meta.ogLocale,
       type: "website",
-      // The image comes from app/opengraph-image.tsx (a PNG every network can show).
+      images: [OG_IMAGE],
     },
-    twitter: { card: "summary_large_image", title: m.title, description: m.description },
+    twitter: { card: "summary_large_image", title: m.title, description: m.description, images: [OG_IMAGE.url] },
   };
 }
