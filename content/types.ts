@@ -104,11 +104,19 @@ export interface CaseStudy {
   slug: string;
   kind: "consulting" | "training";
   title: string;
-  /** Client name only when the client approved being named; otherwise a description such as "Regional distributor". */
+  /** Client name only when the client approved being named; empty for anonymised work. */
   client: string;
+  /** Industry, e.g. "FMCG distribution". */
   sector: string;
+  /** Business problem. */
   challenge: string;
+  /** How reporting worked before the project. */
+  before: string;
+  /** Implemented solution. */
   approach: string;
+  technologies: string[];
+  deliverables: string[];
+  /** Verified outcomes: empty unless the client confirmed them. */
   result: string;
   images: CmsImage[];
 }

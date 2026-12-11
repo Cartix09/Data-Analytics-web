@@ -28,7 +28,7 @@ export async function pageMetadata(
       siteName: site.name,
       locale: d.meta.ogLocale,
       type: "website",
-      images: [{ url: "/og/default.svg", width: 1200, height: 630, alt: site.name }],
+      // The image comes from app/opengraph-image.tsx (a PNG every network can show).
     },
     twitter: { card: "summary_large_image", title: m.title, description: m.description },
   };

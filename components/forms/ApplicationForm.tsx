@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Field } from "@/components/ui/Field";
 import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
+import type { DirectContact } from "@/lib/content";
 import { FormError, FormSuccess, Honeypot } from "./FormStatus";
 import { isEmail, useFormSubmit } from "./useFormSubmit";
 
@@ -14,14 +15,15 @@ interface Props {
   t: Dictionary["forms"];
   common: Dictionary["common"];
   locale: Locale;
-  email: string;
+  /** Working direct channel (public email, otherwise LinkedIn). */
+  contact: DirectContact;
   courseSlug: string;
   mode: "apply" | "waitlist";
 }
 
 type Key = "name" | "email" | "role" | "company" | "whyNow" | "timeZone" | "referral";
 
-export function ApplicationForm({ t, common, locale, email, courseSlug, mode }: Props) {
+export function ApplicationForm({ t, common, locale, contact, courseSlug, mode }: Props) {
   const [v, setV] = useState<Record<Key | "website", string>>({ name: "", email: "", role: "", company: "", whyNow: "", timeZone: "", referral: "", website: "" });
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const { state, submit } = useFormSubmit("/api/applications");
@@ -45,9 +47,9 @@ export function ApplicationForm({ t, common, locale, email, courseSlug, mode }: 
 
   if (state.status === "success") {
     return apply ? (
-      <FormSuccess title={t.success.applicationTitle} body={t.success.applicationBody} />
+      <FormSuccess title={t.success.applicationTitle} body={t.success.applicationBody} state={state} t={t.direct} />
     ) : (
-      <FormSuccess title={t.success.waitlistTitle} body={t.success.waitlistBody} />
+      <FormSuccess title={t.success.waitlistTitle} body={t.success.waitlistBody} state={state} t={t.direct} />
     );
   }
 
@@ -79,7 +81,7 @@ export function ApplicationForm({ t, common, locale, email, courseSlug, mode }: 
           </div>
         </>
       ) : null}
-      <FormError state={state} errors={t.errors} email={email} />
+      <FormError state={state} errors={t.errors} contact={contact} t={t.direct} />
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] text-fg-muted">{t.sla}</p>
         <Button type="submit" size="lg" arrow disabled={state.status === "sending"} className="w-full sm:w-auto">

@@ -7,6 +7,7 @@ import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
 import type { SiteConfig } from "@/lib/content";
 
+import { ContactLink } from "@/components/forms/FormStatus";
 interface Props {
   dict: Dictionary;
   locale: Locale;
@@ -61,9 +62,7 @@ export function Footer({ dict, locale, site, bookingHref }: Props) {
           <div className="lg:col-span-4">
             <Logo label={dict.nav.home} />
             <p className="mt-5 max-w-sm text-[14.5px] leading-relaxed text-fg-inverse-muted">{f.tagline}</p>
-            <a href={`mailto:${site.email}`} className="mt-5 inline-block text-[14.5px] text-fg-inverse underline-offset-4 hover:underline">
-              {site.email}
-            </a>
+            <ContactLink contact={site.contact} t={dict.forms.direct} className="mt-5 inline-block text-[14.5px] text-fg-inverse underline-offset-4 hover:underline" />
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:col-span-8">
             {columns.map((col) => (

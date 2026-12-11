@@ -1,11 +1,13 @@
 import type { Dictionary } from "@/content/i18n/en";
+import { ContactLink } from "@/components/forms/FormStatus";
+import type { DirectContact } from "@/lib/content";
 import type { Locale } from "@/content/types";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
 
 const UPDATED = { en: "11 December 2026", az: "11 dekabr 2026" } as const;
 
-export function LegalPage({ doc, legal, locale, email }: { doc: Dictionary["legal"]["privacy"]; legal: Dictionary["legal"]; locale: Locale; email: string }) {
+export function LegalPage({ doc, legal, locale, contact, direct }: { doc: Dictionary["legal"]["privacy"]; legal: Dictionary["legal"]; locale: Locale; contact: DirectContact; direct: Dictionary["forms"]["direct"] }) {
   return (
     <>
       <PageHero title={doc.title} subtitle={doc.intro} />
@@ -22,9 +24,7 @@ export function LegalPage({ doc, legal, locale, email }: { doc: Dictionary["lega
           ))}
         </div>
         <p className="mt-8 text-[15px] text-fg-muted">
-          <a href={`mailto:${email}`} className="font-medium text-accent-ink underline-offset-4 hover:underline">
-            {email}
-          </a>
+          <ContactLink contact={contact} t={direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
         </p>
       </Section>
     </>

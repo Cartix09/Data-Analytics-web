@@ -17,7 +17,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   if (portalMode() === "off") redirect("/learn");
   const res = verifyToken("magic", token);
   if (!res.ok) redirect(`/learn?error=${res.reason}`);
-  if (isNonceUsed(res.payload.n)) redirect("/learn?error=used");
+  if (await isNonceUsed(res.payload.n)) redirect("/learn?error=used");
 
   const t = (await getPageDict(await getLocale())).learn;
   return (

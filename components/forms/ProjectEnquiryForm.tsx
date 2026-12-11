@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Field } from "@/components/ui/Field";
 import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
+import type { DirectContact } from "@/lib/content";
 import { FormError, FormSuccess, Honeypot } from "./FormStatus";
 import { isEmail, useFormSubmit } from "./useFormSubmit";
 
@@ -18,7 +19,8 @@ interface Props {
   t: Dictionary["forms"];
   common: Dictionary["common"];
   locale: Locale;
-  email: string;
+  /** Working direct channel (public email, otherwise LinkedIn). */
+  contact: DirectContact;
   areas: { slug: string; title: string }[];
   initialArea?: string;
   /** Prefix for field ids, so two forms could share a page. */
@@ -32,7 +34,7 @@ type Key = "name" | "email" | "company" | "position" | "area" | "problem";
  * fields, the area of interest and the problem; size, tools and timeline are
  * optional, and there is no budget field.
  */
-export function ProjectEnquiryForm({ t, common, locale, email, areas, initialArea, idPrefix = "enq" }: Props) {
+export function ProjectEnquiryForm({ t, common, locale, contact, areas, initialArea, idPrefix = "enq" }: Props) {
   const e = t.enquiry;
   const validArea = areas.some((a) => a.slug === initialArea) || initialArea === "unsure" ? initialArea! : "";
   const [values, setValues] = useState({
@@ -71,7 +73,7 @@ export function ProjectEnquiryForm({ t, common, locale, email, areas, initialAre
     await submit({ ...values, locale, page: window.location.pathname });
   };
 
-  if (state.status === "success") return <FormSuccess title={e.successTitle} body={e.successBody} email={email} />;
+  if (state.status === "success") return <FormSuccess title={e.successTitle} body={e.successBody} state={state} contact={contact} t={t.direct} />;
 
   return (
     <form onSubmit={onSubmit} noValidate className="relative space-y-5">
@@ -129,7 +131,7 @@ export function ProjectEnquiryForm({ t, common, locale, email, areas, initialAre
       <Field id={id("problem")} label={e.problem} error={errors.problem}>
         <Textarea id={id("problem")} placeholder={e.problemPlaceholder} value={values.problem} onChange={(x) => set("problem")(x.target.value)} invalid={!!errors.problem} aria-describedby={described("problem")} />
       </Field>
-      <FormError state={state} errors={t.errors} email={email} />
+      <FormError state={state} errors={t.errors} contact={contact} t={t.direct} />
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] leading-snug text-fg-muted">{e.privacy}</p>
         <Button type="submit" size="lg" arrow disabled={state.status === "sending"} className="w-full shrink-0 sm:w-auto">

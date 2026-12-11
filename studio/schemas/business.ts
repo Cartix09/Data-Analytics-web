@@ -66,6 +66,17 @@ export const consultingPage = defineType({
   title: "Consulting page",
   type: "document",
   fields: [
+    defineField({
+      name: "hero",
+      title: "Page header",
+      description: "The first thing visitors read. Leave a language empty to keep the current text.",
+      type: "object",
+      fields: [
+        defineField({ name: "eyebrow", title: "Small label above the headline", type: "localeString" }),
+        defineField({ name: "title", title: "Headline", type: "localeString" }),
+        defineField({ name: "subtitle", title: "Introduction", type: "localeText" }),
+      ],
+    }),
     textItems("problems", "Problems we solve", "Shown on the homepage and the consulting page."),
     defineField({
       name: "engagementModels",
@@ -92,6 +103,17 @@ export const trainingPage = defineType({
   title: "Corporate training page",
   type: "document",
   fields: [
+    defineField({
+      name: "hero",
+      title: "Page header",
+      description: "The first thing visitors read. Leave a language empty to keep the current text.",
+      type: "object",
+      fields: [
+        defineField({ name: "eyebrow", title: "Small label above the headline", type: "localeString" }),
+        defineField({ name: "title", title: "Headline", type: "localeString" }),
+        defineField({ name: "subtitle", title: "Introduction", type: "localeText" }),
+      ],
+    }),
     textItems("benefits", "Why companies train"),
     textItems("topics", "What teams learn"),
     textItems("formats", "Formats"),
@@ -128,11 +150,45 @@ export const caseStudy = defineType({
       },
       initialValue: "consulting",
     }),
-    defineField({ name: "client", title: "Client name", description: "Exactly as the client approved it, or leave empty to keep the client anonymous.", type: "string" }),
-    defineField({ name: "sector", title: "Sector", type: "localeString" }),
-    defineField({ name: "challenge", title: "Challenge", type: "localeText" }),
-    defineField({ name: "approach", title: "Approach", type: "localeText" }),
-    defineField({ name: "result", title: "Result", description: "Only results the client has confirmed.", type: "localeText" }),
+    defineField({
+      name: "disclosure",
+      title: "How the client is named",
+      type: "string",
+      options: {
+        list: [
+          { title: "Named (the client approved their name)", value: "named" },
+          { title: "Anonymised (described by industry only)", value: "anonymised" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "anonymised",
+    }),
+    defineField({
+      name: "client",
+      title: "Client name",
+      description: "Exactly as the client approved it.",
+      type: "string",
+      hidden: ({ document }) => document?.disclosure !== "named",
+    }),
+    defineField({ name: "sector", title: "Industry", description: "For example: FMCG distribution, retail bank, logistics.", type: "localeString" }),
+    defineField({ name: "challenge", title: "Business problem", type: "localeText" }),
+    defineField({ name: "before", title: "Reporting before the project", description: "How reporting worked before: tools, effort, delays.", type: "localeText" }),
+    defineField({ name: "approach", title: "Implemented solution", type: "localeText" }),
+    defineField({ name: "technologies", title: "Technologies used", type: "array", of: [defineArrayMember({ type: "string" })], options: { layout: "tags" } }),
+    defineField({ name: "deliverables", title: "Deliverables", type: "localeStringList" }),
+    defineField({
+      name: "result",
+      title: "Verified business outcomes",
+      description: "Only outcomes the client has confirmed. Leave empty if there are none yet.",
+      type: "localeText",
+    }),
+    defineField({
+      name: "resultConfirmed",
+      title: "The client confirmed these outcomes",
+      description: "Outcomes are shown only when this is ticked.",
+      type: "boolean",
+      initialValue: false,
+    }),
     defineField({
       name: "images",
       title: "Screenshots",
@@ -151,8 +207,12 @@ export const caseStudy = defineType({
   ],
   orderings: [{ title: "Sort order", name: "order", by: [{ field: "order", direction: "asc" }] }],
   preview: {
-    select: { title: "title.en", client: "client", approved: "approved" },
-    prepare: ({ title, client, approved: ok }) => ({ title, subtitle: `${client || "Anonymous"} · ${ok ? "Approved" : "Not approved"}` }),
+    select: { title: "title.en", client: "client", disclosure: "disclosure", sector: "sector.en", approved: "approved", media: "images.0" },
+    prepare: ({ title, client, disclosure, sector, approved: ok, media }) => ({
+      title,
+      subtitle: `${disclosure === "named" && client ? client : sector || "Anonymised"} · ${ok ? "On the website" : "Not approved, hidden"}`,
+      media,
+    }),
   },
 });
 

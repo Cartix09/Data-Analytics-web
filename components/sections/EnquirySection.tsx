@@ -1,10 +1,14 @@
-import { CalendarClock, Check, Mail } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { CalendarClock, Check, Linkedin, Mail } from "lucide-react";
 import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
 import { Section } from "@/components/ui/Section";
 import { Kicker } from "@/components/ui/Kicker";
 import { Reveal } from "@/components/motion/Reveal";
 import { ProjectEnquiryForm } from "@/components/forms/ProjectEnquiryForm";
+import { DirectContactPanel } from "@/components/forms/FormStatus";
+import { bookingHref } from "@/lib/booking";
+import type { SiteConfig } from "@/lib/content";
 
 interface Props {
   dict: Dictionary;
@@ -12,19 +16,22 @@ interface Props {
   copy: { eyebrow: string; title: string; body: string; points?: string[] };
   areas: { slug: string; title: string }[];
   initialArea?: string;
-  email: string;
-  /** External booking URL, or a local path when no booking page is configured. */
-  book: string;
+  site: SiteConfig;
   id?: string;
 }
 
 /**
  * Project enquiry block: the form, plus the honest alternatives. The "book a
- * call" card appears only when a working booking page is configured.
+ * call" card appears only when a working booking page is configured, the
+ * email card only when a public mailbox is confirmed (LinkedIn otherwise),
+ * and the form only when a delivery channel is configured.
  */
-export function EnquirySection({ dict, locale, copy, areas, initialArea, email, book, id = "enquiry" }: Props) {
+export function EnquirySection({ dict, locale, copy, areas, initialArea, site, id = "enquiry" }: Props) {
   const c = dict.contactPage;
+  const d = dict.forms.direct;
+  const book = bookingHref(site);
   const external = book.startsWith("http");
+  const contact = site.contact;
   return (
     <Section id={id} tone="paper" aria-labelledby={`${id}-title`}>
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
@@ -56,19 +63,35 @@ export function EnquirySection({ dict, locale, copy, areas, initialArea, email, 
                 </span>
               </a>
             ) : null}
-            <a href={`mailto:${email}`} className="lift group flex items-center gap-4 rounded-xl border border-line bg-white p-5">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-wash text-accent-ink">
-                <Mail className="h-5 w-5" aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[13px] text-fg-muted">{c.emailTitle}</span>
-                <span className="block break-all text-[15.5px] font-medium">{email}</span>
-              </span>
-            </a>
+            {!site.formsLive ? null : contact.email ? (
+              <a href={`mailto:${contact.email}`} className="lift group flex items-center gap-4 rounded-xl border border-line bg-white p-5">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-wash text-accent-ink">
+                  <Mail className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] text-fg-muted">{c.emailTitle}</span>
+                  <span className="block break-all text-[15.5px] font-medium">{contact.email}</span>
+                </span>
+              </a>
+            ) : (
+              <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="lift group flex items-center gap-4 rounded-xl border border-line bg-white p-5">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-wash text-accent-ink">
+                  <Linkedin className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] text-fg-muted">{d.linkedinLabel}</span>
+                  <span className="block text-[15.5px] font-medium">{d.linkedin}</span>
+                </span>
+              </a>
+            )}
           </div>
         </Reveal>
-        <Reveal delay={80} className="rounded-xl border border-line bg-white p-6 shadow-card sm:p-9 lg:col-span-7">
-          <ProjectEnquiryForm key={initialArea ?? "none"} t={dict.forms} common={dict.common} locale={locale} email={email} areas={areas} initialArea={initialArea} idPrefix={id} />
+        <Reveal delay={80} className={cn("rounded-xl border border-line bg-white p-6 shadow-card sm:p-9 lg:col-span-7", !site.formsLive && "lg:self-start")}>
+          {site.formsLive ? (
+            <ProjectEnquiryForm key={initialArea ?? "none"} t={dict.forms} common={dict.common} locale={locale} contact={contact} areas={areas} initialArea={initialArea} idPrefix={id} />
+          ) : (
+            <DirectContactPanel contact={contact} t={d} book={book} />
+          )}
         </Reveal>
       </div>
     </Section>

@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { ContactLink } from "@/components/forms/FormStatus";
 import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
 import { getPageDict, getSiteConfig } from "@/lib/content";
@@ -112,9 +113,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
             ) : null}
             <p className="text-[14px] leading-relaxed text-fg-muted">
               {t.lesson.help}{" "}
-              <a href={`mailto:${site.email}`} className="font-medium text-accent-ink underline-offset-4 hover:underline">
-                {site.email}
-              </a>
+              <ContactLink contact={site.contact} t={dict.forms.direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
             </p>
           </aside>
         </div>

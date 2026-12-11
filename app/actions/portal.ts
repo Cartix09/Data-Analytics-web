@@ -8,6 +8,7 @@ import { endSession, startSession } from "@/lib/auth/session";
 import { portalMode } from "@/lib/portal/config";
 import { isEnrolled } from "@/lib/portal/data";
 import { sendEmail } from "@/lib/email";
+import { signInEmail } from "@/lib/email-templates";
 import { rateLimit } from "@/lib/rate-limit";
 import { site } from "@/content/site";
 import { getDict, getLocale } from "@/lib/i18n";
@@ -32,7 +33,7 @@ export async function requestSignInLink(_prev: LinkState, formData: FormData): P
   const ip = (h.get("x-forwarded-for")?.split(",")[0] || "unknown").trim();
   // Demo mode (development only) allows more attempts so end-to-end tests can rerun.
   const k = mode === "demo" ? 10 : 1;
-  if (!rateLimit(`link-ip:${ip}`, 8 * k, 10 * 60_000) || !rateLimit(`link-email:${email}`, 3 * k, 10 * 60_000)) {
+  if (!(await rateLimit(`link-ip:${ip}`, 8 * k, 10 * 60_000)) || !(await rateLimit(`link-email:${email}`, 3 * k, 10 * 60_000))) {
     return { status: "error", error: "rateLimited" };
   }
 
@@ -48,11 +49,9 @@ export async function requestSignInLink(_prev: LinkState, formData: FormData): P
     } else {
       const locale = await getLocale();
       const t = getDict(locale).learn.email;
-      await sendEmail({
-        to: email,
-        subject: t.subject,
-        text: `${t.greeting}\n\n${t.body}\n\n${url}\n\n${t.footer}`,
-      });
+      const mail = signInEmail({ lang: locale, subject: t.subject, greeting: t.greeting, body: t.body, button: t.button, footer: t.footer, url });
+      // The answer stays "sent" either way (it must not reveal who is enrolled); failures are logged.
+      await sendEmail({ to: email, subject: t.subject, text: mail.text, html: mail.html, tag: "portal_sign_in" });
     }
   }
   return { status: "sent" };
@@ -67,7 +66,7 @@ export async function confirmSignIn(formData: FormData): Promise<void> {
   const token = String(formData.get("token") ?? "");
   const res = verifyToken("magic", token);
   if (!res.ok) redirect(`/learn?error=${res.reason}`);
-  if (!consumeNonce(res.payload.n, res.payload.x)) redirect("/learn?error=used");
+  if (!(await consumeNonce(res.payload.n, res.payload.x))) redirect("/learn?error=used");
   if (!(await isEnrolled(res.payload.e))) redirect("/learn?error=invalid");
   await startSession(res.payload.e);
   redirect("/learn");

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, Mail } from "lucide-react";
+import { ArrowRight, CalendarClock, Linkedin, Mail } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
 import { getContent, getPageDict, getSiteConfig } from "@/lib/content";
 import { bookingHref } from "@/lib/booking";
@@ -9,6 +9,7 @@ import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { ProjectEnquiryForm } from "@/components/forms/ProjectEnquiryForm";
+import { DirectContactPanel } from "@/components/forms/FormStatus";
 import { Reveal } from "@/components/motion/Reveal";
 
 export const generateMetadata = () => pageMetadata("contact", "/contact");
@@ -33,16 +34,22 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       <Section tone="paper" spacing="tight" className="pt-12 sm:pt-16">
         <div className="grid gap-6 lg:grid-cols-12">
           <Reveal className="rounded-xl border border-line bg-white p-6 shadow-card sm:p-9 lg:col-span-8">
-            <h2 className="text-title-lg">{general ? t.formTitle : t.enquiryTitle}</h2>
-            <p className="mt-1.5 text-[14.5px] text-fg-muted">{general ? t.formNote : t.enquiryNote}</p>
-            <div className="mt-8">
-              {general ? (
-                <ContactForm t={dict.forms} common={dict.common} locale={locale} email={site.email} initialIntent={intent} />
-              ) : (
-                <ProjectEnquiryForm t={dict.forms} common={dict.common} locale={locale} email={site.email} areas={areas} initialArea={initialArea} idPrefix="contact-enq" />
-              )}
-            </div>
-            <p className="mt-8 border-t border-line pt-5 text-[14px] text-fg-muted">
+            {site.formsLive ? (
+              <>
+                <h2 className="text-title-lg">{general ? t.formTitle : t.enquiryTitle}</h2>
+                <p className="mt-1.5 text-[14.5px] text-fg-muted">{general ? t.formNote : t.enquiryNote}</p>
+                <div className="mt-8">
+                  {general ? (
+                    <ContactForm t={dict.forms} common={dict.common} locale={locale} contact={site.contact} initialIntent={intent} />
+                  ) : (
+                    <ProjectEnquiryForm t={dict.forms} common={dict.common} locale={locale} contact={site.contact} areas={areas} initialArea={initialArea} idPrefix="contact-enq" />
+                  )}
+                </div>
+              </>
+            ) : (
+              <DirectContactPanel contact={site.contact} t={dict.forms.direct} book={book} />
+            )}
+            <p className={site.formsLive ? "mt-8 border-t border-line pt-5 text-[14px] text-fg-muted" : "hidden"}>
               {general ? t.toEnquiry : t.toGeneral}{" "}
               <Link
                 href={general ? "/contact" : "/contact?intent=course"}
@@ -67,11 +74,21 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 ) : null}
               </div>
             </div>
-            <a href={`mailto:${site.email}`} className="lift group rounded-xl border border-line bg-white p-7">
-              <Mail className="h-6 w-6 text-accent-ink" aria-hidden />
-              <p className="mt-5 text-[13.5px] text-fg-muted">{t.emailTitle}</p>
-              <p className="mt-1 break-all text-[16px] font-medium">{site.email}</p>
-            </a>
+            {site.formsLive ? (
+              site.contact.email ? (
+                <a href={`mailto:${site.contact.email}`} className="lift group rounded-xl border border-line bg-white p-7">
+                  <Mail className="h-6 w-6 text-accent-ink" aria-hidden />
+                  <p className="mt-5 text-[13.5px] text-fg-muted">{t.emailTitle}</p>
+                  <p className="mt-1 break-all text-[16px] font-medium">{site.contact.email}</p>
+                </a>
+              ) : (
+                <a href={site.contact.linkedin} target="_blank" rel="noopener noreferrer" className="lift group rounded-xl border border-line bg-white p-7">
+                  <Linkedin className="h-6 w-6 text-accent-ink" aria-hidden />
+                  <p className="mt-5 text-[13.5px] text-fg-muted">{dict.forms.direct.linkedinLabel}</p>
+                  <p className="mt-1 text-[16px] font-medium">{dict.forms.direct.linkedin}</p>
+                </a>
+              )
+            ) : null}
           </Reveal>
         </div>
       </Section>

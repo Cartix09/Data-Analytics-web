@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 
-export type SubmitState = { status: "idle" | "sending" | "success" } | { status: "error"; error: "generic" | "notConfigured" | "rateLimited" };
+export type SubmitState =
+  | { status: "idle" | "sending" }
+  | { status: "success"; ref?: string }
+  | { status: "error"; error: "generic" | "notConfigured" | "rateLimited" };
 
 export function useFormSubmit(endpoint: string) {
   const [state, setState] = useState<SubmitState>({ status: "idle" });
@@ -12,10 +15,11 @@ export function useFormSubmit(endpoint: string) {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        // The page path helps the team see where an enquiry came from.
+        body: JSON.stringify({ page: window.location.pathname, ...payload }),
       });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (res.ok && json.ok) return setState({ status: "success" });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; ref?: string };
+      if (res.ok && json.ok) return setState({ status: "success", ref: json.ref });
       const error = json.error === "notConfigured" || json.error === "rateLimited" ? json.error : "generic";
       setState({ status: "error", error });
     } catch {

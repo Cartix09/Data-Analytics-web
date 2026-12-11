@@ -24,7 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: d.ogLocale,
       url: site.url,
-      images: [{ url: "/og/default.svg", width: 1200, height: 630, alt: site.name }],
     },
     twitter: { card: "summary_large_image", title: d.siteTitle, description: d.siteDescription },
     icons: { icon: "/favicon.svg" },

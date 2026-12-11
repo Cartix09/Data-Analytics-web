@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight, Check, CircleAlert } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
 import { getContent, getPageDict, getSiteConfig } from "@/lib/content";
-import { bookingHref } from "@/lib/booking";
 import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
@@ -180,7 +179,7 @@ export default async function ConsultingPage({ searchParams }: { searchParams: P
 
       <FaqSection kicker={t.faq.eyebrow} title={t.faq.title} items={content.faq.consulting} tone="white" />
 
-      <EnquirySection dict={dict} locale={locale} copy={t.enquiry} areas={areas} initialArea={area} email={site.email} book={bookingHref(site)} />
+      <EnquirySection dict={dict} locale={locale} copy={t.enquiry} areas={areas} initialArea={area} site={site} />
     </>
   );
 }

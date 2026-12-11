@@ -87,6 +87,11 @@ export const az: Dictionary = {
     switchingLanguage: "Dil dəyişdirilir",
   },
 
+  preview: {
+    label: "Dərc edilməmiş dəyişikliklərin önizləməsi",
+    exit: "Önizləmədən çıxın",
+  },
+
   common: {
     illustrative: "Nümunə məlumatlar",
     illustrativeNote: "Nümayiş üçün nümunə rəqəmlər. Müştəri nəticələri deyil.",
@@ -437,9 +442,15 @@ export const az: Dictionary = {
     caseStudies: {
       eyebrow: "Layihə nümunələri",
       title: "Seçilmiş müştəri işləri.",
-      challenge: "Problem",
-      approach: "Yanaşma",
-      result: "Nəticə",
+      challenge: "Biznes problemi",
+      before: "Layihədən əvvəlki hesabatlılıq",
+      approach: "Həll",
+      technologies: "Texnologiyalar",
+      deliverables: "Təhvil verilənlər",
+      result: "Təsdiqlənmiş nəticələr",
+      screenshots: "Ekran görüntüləri",
+      anonymised: "Müştərinin istəyi ilə şirkət məlumatları göstərilmir.",
+      cta: "Oxşar layihəni müzakirə edin",
       kinds: { consulting: "Konsaltinq layihəsi", training: "Təlim proqramı" },
     },
     testimonials: { eyebrow: "Müştəri rəyləri", title: "Müştərilər nə deyir." },
@@ -613,7 +624,7 @@ export const az: Dictionary = {
         problem: "Problem barədə bir neçə cümlə hazırlaşmağımıza kömək edir.",
       },
       successTitle: "Müraciət qəbul edildi.",
-      successBody: "Təşəkkür edirik. Bir iş günü ərzində növbəti addımlarla cavab verəcəyik. Təcili məsələdirsə, bu ünvana da yaza bilərsiniz:",
+      successBody: "Təşəkkür edirik. Bir iş günü ərzində növbəti addımlarla cavab verəcəyik.",
     },
     errors: {
       name: "Zəhmət olmasa, adınızı daxil edin.",
@@ -622,13 +633,13 @@ export const az: Dictionary = {
       role: "Zəhmət olmasa, hazırkı vəzifənizi qeyd edin.",
       whyNow: "Zəhmət olmasa, bir-iki cümlə əlavə edin.",
       slots: "Ən azı bir vaxt seçin.",
-      generic: "Xəta baş verdi. Yenidən cəhd edin və ya birbaşa bizə yazın.",
-      notConfigured: "Onlayn mesajlar müvəqqəti olaraq əlçatan deyil. Zəhmət olmasa, birbaşa e-poçt göndərin.",
+      generic: "Xəta baş verdi və mesajınız göndərilmədi. Yenidən cəhd edin və ya birbaşa bizimlə əlaqə saxlayın:",
+      notConfigured: "Onlayn mesajlar müvəqqəti olaraq əlçatan deyil, buna görə mesajınız göndərilmədi. Zəhmət olmasa, birbaşa bizimlə əlaqə saxlayın:",
       rateLimited: "Həddindən çox cəhd edildi. Bir dəqiqə gözləyib yenidən cəhd edin.",
     },
     success: {
       contactTitle: "Mesajınız qəbul edildi.",
-      contactBody: "Bir iş günü ərzində cavab verəcəyik. Təcili məsələdirsə, bu ünvana da yaza bilərsiniz:",
+      contactBody: "Bir iş günü ərzində cavab verəcəyik.",
       applicationTitle: "Müraciətiniz qəbul edildi.",
       applicationBody: "Onu nəzərdən keçirib növbəti addımlarla bağlı iki iş günü ərzində cavab verəcəyik.",
       waitlistTitle: "Gözləmə siyahısındasınız.",
@@ -637,6 +648,46 @@ export const az: Dictionary = {
       availabilityBody: "Təşəkkür edirik. Bu cavablar əsasında əksər tələbələrə uyğun dərs vaxtlarını seçirik.",
       newsletter: "Abunə oldunuz. İlk buraxılış yoldadır.",
     },
+    /** Reference number, direct contact, and the panel shown when online forms are unavailable. */
+    direct: {
+      refLabel: "İstinad nömrəniz",
+      urgent: "Təcilidir? Birbaşa əlaqə saxlayın:",
+      linkedin: "Alish Niftaliyev LinkedIn-də",
+      unavailableTitle: "Birbaşa əlaqə saxlayın",
+      unavailableBody: "Onlayn formamız müvəqqəti olaraq əlçatan deyil. Alish Niftaliyev ilə birbaşa buradan əlaqə saxlaya bilərsiniz:",
+      emailLabel: "E-poçt",
+      linkedinLabel: "LinkedIn mesajı",
+      callLabel: "Görüş təyin edin",
+    },
+  },
+
+  emails: {
+    greeting: "Təşəkkür edirik, {name}.",
+    greetingNoName: "Təşəkkür edirik.",
+    intro: {
+      enquiry: "{topic} ilə bağlı layihə müraciətinizi aldıq.",
+      training: "Korporativ təlim üzrə müraciətinizi aldıq.",
+      contact: "Mesajınızı aldıq.",
+      application: "{topic} kursu üçün müraciətinizi aldıq.",
+      waitlist: "{topic} kursu üzrə gözləmə siyahısındasınız.",
+    },
+    next: {
+      enquiry: "Bir iş günü ərzində növbəti addımlarla cavab verəcəyik. Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
+      training: "Bir iş günü ərzində növbəti addımlarla cavab verəcəyik. Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
+      contact: "Bir iş günü ərzində cavab verəcəyik. Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
+      application: "Müraciətinizi nəzərdən keçirib iki iş günü ərzində növbəti addımlarla cavab verəcəyik.",
+      waitlist: "Qeydiyyat açılanda sizə e-poçt göndərəcəyik.",
+    },
+    subject: {
+      enquiry: "Müraciətinizi aldıq",
+      training: "Təlim müraciətinizi aldıq",
+      contact: "Mesajınızı aldıq",
+      application: "Müraciətinizi aldıq",
+      waitlist: "Gözləmə siyahısındasınız",
+    },
+    refLabel: "İstinad nömrəniz",
+    summaryTitle: "Bizə göndərdiyiniz məlumat",
+    footer: "ANLYTICS, analitika konsaltinqi və təlimlər. Bu məktubu veb saytımız vasitəsilə bizimlə əlaqə saxladığınız üçün alırsınız.",
   },
 
   newsletter: {
@@ -756,6 +807,7 @@ export const az: Dictionary = {
       greeting: "Salam,",
       body: "ANLYTICS tədris portalına daxil olmaq üçün aşağıdakı linkdən istifadə edin. Link bir dəfə işləyir və 15 dəqiqə ərzində etibarlıdır.",
       footer: "Bu sorğunu siz göndərməmisinizsə, bu məktuba məhəl qoymaya bilərsiniz.",
+      button: "Portala daxil olun",
     },
     denied: {
       title: "Bu modul qeydiyyatınıza daxil deyil.",

@@ -8,5 +8,5 @@ export const generateMetadata = () => pageMetadata("privacy", "/legal/privacy");
 export default async function PrivacyPage() {
   const locale = await getLocale();
   const [dict, site] = await Promise.all([getPageDict(locale), getSiteConfig()]);
-  return <LegalPage doc={dict.legal.privacy} legal={dict.legal} locale={locale} email={site.email} />;
+  return <LegalPage doc={dict.legal.privacy} legal={dict.legal} locale={locale} contact={site.contact} direct={dict.forms.direct} />;
 }
