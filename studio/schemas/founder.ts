@@ -8,8 +8,21 @@ export const founder = defineType({
     defineField({ name: "name", title: "Name", type: "string", validation: (rule) => rule.required() }),
     defineField({ name: "shortRole", title: "Role line", type: "localeString" }),
     defineField({ name: "linkedin", title: "LinkedIn", type: "url" }),
+    defineField({
+      name: "photo",
+      title: "Photo",
+      type: "image",
+      options: { hotspot: true },
+      fields: [defineField({ name: "alt", title: "Description for screen readers", type: "localeString" })],
+    }),
     defineField({ name: "bio", title: "Biography paragraphs", type: "array", of: [defineArrayMember({ type: "localeText" })] }),
     defineField({ name: "credentials", title: "Experience list", type: "localeStringList" }),
+    defineField({
+      name: "qualifications",
+      title: "Qualifications",
+      description: "Certifications and degrees, exactly as they appear on the certificate. The section hides when empty.",
+      type: "localeStringList",
+    }),
     defineField({
       name: "beliefs",
       title: "Principles",

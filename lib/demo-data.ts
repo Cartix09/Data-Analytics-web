@@ -10,11 +10,14 @@
  * tween each value in place instead of re-drawing the chart.
  */
 
-export type Scenario = "sales" | "supply" | "finance";
+export type Scenario = "executive" | "finance" | "sales" | "supply" | "operations" | "bi" | "training";
 export type Period = "3m" | "6m" | "12m";
 export type Region = "all" | "north" | "central" | "south";
 
+/** The three views offered in the homepage hero. */
 export const SCENARIOS: Scenario[] = ["sales", "supply", "finance"];
+/** Every department view, used by the "solutions by business function" explorer. */
+export const ALL_SCENARIOS: Scenario[] = ["executive", "finance", "sales", "supply", "operations", "bi", "training"];
 export const PERIODS: Period[] = ["3m", "6m", "12m"];
 export const REGIONS: Region[] = ["all", "north", "central", "south"];
 
@@ -31,7 +34,19 @@ export type KpiKey =
   | "opex"
   | "cash"
   | "budgetVariance"
-  | "dso";
+  | "dso"
+  | "vsPlan"
+  | "cycleTime"
+  | "throughput"
+  | "costPerOrder"
+  | "refreshSuccess"
+  | "dataQuality"
+  | "activeUsers"
+  | "openIssues"
+  | "attendance"
+  | "assessment"
+  | "selfServe"
+  | "biRequests";
 
 export interface Kpi {
   key: KpiKey;
@@ -88,24 +103,48 @@ const round = (v: number, d = 1) => {
 
 const REGION_SHARE: Record<Region, number> = { all: 1, north: 0.39, central: 0.34, south: 0.27 };
 
+/**
+ * How each view's trend line is shaped. Percent views track a rate against a
+ * flat target (plan); amount views are weekly sums in thousands.
+ */
+type Shape =
+  | { kind: "amount"; scale: number }
+  | { kind: "percent"; plan: number; prior: [number, number]; actual: [number, number]; amp: number; noise: number };
+
+const SHAPES: Record<Scenario, Shape> = {
+  executive: { kind: "amount", scale: 410 },
+  sales: { kind: "amount", scale: 240 },
+  finance: { kind: "amount", scale: 150 },
+  // Forecast accuracy.
+  supply: { kind: "percent", plan: 86, prior: [79, 3], actual: [80, 8], amp: 2.2, noise: 3.2 },
+  // On-time completion.
+  operations: { kind: "percent", plan: 95, prior: [88, 2], actual: [89, 5], amp: 1.4, noise: 2 },
+  // Scheduled refresh success.
+  bi: { kind: "percent", plan: 98, prior: [92, 2], actual: [93, 5], amp: 0.8, noise: 1.4 },
+  // Assessment score.
+  training: { kind: "percent", plan: 80, prior: [66, 4], actual: [64, 18], amp: 1.2, noise: 3 },
+};
+
+const isPercentView = (s: Scenario) => SHAPES[s].kind === "percent";
+
 /** 52 weekly base values for a year, shaped per scenario. */
 function weekly(scenario: Scenario, region: Region, series: "actual" | "plan" | "prior"): number[] {
   const rnd = mulberry32(hash(`${scenario}:${region}:${series}`));
   const shapeRnd = mulberry32(hash(`${scenario}:${region}:shape`));
   const phase = shapeRnd() * Math.PI * 2;
+  const shape = SHAPES[scenario];
   const out: number[] = [];
   for (let w = 0; w < 52; w++) {
     const t = w / 51;
     const season = Math.sin(t * Math.PI * 2 + phase);
     const noise = rnd() - 0.5;
-    if (scenario === "supply") {
-      // Forecast accuracy, %.
-      const base = series === "plan" ? 86 : series === "prior" ? 79 + t * 3 : 80 + t * 8;
-      const amp = series === "plan" ? 0 : 2.2;
-      out.push(base + season * amp + noise * (series === "plan" ? 0 : 3.2));
+    if (shape.kind === "percent") {
+      const base = series === "plan" ? shape.plan : series === "prior" ? shape.prior[0] + t * shape.prior[1] : shape.actual[0] + t * shape.actual[1];
+      const amp = series === "plan" ? 0 : shape.amp;
+      out.push(Math.min(99.6, base + season * amp + noise * (series === "plan" ? 0 : shape.noise)));
     } else {
       // Weekly amounts in thousands.
-      const scale = (scenario === "sales" ? 240 : 150) * REGION_SHARE[region];
+      const scale = shape.scale * REGION_SHARE[region];
       const growth = series === "prior" ? 0.9 + t * 0.06 : series === "plan" ? 1 + t * 0.12 : 0.98 + t * 0.16;
       const amp = series === "plan" ? 0.04 : 0.09;
       const jitter = series === "plan" ? 0.01 : 0.07;
@@ -138,8 +177,9 @@ function labelsFor(period: Period): { month: number; sub: number }[] {
 
 function barsFor(scenario: Scenario, region: Region, period: Period, total: number, mean: number): number[] {
   const rnd = mulberry32(hash(`${scenario}:${region}:${period}:bars`));
-  if (scenario === "supply") {
-    return Array.from({ length: 5 }, () => round(mean + (rnd() - 0.45) * 12, 1));
+  if (isPercentView(scenario)) {
+    const spread = scenario === "bi" ? 7 : 12;
+    return Array.from({ length: 5 }, () => round(Math.min(99.5, mean + (rnd() - 0.45) * spread), 1));
   }
   const weights = Array.from({ length: 5 }, (_, i) => (5 - i) * 0.6 + rnd() * 1.4);
   const sum = weights.reduce((a, b) => a + b, 0);
@@ -147,7 +187,7 @@ function barsFor(scenario: Scenario, region: Region, period: Period, total: numb
 }
 
 export function getView(scenario: Scenario, period: Period, region: Region): View {
-  const mode = scenario === "supply" ? "mean" : "sum";
+  const mode = isPercentView(scenario) ? "mean" : "sum";
   const actual = resample(weekly(scenario, region, "actual"), period, mode).map((v) => round(v));
   const plan = resample(weekly(scenario, region, "plan"), period, mode).map((v) => round(v));
   const priorYear = resample(weekly(scenario, region, "prior"), period, mode).map((v) => round(v));
@@ -160,8 +200,51 @@ export function getView(scenario: Scenario, period: Period, region: Region): Vie
   let kpis: Kpi[];
   let trendUnit: Unit;
   let barUnit: Unit;
+  const periodFactor = period === "12m" ? 4 : period === "6m" ? 2 : 1;
+  const share = REGION_SHARE[region];
+  const pts = (spread: number, bias = 0.35) => round((k() - bias) * spread, 1);
 
-  if (scenario === "sales") {
+  if (scenario === "executive") {
+    trendUnit = "currency";
+    barUnit = "currency";
+    const revenue = sum(actual);
+    kpis = [
+      { key: "revenue", unit: "currency", value: round(revenue), delta: rel(revenue, sum(priorYear)), deltaIsPoints: false, lowerIsBetter: false },
+      { key: "vsPlan", unit: "percent", value: rel(revenue, sum(plan)), delta: pts(3, 0.4), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "margin", unit: "percent", value: round(31 + k() * 5), delta: pts(3), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "onTime", unit: "percent", value: round(91 + k() * 5), delta: pts(4, 0.3), deltaIsPoints: true, lowerIsBetter: false },
+    ];
+  } else if (scenario === "operations") {
+    trendUnit = "percent";
+    barUnit = "percent";
+    const onTime = mean(actual);
+    kpis = [
+      { key: "onTime", unit: "percent", value: round(onTime), delta: round(onTime - mean(priorYear), 1), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "cycleTime", unit: "days", value: round(3 + k() * 3), delta: pts(16, 0.65), deltaIsPoints: false, lowerIsBetter: true },
+      { key: "throughput", unit: "count", value: Math.round((9000 + k() * 4000) * share * periodFactor), delta: pts(14, 0.3), deltaIsPoints: false, lowerIsBetter: false },
+      { key: "costPerOrder", unit: "currency", value: round((6.2 + k() * 2) / 1000, 5), delta: pts(10, 0.6), deltaIsPoints: false, lowerIsBetter: true },
+    ];
+  } else if (scenario === "bi") {
+    trendUnit = "percent";
+    barUnit = "percent";
+    const success = mean(actual);
+    kpis = [
+      { key: "refreshSuccess", unit: "percent", value: round(success), delta: round(success - mean(priorYear), 1), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "dataQuality", unit: "percent", value: round(94 + k() * 4.5), delta: pts(3, 0.3), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "activeUsers", unit: "count", value: Math.round((120 + k() * 140) * (region === "all" ? 1 : share * 1.6)), delta: pts(30, 0.25), deltaIsPoints: false, lowerIsBetter: false },
+      { key: "openIssues", unit: "count", value: Math.round(6 + k() * 18), delta: pts(40, 0.7), deltaIsPoints: false, lowerIsBetter: true },
+    ];
+  } else if (scenario === "training") {
+    trendUnit = "percent";
+    barUnit = "percent";
+    const score = mean(actual);
+    kpis = [
+      { key: "assessment", unit: "percent", value: round(score), delta: round(score - mean(priorYear), 1), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "attendance", unit: "percent", value: round(85 + k() * 11), delta: pts(5, 0.3), deltaIsPoints: true, lowerIsBetter: false },
+      { key: "selfServe", unit: "count", value: Math.round((12 + k() * 28) * periodFactor * (region === "all" ? 1 : share * 1.6)), delta: pts(40, -0.1), deltaIsPoints: false, lowerIsBetter: false },
+      { key: "biRequests", unit: "count", value: Math.round((30 + k() * 50) * periodFactor * (region === "all" ? 1 : share * 1.6)), delta: pts(30, 0.75), deltaIsPoints: false, lowerIsBetter: true },
+    ];
+  } else if (scenario === "sales") {
     trendUnit = "currency";
     barUnit = "currency";
     const revenue = sum(actual);

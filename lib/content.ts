@@ -6,6 +6,10 @@ import { azContent } from "@/content/data/az";
 import { LINKS } from "@/content/data/shared";
 import { site } from "@/content/site";
 import type {
+  BusinessFunction,
+  BusinessFunctionKey,
+  CaseStudy,
+  CmsImage,
   ContentBundle,
   Course,
   CourseAudience,
@@ -16,6 +20,7 @@ import type {
   ResourcePost,
   Service,
   ServiceIcon,
+  Testimonial,
 } from "@/content/types";
 import { getDict } from "@/lib/i18n";
 
@@ -44,7 +49,14 @@ const trQa = (items: { q?: L<string>; a?: L<string> }[] | null | undefined, loca
 const LEVELS: CourseLevel[] = ["Beginner", "Intermediate", "Advanced"];
 const FORMATS: CourseFormat[] = ["Cohort", "Self-paced", "Hybrid"];
 const AUDIENCES: CourseAudience[] = ["B2C", "B2B", "Both"];
-const ICONS: ServiceIcon[] = ["chart", "gear", "search", "team"];
+const ICONS: ServiceIcon[] = ["chart", "gear", "search", "team", "finance", "supply"];
+const FUNCTION_KEYS: BusinessFunctionKey[] = ["executive", "finance", "sales", "supply", "operations", "bi", "training"];
+type RawItem = { title?: L<string>; body?: L<string> };
+const trItems = (items: RawItem[] | null | undefined, locale: Locale) =>
+  (items ?? []).map((i) => ({ title: tr(i.title, locale), body: tr(i.body, locale) })).filter((i) => i.title && i.body);
+type RawImage = { url?: string; alt?: L<string>; width?: number; height?: number } | null | undefined;
+const mapImage = (img: RawImage, locale: Locale, fallbackAlt: string): CmsImage | undefined =>
+  img?.url ? { url: img.url, alt: tr(img.alt, locale) || fallbackAlt, width: img.width, height: img.height } : undefined;
 const pickEnum = <T extends string>(v: unknown, allowed: T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 
@@ -90,9 +102,33 @@ interface RawBundle {
     title?: L<string>;
     summary?: L<string>;
     icon?: string;
+    problems?: L<string[]>;
     outcomes?: L<string[]>;
     deliverables?: L<string[]>;
   }[];
+  functions: {
+    key?: string;
+    label?: L<string>;
+    question?: L<string>;
+    challenges?: L<string[]>;
+    solutions?: L<string[]>;
+    deliverables?: L<string[]>;
+    services?: string[];
+  }[];
+  consulting: { problems?: RawItem[]; engagementModels?: (RawItem & { bestFor?: L<string> })[] } | null;
+  training: { benefits?: RawItem[]; topics?: RawItem[]; formats?: RawItem[]; steps?: RawItem[] } | null;
+  caseStudies: {
+    slug?: string;
+    kind?: string;
+    title?: L<string>;
+    client?: string;
+    sector?: L<string>;
+    challenge?: L<string>;
+    approach?: L<string>;
+    result?: L<string>;
+    images?: RawImage[];
+  }[];
+  testimonials: { quote?: L<string>; name?: string; role?: L<string>; company?: string }[];
   faq: { slot?: string; items?: { q?: L<string>; a?: L<string> }[] }[];
   founder: {
     name?: string;
@@ -100,6 +136,8 @@ interface RawBundle {
     linkedin?: string;
     bio?: L<string>[];
     credentials?: L<string[]>;
+    qualifications?: L<string[]>;
+    photo?: RawImage;
     beliefs?: { title?: L<string>; body?: L<string> }[];
     quote?: L<string>;
   } | null;
@@ -119,8 +157,19 @@ const QUERY = /* groq */ `{
     ..., "slug": slug.current
   },
   "services": *[_type == "service" && defined(slug.current)] | order(order asc){ ..., "slug": slug.current },
+  "functions": *[_type == "businessFunction" && defined(key)] | order(order asc){ ..., "services": services[]->slug.current },
+  "consulting": *[_id == "consultingPage"][0]{ problems, engagementModels },
+  "training": *[_id == "trainingPage"][0]{ benefits, topics, formats, steps },
+  "caseStudies": *[_type == "caseStudy" && approved == true && defined(slug.current)] | order(order asc){
+    ..., "slug": slug.current,
+    "images": images[]{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height }
+  },
+  "testimonials": *[_type == "testimonial" && approved == true] | order(order asc){ quote, name, role, company },
   "faq": *[_type == "faqGroup"]{ slot, items },
-  "founder": *[_id == "founder"][0],
+  "founder": *[_id == "founder"][0]{
+    ...,
+    "photo": photo{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height }
+  },
   "posts": *[_type == "resourcePost"] | order(order asc),
   "hub": *[_id == "studentHub"][0]
 }`;
@@ -180,14 +229,62 @@ function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
       title: tr(s.title, locale),
       summary: tr(s.summary, locale),
       icon: pickEnum(s.icon, ICONS, "chart"),
+      problems: trList(s.problems, locale),
       outcomes: trList(s.outcomes, locale),
       deliverables: trList(s.deliverables, locale),
     }))
     .filter((s) => s.slug && s.title);
 
-  const faqFor = (slot: "home" | "consulting") => trQa(raw.faq?.find((g) => g.slot === slot)?.items, locale);
+  const functions: BusinessFunction[] = (raw.functions ?? [])
+    .filter((f) => FUNCTION_KEYS.includes(f.key as BusinessFunctionKey))
+    .map((f) => ({
+      key: f.key as BusinessFunctionKey,
+      label: tr(f.label, locale),
+      question: tr(f.question, locale),
+      challenges: trList(f.challenges, locale),
+      solutions: trList(f.solutions, locale),
+      deliverables: trList(f.deliverables, locale),
+      services: (f.services ?? []).filter(Boolean),
+    }))
+    .filter((f) => f.label);
+
+  const problems = trItems(raw.consulting?.problems, locale);
+  const engagementModels = (raw.consulting?.engagementModels ?? [])
+    .map((m) => ({ title: tr(m.title, locale), body: tr(m.body, locale), bestFor: tr(m.bestFor, locale) || undefined }))
+    .filter((m) => m.title && m.body);
+
+  const t = raw.training;
+  const steps = trItems(t?.steps, locale).map((s, i) => ({ number: String(i + 1).padStart(2, "0"), ...s }));
+  const training = {
+    benefits: trItems(t?.benefits, locale).length ? trItems(t?.benefits, locale) : fb.training.benefits,
+    topics: trItems(t?.topics, locale).length ? trItems(t?.topics, locale) : fb.training.topics,
+    formats: trItems(t?.formats, locale).length ? trItems(t?.formats, locale) : fb.training.formats,
+    steps: steps.length ? steps : fb.training.steps,
+  };
+
+  /* Case studies and testimonials have no fallback: only client-approved
+     documents from the CMS are ever shown, and the sections hide when empty. */
+  const caseStudies: CaseStudy[] = (raw.caseStudies ?? [])
+    .map((c) => ({
+      slug: c.slug ?? "",
+      kind: c.kind === "training" ? ("training" as const) : ("consulting" as const),
+      title: tr(c.title, locale),
+      client: c.client ?? "",
+      sector: tr(c.sector, locale),
+      challenge: tr(c.challenge, locale),
+      approach: tr(c.approach, locale),
+      result: tr(c.result, locale),
+      images: (c.images ?? []).map((img) => mapImage(img, locale, tr(c.title, locale))).filter((img): img is CmsImage => !!img),
+    }))
+    .filter((c) => c.slug && c.title && c.challenge);
+  const testimonials: Testimonial[] = (raw.testimonials ?? [])
+    .map((q) => ({ quote: tr(q.quote, locale), name: q.name ?? "", role: tr(q.role, locale), company: q.company ?? "" }))
+    .filter((q) => q.quote && q.name);
+
+  const faqFor = (slot: "home" | "consulting" | "training") => trQa(raw.faq?.find((g) => g.slot === slot)?.items, locale);
   const homeFaq = faqFor("home");
   const consultingFaq = faqFor("consulting");
+  const trainingFaq = faqFor("training");
 
   const f = raw.founder;
   const founder =
@@ -198,10 +295,16 @@ function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
           linkedin: f.linkedin || LINKS.founderLinkedin,
           bioParagraphs: f.bio.map((p) => tr(p, locale)).filter(Boolean),
           credentials: trList(f.credentials, locale),
+          qualifications: trList(f.qualifications, locale),
+          photo: mapImage(f.photo, locale, f.name),
           beliefs: (f.beliefs ?? []).map((b) => ({ title: tr(b.title, locale), body: tr(b.body, locale) })).filter((b) => b.title),
           quote: tr(f.quote, locale),
         }
-      : fb.founder;
+      : {
+          ...fb.founder,
+          qualifications: trList(f?.qualifications, locale),
+          photo: mapImage(f?.photo, locale, fb.founder.name),
+        };
 
   const posts: ResourcePost[] = (raw.posts ?? [])
     .map((p) => ({
@@ -232,7 +335,17 @@ function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
     ...fb,
     courses: courses.length ? courses : fb.courses,
     services: services.length ? services : fb.services,
-    faq: { home: homeFaq.length ? homeFaq : fb.faq.home, consulting: consultingFaq.length ? consultingFaq : fb.faq.consulting },
+    functions: functions.length ? functions : fb.functions,
+    problems: problems.length ? problems : fb.problems,
+    engagementModels: engagementModels.length ? engagementModels : fb.engagementModels,
+    training,
+    caseStudies,
+    testimonials,
+    faq: {
+      home: homeFaq.length ? homeFaq : fb.faq.home,
+      consulting: consultingFaq.length ? consultingFaq : fb.faq.consulting,
+      training: trainingFaq.length ? trainingFaq : fb.faq.training,
+    },
     founder,
     resources: { categories: fb.resources.categories, posts: posts.length ? posts : fb.resources.posts },
     studentHub: {

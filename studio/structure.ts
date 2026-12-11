@@ -15,7 +15,12 @@ export const structure: StructureResolver = (S) =>
     .items([
       single(S, "homepage", "Homepage"),
       S.documentTypeListItem("course").title("Courses"),
+      single(S, "consultingPage", "Consulting page"),
       S.documentTypeListItem("service").title("Consulting services"),
+      S.documentTypeListItem("businessFunction").title("Solutions by department"),
+      single(S, "trainingPage", "Corporate training page"),
+      S.documentTypeListItem("caseStudy").title("Case studies"),
+      S.documentTypeListItem("testimonial").title("Testimonials"),
       S.documentTypeListItem("faqGroup").title("FAQ"),
       single(S, "founder", "Founder profile"),
       S.documentTypeListItem("resourcePost").title("Journal articles"),

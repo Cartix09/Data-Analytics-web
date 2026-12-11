@@ -337,56 +337,22 @@ export const enContent: ContentBundle = {
       featured: true,
       order: 5,
     },
-    {
-      slug: "corporate-analytics-training",
-      title: "Corporate Analytics Training",
-      eyebrow: "For teams",
-      outcome: "Upskill your team in the tools they already use, with a curriculum mapped to your data.",
-      level: "Beginner",
-      format: "Hybrid",
-      audience: "B2B",
-      durationLabel: "Custom, 4 to 12 weeks",
-      topics: ["Power BI", "SQL", "Reporting", "Workshops"],
-      heroH1: "Corporate Analytics Training: designed for your team and your data.",
-      heroSubhead:
-        "Power BI, SQL and reporting workflows taught against your own data, on your schedule, with clear team outcomes.",
-      outcomes: [
-        "A consistent analytics baseline across the team.",
-        "Hands-on training using your own datasets.",
-        "Documented patterns your team can reuse after the program.",
-      ],
-      audienceFor: [
-        "Heads of data, analytics, finance and operations.",
-        "BI managers building or growing an analytics team.",
-      ],
-      audienceNotFor: ["Individual learners. See the public courses instead."],
-      curriculum: [],
-      capstone: "A dashboard or reporting workflow built by the team against your own data.",
-      cadence: [
-        "On-site, remote or hybrid sessions.",
-        "Group size matched to your team.",
-        "Curriculum scoped during a discovery call.",
-      ],
-      prerequisites: ["Agreed during scoping."],
-      tools: ["Power BI", "SQL", "Excel", "Python (optional)"],
-      pricingNote: "Scoped per engagement. Book a consultation to discuss.",
-      differentiators: [],
-      faq: [],
-      published: true,
-      available: true,
-      order: 6,
-    },
   ],
 
   services: [
     {
-      slug: "dashboard-builds",
-      title: "Dashboard Builds",
-      summary: "Power BI dashboards designed around the decision your leadership needs to make.",
+      slug: "bi-dashboards",
+      title: "Business Intelligence and Dashboards",
+      summary: "Power BI dashboards and executive reporting that give management one consistent view of performance.",
+      problems: [
+        "Management reviews start with debating whose numbers are right.",
+        "Existing dashboards are slow, cluttered or rarely opened.",
+        "Each department tracks its KPIs in a different file.",
+      ],
       outcomes: [
-        "A dashboard leadership actually uses in reviews.",
-        "A clean semantic model your team can extend.",
-        "Documentation the next analyst can follow.",
+        "One trusted view of performance for leadership reviews.",
+        "Consistent KPI definitions across departments.",
+        "Dashboards your team can extend without starting over.",
       ],
       deliverables: [
         "Discovery and decision-mapping workshop.",
@@ -399,9 +365,14 @@ export const enContent: ContentBundle = {
     {
       slug: "reporting-automation",
       title: "Reporting Automation",
-      summary: "Manual, recurring reports turned into scheduled pipelines with an audit trail.",
+      summary: "Recurring Excel reporting replaced with scheduled refreshes, so the team reviews numbers instead of assembling them.",
+      problems: [
+        "Analysts spend part of every week exporting, pasting and reconciling.",
+        "Reports arrive late, or with errors, when one person is away.",
+        "Several sources are combined by hand before anyone can read them.",
+      ],
       outcomes: [
-        "Hours of weekly assembly time returned to the team.",
+        "Less time spent preparing recurring reports.",
         "Reports that refresh on a schedule, not on a deadline.",
         "An audit trail finance and compliance teams can trust.",
       ],
@@ -414,38 +385,241 @@ export const enContent: ContentBundle = {
       icon: "gear",
     },
     {
-      slug: "analytics-audit",
-      title: "Analytics Audit",
-      summary: "A clear map of your reporting stack and a prioritised plan, before you spend on more tools.",
+      slug: "financial-commercial",
+      title: "Financial and Commercial Analytics",
+      summary: "Budget, profitability and sales reporting that shows where the business is ahead of plan and where it is not.",
+      problems: [
+        "Budget versus actual is rebuilt by hand every month.",
+        "Profitability by product, customer or channel is hard to see.",
+        "Sales targets and actuals live in separate systems.",
+      ],
       outcomes: [
-        "A clear picture of your current reporting stack.",
+        "Monthly budget versus actual without manual consolidation.",
+        "Clear revenue and margin views by product, customer and region.",
+        "Sales performance tracked against targets in one place.",
+      ],
+      deliverables: [
+        "Financial performance dashboard with budget versus actual.",
+        "Revenue and profitability analysis by product, customer and channel.",
+        "Sales performance reporting against targets.",
+        "KPI definitions agreed with finance.",
+      ],
+      icon: "finance",
+    },
+    {
+      slug: "supply-chain-operations",
+      title: "Supply Chain and Operational Analytics",
+      summary: "Inventory, demand and delivery reporting built on day-to-day demand planning experience.",
+      problems: [
+        "Stock levels, forecasts and deliveries are tracked in separate spreadsheets.",
+        "Forecast accuracy is discussed but not measured consistently.",
+        "Service problems surface after customers notice them.",
+      ],
+      outcomes: [
+        "Inventory and service levels visible in one place.",
+        "Forecast accuracy measured the same way every cycle.",
+        "Earlier warning on stock risks and late deliveries.",
+      ],
+      deliverables: [
+        "Inventory and stock availability monitoring.",
+        "Demand planning and forecast accuracy reporting.",
+        "Delivery and logistics performance dashboard.",
+        "Operational efficiency KPIs agreed with the operations team.",
+      ],
+      icon: "supply",
+    },
+    {
+      slug: "analytics-advisory",
+      title: "Data Modelling and Analytics Advisory",
+      summary: "An independent review of your reporting environment and a practical plan, before you spend on more tools.",
+      problems: [
+        "Power BI reports are slow, fragile or hard to change.",
+        "Nobody is sure which dataset is the source of truth.",
+        "New tools are being considered without a clear reason.",
+      ],
+      outcomes: [
+        "A clear picture of your current reporting environment.",
         "A prioritised list of what to fix and what to retire.",
         "An honest view on whether you need more tools or fewer.",
       ],
       deliverables: [
-        "Stakeholder interviews and report inventory.",
-        "Findings report with prioritised recommendations.",
+        "Reporting audit with stakeholder interviews and report inventory.",
+        "Power BI semantic model and data quality assessment.",
+        "Analytics architecture recommendations.",
         "Roadmap with effort, risk and impact estimates.",
-        "Optional follow-on engagement to implement it.",
       ],
       icon: "search",
     },
     {
       slug: "corporate-training",
       title: "Corporate Training",
-      summary: "Power BI, SQL and reporting workflows taught against your own data, on your schedule.",
+      summary: "Power BI and analytics training for business teams, built around your own workflows and scenarios.",
+      problems: [
+        "The team relies on one or two people for every report.",
+        "Skills vary widely, so each department builds reports differently.",
+        "Past training used generic examples nobody could apply.",
+      ],
       outcomes: [
         "A consistent analytics baseline across the team.",
-        "Hands-on training mapped to your datasets.",
+        "Less dependence on external consultants.",
         "Patterns and templates your team will reuse.",
       ],
       deliverables: [
         "Scoping call to agree the curriculum.",
         "Custom workshop track (4 to 12 weeks).",
+        "Department-specific workshops on your scenarios.",
         "A capstone delivered by the team.",
-        "Optional ongoing office hours.",
       ],
       icon: "team",
+    },
+  ],
+
+  problems: [
+    {
+      title: "Reports take days to prepare",
+      body: "Recurring reports are assembled by hand from several exports, so numbers arrive late and little time is left to analyse them.",
+    },
+    {
+      title: "Departments report different numbers",
+      body: "Finance, sales and operations calculate KPIs in their own way, and meetings start with reconciling instead of deciding.",
+    },
+    {
+      title: "No single view of performance",
+      body: "Results are spread across files and systems, so management cannot see the whole business in one place.",
+    },
+    {
+      title: "Planning lives in spreadsheets",
+      body: "Forecasts and budgets sit in fragile workbooks that only one person fully understands.",
+    },
+    {
+      title: "Dashboards nobody opens",
+      body: "Reports were built around the data that was available rather than the decisions people need to make.",
+    },
+    {
+      title: "Reporting depends on one person",
+      body: "Knowledge sits with a single analyst or contractor, which makes every change slow and risky.",
+    },
+  ],
+
+  functions: [
+    {
+      key: "executive",
+      label: "Executive Management",
+      question: "How is the business performing against plan, and where do we need to act?",
+      challenges: [
+        "Each department sends performance data in a different format.",
+        "Monthly reviews spend their time reconciling numbers.",
+        "No single view connects revenue, cost and service levels.",
+      ],
+      solutions: [
+        "One executive dashboard built on agreed company KPIs.",
+        "An automated monthly management pack.",
+        "Drill-down from company level to region and business unit.",
+      ],
+      deliverables: ["Executive KPI dashboard", "Management reporting pack", "KPI definitions document"],
+      services: ["bi-dashboards", "reporting-automation"],
+    },
+    {
+      key: "finance",
+      label: "Finance",
+      question: "Are we on budget, and what is driving cost and profitability?",
+      challenges: [
+        "Budget versus actual is consolidated by hand every month.",
+        "Cost categories are coded differently across entities.",
+        "Cash and receivables are reviewed too late to act.",
+      ],
+      solutions: [
+        "Budget variance and operating expense dashboards.",
+        "Automated month-end reporting from finance systems.",
+        "Profitability views by product, customer and channel.",
+      ],
+      deliverables: ["Budget versus actual dashboard", "Operating expense analysis", "Cash and receivables monitoring"],
+      services: ["financial-commercial", "reporting-automation"],
+    },
+    {
+      key: "sales",
+      label: "Sales and Commercial",
+      question: "Are we hitting targets, and which products, regions and customers drive growth?",
+      challenges: [
+        "Targets and actuals sit in separate systems.",
+        "Regions are compared in static spreadsheets.",
+        "Product and customer profitability is hard to see.",
+      ],
+      solutions: [
+        "A sales performance dashboard tracked against targets.",
+        "Regional and channel comparisons with drill-down.",
+        "Product and customer performance analysis.",
+      ],
+      deliverables: ["Sales target tracking", "Regional performance report", "Product and customer analysis"],
+      services: ["financial-commercial", "bi-dashboards"],
+    },
+    {
+      key: "supply",
+      label: "Supply Chain",
+      question: "Do we have the right stock in the right place, and how accurate are our forecasts?",
+      challenges: [
+        "Inventory, forecast and delivery data live in separate files.",
+        "Forecast accuracy is measured differently each cycle.",
+        "Stock risks are spotted after service has already slipped.",
+      ],
+      solutions: [
+        "Inventory and stock cover monitoring.",
+        "Forecast accuracy tracking by product and site.",
+        "Delivery performance reporting with early warnings.",
+      ],
+      deliverables: ["Inventory dashboard", "Forecast accuracy report", "Delivery performance view"],
+      services: ["supply-chain-operations", "reporting-automation"],
+    },
+    {
+      key: "operations",
+      label: "Operations",
+      question: "Where are we losing time and cost in day-to-day operations?",
+      challenges: [
+        "Operational KPIs are collected by hand from each site.",
+        "Delays are noticed only at month end.",
+        "Sites measure throughput and cycle time differently.",
+      ],
+      solutions: [
+        "Site-level operational dashboards with shared definitions.",
+        "On-time and cycle time tracking.",
+        "Cost per order and efficiency analysis.",
+      ],
+      deliverables: ["Operations KPI dashboard", "Site comparison report", "Efficiency analysis"],
+      services: ["supply-chain-operations", "bi-dashboards"],
+    },
+    {
+      key: "bi",
+      label: "Business Intelligence",
+      question: "Is our BI environment reliable, and does the business trust it?",
+      challenges: [
+        "Scheduled refreshes fail without anyone noticing.",
+        "Several versions of the same dataset are in use.",
+        "Reports are slow and difficult to change.",
+      ],
+      solutions: [
+        "A reporting audit and semantic model review.",
+        "Data quality checks on key sources.",
+        "Refresh monitoring and governance practices.",
+      ],
+      deliverables: ["Reporting audit", "Semantic model redesign", "Data quality monitoring"],
+      services: ["analytics-advisory", "reporting-automation"],
+    },
+    {
+      key: "training",
+      label: "Corporate Training",
+      question: "Can our teams build and maintain their own reporting?",
+      challenges: [
+        "Reporting depends on one or two specialists.",
+        "Skills differ widely between departments.",
+        "Generic courses did not carry over into daily work.",
+      ],
+      solutions: [
+        "Power BI training built on your own workflows.",
+        "Department-specific workshops.",
+        "Templates and standards the team keeps using.",
+      ],
+      deliverables: ["Custom training program", "Team capstone project", "Reusable report templates"],
+      services: ["corporate-training"],
     },
   ],
 
@@ -453,14 +627,17 @@ export const enContent: ContentBundle = {
     {
       title: "Fixed-scope project",
       body: "One defined deliverable, such as a dashboard, an automated report or an audit. Clear scope, fixed price, fixed timeline.",
+      bestFor: "A specific dashboard, report or review with a clear end point.",
     },
     {
       title: "Monthly retainer",
       body: "Ongoing analytics support for teams without a senior analyst in-house. Weekly priorities, monthly deliverables.",
+      bestFor: "Companies that need steady analytics capacity without a full-time hire.",
     },
     {
       title: "Training engagement",
       body: "A structured Power BI, SQL or reporting program for your team, taught against your own data.",
+      bestFor: "Teams building their own reporting capability.",
     },
   ],
 
@@ -495,7 +672,7 @@ export const enContent: ContentBundle = {
     linkedin: LINKS.founderLinkedin,
     bioParagraphs: [
       "Alish Niftaliyev is an Expert Data Analyst and Demand Planner at Procter & Gamble, where he builds dashboards and reporting workflows for one of the world's largest consumer goods companies. He works in Power BI, SQL and Python every day: modeling supply data, automating recurring reports and turning spreadsheets into decisions.",
-      "Outside P&G, Alish is a PL-300 instructor and mentor. His teaching draws on his doctoral research into data warehouse technologies and large-scale data collection, the foundations that make dashboards reliable. ANLYTICS brings that work together: a place to learn analytics the way it is practised, and a consultancy that delivers dashboards and reporting for teams who want them done properly.",
+      "Outside P&G, Alish is a PL-300 instructor and mentor. His teaching draws on his doctoral research into data warehouse technologies and large-scale data collection, the foundations that make dashboards reliable. ANLYTICS brings that work together: a consultancy that delivers dashboards and reporting for teams who want them done properly, and a place to learn analytics the way it is practised.",
     ],
     credentials: [
       "Expert Data Analyst and Demand Planner, Procter & Gamble",
@@ -504,6 +681,7 @@ export const enContent: ContentBundle = {
       "Doctoral research: data warehouse technologies and data collection systems",
       "Focus: dashboards, reporting automation, demand planning, business reporting",
     ],
+    qualifications: [],
     beliefs: [
       { title: "Decisions over decoration.", body: "A dashboard that does not change a decision is just a slide." },
       { title: "Models before visuals.", body: "A clean semantic layer beats a clever chart every time." },
@@ -518,27 +696,73 @@ export const enContent: ContentBundle = {
       "The dashboards we build at work are decisions in disguise. Teaching is the same craft: practical, well modeled and ready for Monday morning.",
   },
 
+  training: {
+    benefits: [
+      {
+        title: "Stronger Power BI skills across the team",
+        body: "Business users learn to build and maintain the reports they rely on, not only to read them.",
+      },
+      {
+        title: "Reporting capability in-house",
+        body: "Your team can answer new questions without waiting for an external project.",
+      },
+      {
+        title: "Less dependence on consultants",
+        body: "Routine changes and new reports stay in-house, and outside help is kept for the work that needs it.",
+      },
+      {
+        title: "Standard analytics workflows",
+        body: "Shared modelling patterns, naming and templates keep reports consistent across departments.",
+      },
+      {
+        title: "Training on your own scenarios",
+        body: "Exercises follow your business processes and, where your policies allow, your own data.",
+      },
+    ],
+    topics: [
+      { title: "Power BI for business teams", body: "Data preparation, modelling, DAX measures and report design, at the depth each role needs." },
+      { title: "SQL and Python where they fit", body: "Querying and automation for analysts who work with databases and recurring data tasks." },
+      { title: "Training on your workflows", body: "Sessions built around a reporting process your team runs today, from source data to the finished report." },
+      { title: "Department workshops", body: "Focused sessions for finance, sales, supply chain or operations teams on the reports they use." },
+    ],
+    formats: [
+      { title: "Remote, in person or hybrid", body: "Live sessions planned around the team's working week." },
+      { title: "4 to 12 week tracks", body: "A structured program with weekly practice, scoped to the team's starting level." },
+      { title: "A capstone on real work", body: "The team finishes by building a dashboard or reporting workflow it will keep using." },
+      { title: "Optional office hours", body: "Follow-up support while the team applies what it learned." },
+    ],
+    steps: [
+      { number: "01", title: "Scope", body: "A call with the team lead to agree goals, roles, tools and starting level." },
+      { number: "02", title: "Design", body: "A curriculum built around your workflows, with exercises on your scenarios." },
+      { number: "03", title: "Deliver", body: "Live sessions with hands-on practice and weekly assignments." },
+      { number: "04", title: "Embed", body: "A team capstone, templates and documentation so the skills stay in use." },
+    ],
+  },
+
+  caseStudies: [],
+  testimonials: [],
+
   faq: {
     home: [
       {
+        q: "What does ANLYTICS do?",
+        a: "ANLYTICS is an analytics consultancy. We build Power BI dashboards, automate recurring reporting, review existing BI environments and train business teams. We also run professional courses for individual analysts.",
+      },
+      {
         q: "Who is ANLYTICS for?",
-        a: "Two groups. Companies that need dashboards built, reporting automated, analytics audited or a team trained in Power BI. And professionals in analytics, finance, operations or supply who want practical Power BI, SQL and Python training.",
+        a: "Mainly companies: SMEs without an internal analytics team, and larger organisations that need extra analytics expertise for a specific project. Individual professionals can join our Power BI, SQL and Python courses.",
+      },
+      {
+        q: "How does a project start?",
+        a: "With a short call about the problem you want to solve. We then propose a scope, a timeline and a price before any work begins.",
       },
       {
         q: "Can you train our analytics team internally?",
-        a: "Yes. Corporate training is scoped per team: the curriculum maps to your datasets, your reporting cadence and the decisions your leadership needs to make. Book a consultation and we will outline a program.",
+        a: "Yes. Corporate training is scoped per team: the curriculum maps to your workflows, your reporting cadence and the decisions your leadership needs to make. See corporate training for the details.",
       },
       {
         q: "Who teaches the courses?",
         a: "Alish Niftaliyev, Expert Data Analyst at Procter & Gamble and PL-300 instructor. Every course uses techniques applied in real business reporting.",
-      },
-      {
-        q: "Do I get a certificate?",
-        a: "Cohort programs include a completion certificate once you finish the curriculum and capstone. Self-paced courses include a certificate after the final lesson.",
-      },
-      {
-        q: "Are courses cohort-based or self-paced?",
-        a: "Both. Power BI Mastery runs as a cohort with live sessions and a set start date. SQL and Python for Analysts are self-paced.",
       },
       {
         q: "How do enrolled students access lessons?",
@@ -569,6 +793,32 @@ export const enContent: ContentBundle = {
       {
         q: "Can you train our team alongside the build?",
         a: "Yes. Most engagements include a handover and documentation. Full corporate training is scoped separately.",
+      },
+      {
+        q: "What do you need from us to get started?",
+        a: "A short description of the problem, a sample of the reports or data involved and one contact person on your side. We can sign an NDA before you share anything.",
+      },
+    ],
+    training: [
+      {
+        q: "Can the training use our own data?",
+        a: "Yes, where your data policies allow it. Otherwise we prepare realistic sample data that mirrors your processes.",
+      },
+      {
+        q: "Who is the training for?",
+        a: "Business teams in finance, sales, supply chain, operations and HR, as well as analysts and BI teams. The curriculum is set to each group's starting level.",
+      },
+      {
+        q: "How long does a program take?",
+        a: "Most programs run 4 to 12 weeks, depending on the scope agreed in the first call.",
+      },
+      {
+        q: "Is it the same as the public courses?",
+        a: "No. Public courses are for individuals. Corporate training is designed for one company, with its own curriculum, schedule and scenarios.",
+      },
+      {
+        q: "Remote or on-site?",
+        a: "Remote, on-site or hybrid, depending on where the team works and what suits them.",
       },
     ],
   },

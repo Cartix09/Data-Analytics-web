@@ -13,6 +13,7 @@ export const faqGroup = defineType({
         list: [
           { title: "Homepage", value: "home" },
           { title: "Consulting page", value: "consulting" },
+          { title: "Corporate training page", value: "training" },
         ],
         layout: "radio",
       },
@@ -23,7 +24,7 @@ export const faqGroup = defineType({
   preview: {
     select: { slot: "slot", items: "items" },
     prepare: ({ slot, items }) => ({
-      title: slot === "consulting" ? "Consulting FAQ" : "Homepage FAQ",
+      title: slot === "consulting" ? "Consulting FAQ" : slot === "training" ? "Corporate training FAQ" : "Homepage FAQ",
       subtitle: `${(items as unknown[] | undefined)?.length ?? 0} questions`,
     }),
   },

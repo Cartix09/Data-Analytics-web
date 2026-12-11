@@ -52,20 +52,79 @@ export interface Course {
   order?: number;
 }
 
-export type ServiceIcon = "chart" | "gear" | "search" | "team";
+export type ServiceIcon = "chart" | "gear" | "search" | "team" | "finance" | "supply";
 
 export interface Service {
   slug: string;
   title: string;
   summary: string;
+  /** Business problems the service addresses, in the client's words. */
+  problems: string[];
   outcomes: string[];
   deliverables: string[];
+  /** Also selects the small "what you get" illustration. */
   icon: ServiceIcon;
 }
 
 export interface EngagementModel {
   title: string;
   body: string;
+  bestFor?: string;
+}
+
+/** Department view in the "solutions by business function" explorer. */
+export type BusinessFunctionKey = "executive" | "finance" | "sales" | "supply" | "operations" | "bi" | "training";
+
+export interface BusinessFunction {
+  key: BusinessFunctionKey;
+  label: string;
+  /** The question this team needs answered. */
+  question: string;
+  challenges: string[];
+  solutions: string[];
+  deliverables: string[];
+  /** Service slugs to link to. */
+  services: string[];
+}
+
+export interface ProblemItem {
+  title: string;
+  body: string;
+}
+
+export interface CmsImage {
+  url: string;
+  alt: string;
+  width?: number;
+  height?: number;
+}
+
+/** Only approved case studies are ever published. Empty until Alish adds real ones. */
+export interface CaseStudy {
+  slug: string;
+  kind: "consulting" | "training";
+  title: string;
+  /** Client name only when the client approved being named; otherwise a description such as "Regional distributor". */
+  client: string;
+  sector: string;
+  challenge: string;
+  approach: string;
+  result: string;
+  images: CmsImage[];
+}
+
+export interface Testimonial {
+  quote: string;
+  name: string;
+  role: string;
+  company: string;
+}
+
+export interface TrainingContent {
+  benefits: ProblemItem[];
+  topics: ProblemItem[];
+  formats: ProblemItem[];
+  steps: MethodStep[];
 }
 
 export interface MethodStep {
@@ -78,8 +137,12 @@ export interface Founder {
   name: string;
   shortRole: string;
   linkedin: string;
+  /** Professional photo from the CMS; the initials card shows until one is added. */
+  photo?: CmsImage;
   bioParagraphs: string[];
   credentials: string[];
+  /** Certifications and degrees, as Alish wants them listed. Empty until provided. */
+  qualifications: string[];
   beliefs: { title: string; body: string }[];
   quote: string;
 }
@@ -121,11 +184,16 @@ export interface StudentHubContent {
 export interface ContentBundle {
   courses: Course[];
   services: Service[];
+  problems: ProblemItem[];
+  functions: BusinessFunction[];
   engagementModels: EngagementModel[];
   stacks: string[];
   method: MethodStep[];
+  training: TrainingContent;
+  caseStudies: CaseStudy[];
+  testimonials: Testimonial[];
   founder: Founder;
-  faq: { home: QA[]; consulting: QA[] };
+  faq: { home: QA[]; consulting: QA[]; training: QA[] };
   resources: { categories: ResourceCategory[]; posts: ResourcePost[] };
   studentHub: StudentHubContent;
 }
