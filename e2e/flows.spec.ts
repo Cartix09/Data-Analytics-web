@@ -77,10 +77,10 @@ test.describe("forms", () => {
   // Each test gets its own client address so the 5-per-minute limiter does not trip across parallel runs.
   const ip = () => `203.0.113.${Math.floor(Math.random() * 250) + 1}`;
 
-  test("contact form validates in AZ and submits", async ({ page, context, baseURL }) => {
+  test("general contact form validates in AZ and submits", async ({ page, context, baseURL }) => {
     await context.setExtraHTTPHeaders({ "x-forwarded-for": ip() });
     await setLocale(context, baseURL!, "az");
-    await page.goto("/contact");
+    await page.goto("/contact?intent=course");
     const form = page.locator("form").filter({ has: page.locator("#contact-email") });
     await form.locator("button[type=submit]").click();
     await expect(page.locator("#contact-email")).toHaveAttribute("aria-invalid", "true");
@@ -93,6 +93,46 @@ test.describe("forms", () => {
     await form.locator("button[type=submit]").click();
     // Dev without an email provider: success. Production build without one: an honest "not configured" error.
     await expect(page.locator("[role=status], [role=alert]").first()).toBeVisible();
+  });
+
+  test("project enquiry validates in AZ and submits", async ({ page, context, baseURL }) => {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": ip() });
+    await setLocale(context, baseURL!, "az");
+    await page.goto("/contact");
+    const form = page.locator("form").filter({ has: page.locator("#contact-enq-email") });
+    await expect(form.locator("text=/büdcə|budget/i")).toHaveCount(0);
+    await form.locator("button[type=submit]").click();
+    for (const id of ["name", "email", "company", "position", "area", "problem"]) {
+      await expect(page.locator(`#contact-enq-${id}`)).toHaveAttribute("aria-invalid", "true");
+    }
+    await expect(page.locator("#contact-enq-name")).toBeFocused();
+    const errors = (await form.locator("[id$='-error']").allInnerTexts()).join(" ");
+    expect(errors).not.toMatch(/\b(the|please|enter|required|choose)\b/i);
+    for (const id of ["size", "tools", "timeline"]) await expect(page.locator(`#contact-enq-${id}`)).not.toHaveAttribute("aria-invalid", "true");
+
+    await page.fill("#contact-enq-name", "Test Person");
+    await page.fill("#contact-enq-email", "test.person@example.com");
+    await page.fill("#contact-enq-company", "Nümunə MMC");
+    await page.fill("#contact-enq-position", "Maliyyə direktoru");
+    await page.selectOption("#contact-enq-area", "reporting-automation");
+    await page.fill("#contact-enq-problem", "Aylıq hesabatlar əl ilə hazırlanır və gecikir. Bu sınaq mesajıdır.");
+    await form.locator("button[type=submit]").click();
+    // Dev without an email provider: success. Production build without one: an honest "not configured" error.
+    await expect(page.locator("[role=status], [role=alert]").first()).toBeVisible();
+  });
+
+  test("enquiry API validates, ignores bots and has no budget field", async ({ request }) => {
+    const headers = { "x-forwarded-for": ip() };
+    const bad = await request.post("/api/enquiry", { headers, data: { name: "A", email: "nope", company: "", position: "", area: "", problem: "short" } });
+    expect(bad.status()).toBe(400);
+    const issues = Object.keys((await bad.json()).issues ?? {});
+    expect(issues).toEqual(expect.arrayContaining(["name", "email", "company", "position", "area", "problem"]));
+    const bot = await request.post("/api/enquiry", {
+      headers,
+      data: { name: "Bot", email: "bot@example.com", company: "X", position: "Bot", area: "unsure", problem: "Automated spam message", website: "spam" },
+    });
+    expect(bot.ok()).toBeTruthy();
+    expect((await bot.json()).ok).toBe(true);
   });
 
   test("honeypot and validation are enforced server-side", async ({ request }) => {

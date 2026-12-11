@@ -6,6 +6,7 @@ export const PAGES = [
   "/courses/power-bi-pl-300",
   "/courses/sql-for-analysts",
   "/consulting",
+  "/corporate-training",
   "/about",
   "/resources",
   "/contact",
