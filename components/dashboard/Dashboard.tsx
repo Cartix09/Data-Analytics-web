@@ -27,6 +27,12 @@ interface Props {
   locale: Locale;
   /** Hero variant hides the table toggle and uses a shorter chart. */
   variant?: "hero" | "full";
+  /** Controlled view. When set, the parent owns the scenario (and usually hides the switcher). */
+  scenario?: Scenario;
+  /** Views offered in the scenario switcher; false hides the switcher. */
+  scenarios?: Scenario[] | false;
+  /** Window title override, e.g. the department name. */
+  title?: string;
   className?: string;
 }
 
@@ -36,8 +42,9 @@ const SERIES_STYLE = {
   priorYear: { color: "var(--data-2)", dash: "2 4" },
 };
 
-export function Dashboard({ t, common, locale, variant = "hero", className }: Props) {
-  const [scenario, setScenario] = useState<Scenario>("sales");
+export function Dashboard({ t, common, locale, variant = "hero", scenario: controlled, scenarios = SCENARIOS, title, className }: Props) {
+  const [own, setScenario] = useState<Scenario>("sales");
+  const scenario = controlled ?? own;
   const [period, setPeriod] = useState<Period>("12m");
   const [region, setRegion] = useState<Region>("all");
   const [tableOpen, setTableOpen] = useState(false);
@@ -89,7 +96,7 @@ export function Dashboard({ t, common, locale, variant = "hero", className }: Pr
       {/* Title bar */}
       <header className="flex items-start justify-between gap-3 border-b border-white/[0.07] px-4 py-3 sm:px-5">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold tracking-[-0.01em]">{t.windowTitle}</p>
+          <p className="text-[13px] font-semibold tracking-[-0.01em]">{title ?? t.windowTitle}</p>
           <p className="mt-0.5 text-pretty text-[12px] leading-snug text-fg-inverse-muted">
             {t.periodsLong[period]} · {t.regions[region]} · {t.vsPrior}
           </p>
@@ -106,21 +113,23 @@ export function Dashboard({ t, common, locale, variant = "hero", className }: Pr
 
       {/* Filters: one row above the charts */}
       <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] px-4 py-3 sm:px-5">
-        <Segmented
-          label={t.scenarioLabel}
-          value={scenario}
-          onChange={setScenario}
-          options={SCENARIOS.map((s) => ({ value: s, label: t.scenarios[s] }))}
-          className="w-full sm:w-auto sm:min-w-[15rem]"
-        />
+        {scenarios ? (
+          <Segmented
+            label={t.scenarioLabel}
+            value={scenario}
+            onChange={setScenario}
+            options={scenarios.map((s) => ({ value: s, label: t.scenarios[s] }))}
+            className="w-full sm:w-auto sm:min-w-[15rem]"
+          />
+        ) : null}
         <Segmented
           label={t.periodLabel}
           value={period}
           onChange={setPeriod}
           options={PERIODS.map((p) => ({ value: p, label: t.periods[p], title: t.periodsLong[p] }))}
-          className="min-w-[8.5rem] flex-1 sm:flex-none"
+          className="min-w-[7.5rem] flex-none"
         />
-        <label className="relative flex-1 sm:ml-auto sm:flex-none">
+        <label className="relative min-w-[10.5rem] flex-1 sm:ml-auto sm:flex-none">
           <span className="sr-only">{t.regionLabel}</span>
           <select
             value={region}

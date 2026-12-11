@@ -3,6 +3,7 @@ import type { Founder } from "@/content/types";
 import { Button } from "@/components/ui/Button";
 import { Kicker } from "@/components/ui/Kicker";
 import { Reveal } from "@/components/motion/Reveal";
+import { SanityImage } from "@/components/ui/SanityImage";
 
 interface Props {
   founder: Founder;
@@ -10,13 +11,18 @@ interface Props {
   title: string;
   linkedinLabel: string;
   credentialsLabel?: string;
+  qualificationsLabel?: string;
   more?: { href: string; label: string };
   full?: boolean;
   titleId?: string;
 }
 
-/** Founder profile. No stock portrait: a typographic monogram card instead. */
-export function FounderBlock({ founder, kicker, title, linkedinLabel, credentialsLabel, more, full = false, titleId }: Props) {
+/**
+ * Founder profile. Shows the photo uploaded in the CMS; until there is one,
+ * a typographic monogram card stands in (never a stock portrait).
+ * Qualifications appear only once they are entered in the CMS.
+ */
+export function FounderBlock({ founder, kicker, title, linkedinLabel, credentialsLabel, qualificationsLabel, more, full = false, titleId }: Props) {
   const initials = founder.name
     .split(/\s+/)
     .map((p) => p[0])
@@ -29,9 +35,13 @@ export function FounderBlock({ founder, kicker, title, linkedinLabel, credential
         <figure className="surface-dark relative overflow-hidden rounded-xl p-7 sm:p-9">
           <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />
           <div className="relative">
-            <span aria-hidden className="block text-[88px] font-semibold leading-none tracking-[-0.06em] text-fg-inverse sm:text-[112px]">
-              {initials}
-            </span>
+            {founder.photo ? (
+              <SanityImage image={founder.photo} sizes="(min-width: 1024px) 420px, 100vw" className="aspect-[4/5] rounded-md object-cover" />
+            ) : (
+              <span aria-hidden className="block text-[88px] font-semibold leading-none tracking-[-0.06em] text-fg-inverse sm:text-[112px]">
+                {initials}
+              </span>
+            )}
             <figcaption className="mt-10 border-t border-white/10 pt-5">
               <p className="text-title">{founder.name}</p>
               <p className="mt-1.5 text-[14px] leading-relaxed text-fg-inverse-muted">{founder.shortRole}</p>
@@ -68,6 +78,18 @@ export function FounderBlock({ founder, kicker, title, linkedinLabel, credential
                 <li key={c} className="flex items-start gap-3 py-3 text-[15px] text-fg">
                   <span aria-hidden className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent-ink" />
                   {c}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {founder.qualifications.length && qualificationsLabel ? (
+          <div className="mt-8">
+            <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-fg-subtle">{qualificationsLabel}</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {founder.qualifications.map((q) => (
+                <li key={q} className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-[14px]">
+                  {q}
                 </li>
               ))}
             </ul>

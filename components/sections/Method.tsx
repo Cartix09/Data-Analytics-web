@@ -1,14 +1,14 @@
 import type { MethodStep } from "@/content/types";
 import { Reveal } from "@/components/motion/Reveal";
 
-/** Four steps on a single rail. Horizontal from md, vertical on phones. */
+/** Four steps on a single rail. Horizontal from lg, vertical on phones. */
 export function Method({ steps, tone = "dark" }: { steps: MethodStep[]; tone?: "dark" | "light" }) {
   const dark = tone === "dark";
   return (
-    <ol className="relative grid gap-10 md:grid-cols-4 md:gap-8">
-      <span aria-hidden className={`absolute left-[11px] top-2 bottom-2 w-px md:left-0 md:right-0 md:top-[11px] md:bottom-auto md:h-px md:w-auto ${dark ? "bg-white/12" : "bg-line-strong"}`} />
+    <ol className="relative grid gap-10 lg:grid-cols-4 lg:gap-8">
+      <span aria-hidden className={`absolute left-[11px] top-2 bottom-2 w-px lg:left-0 lg:right-0 lg:top-[11px] lg:bottom-auto lg:h-px lg:w-auto ${dark ? "bg-white/12" : "bg-line-strong"}`} />
       {steps.map((s, i) => (
-        <Reveal as="li" key={s.number} delay={i * 70} className="relative pl-10 md:pl-0 md:pt-10">
+        <Reveal as="li" key={s.number} delay={i * 70} className="relative pl-10 lg:pl-0 lg:pt-10">
           <span
             aria-hidden
             className={`absolute left-0 top-0 inline-flex h-[23px] w-[23px] items-center justify-center rounded-full border ${dark ? "border-accent/60 bg-ink" : "border-accent-ink/40 bg-paper"}`}
