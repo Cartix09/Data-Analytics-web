@@ -5,6 +5,7 @@ import { site } from "@/content/site";
 import { getDict, getLocale } from "@/lib/i18n";
 import { RevealObserver } from "@/components/motion/RevealObserver";
 import { preloadFonts } from "@/lib/fonts";
+import { OG_IMAGE } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -24,8 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: d.ogLocale,
       url: site.url,
+      images: [OG_IMAGE],
     },
-    twitter: { card: "summary_large_image", title: d.siteTitle, description: d.siteDescription },
+    twitter: { card: "summary_large_image", title: d.siteTitle, description: d.siteDescription, images: [OG_IMAGE.url] },
     icons: { icon: "/favicon.svg" },
     formatDetection: { telephone: false, email: false, address: false },
   };
