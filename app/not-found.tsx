@@ -1,32 +1,31 @@
-import Link from "next/link";
+import { getLocale, getDict } from "@/lib/i18n";
+import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = getDict(await getLocale()).notFound;
   return (
-    <main className="surface-dark min-h-screen flex flex-col">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 grid-pattern opacity-30"
-      />
-      <div className="relative flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-        <div className="mb-12">
-          <Logo variant="light" />
+    <main id="main" className="surface-dark relative flex min-h-[100dvh] flex-col overflow-hidden">
+      <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />
+      <div className="relative mx-auto flex w-full max-w-content flex-1 flex-col px-5 py-8 sm:px-8 lg:px-10">
+        <Logo />
+        <div className="my-auto max-w-2xl py-20">
+          <p className="kicker enter text-accent">{t.eyebrow}</p>
+          <h1 className="enter mt-5 text-display-lg" style={{ ["--d" as string]: "70ms" }}>
+            {t.title}
+          </h1>
+          <p className="enter mt-5 text-lead text-fg-inverse-muted" style={{ ["--d" as string]: "140ms" }}>
+            {t.body}
+          </p>
+          <div className="enter mt-9 flex flex-col gap-3 sm:flex-row" style={{ ["--d" as string]: "210ms" }}>
+            <Button href="/" variant="accent" size="lg" arrow>
+              {t.home}
+            </Button>
+            <Button href="/courses" variant="outline-dark" size="lg">
+              {t.courses}
+            </Button>
+          </div>
         </div>
-        <p className="text-eyebrow uppercase tracking-[0.18em] text-accent">
-          404
-        </p>
-        <h1 className="mt-4 text-display-md md:text-display-lg text-text-on-dark text-balance max-w-2xl">
-          This dashboard hasn&rsquo;t been modeled yet.
-        </h1>
-        <p className="mt-6 max-w-md text-muted-dark leading-relaxed">
-          The page you&rsquo;re looking for doesn&rsquo;t exist - or has moved. Head back home and try again.
-        </p>
-        <Link
-          href="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-md bg-accent px-6 py-3 text-sm font-semibold text-text-on-light hover:bg-accent-strong hover:text-white transition-colors"
-        >
-          Back to home
-        </Link>
       </div>
     </main>
   );

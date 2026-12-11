@@ -1,26 +1,13 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/content/site";
+import { getAllCourseSlugs } from "@/lib/content";
 
-// Only include routes that have live pages in Phase 1.
-// Additional course detail pages will be added as their pages ship.
-const liveRoutes = [
-  "/",
-  "/courses",
-  "/courses/power-bi-pl-300",
-  "/consulting",
-  "/about",
-  "/resources",
-  "/contact",
-  "/legal/privacy",
-  "/legal/terms",
-];
-
-export default function sitemap(): MetadataRoute.Sitemap {
-  const base = site.url.replace(/\/$/, "");
-  return liveRoutes.map((path) => ({
-    url: `${base}${path}`,
-    lastModified: new Date(),
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const slugs = await getAllCourseSlugs();
+  const routes = ["/", "/courses", ...slugs.map((s) => `/courses/${s}`), "/consulting", "/corporate-training", "/about", "/resources", "/contact", "/legal/privacy", "/legal/terms"];
+  return routes.map((path) => ({
+    url: `${site.url}${path === "/" ? "" : path}`,
     changeFrequency: "weekly" as const,
-    priority: path === "/" ? 1 : path.startsWith("/courses/") ? 0.85 : 0.7,
+    priority: path === "/" ? 1 : path === "/consulting" ? 0.9 : path.startsWith("/courses/") ? 0.8 : 0.7,
   }));
 }

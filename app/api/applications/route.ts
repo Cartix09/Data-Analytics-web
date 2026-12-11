@@ -1,34 +1,35 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
+import { handleForm, lines } from "@/lib/forms";
 
 const Schema = z.object({
-  courseSlug: z.string(),
-  name: z.string().min(2),
-  email: z.string().email(),
-  role: z.string().min(2),
-  company: z.string().optional(),
-  whyNow: z.string().min(10),
-  timeZone: z.string().optional(),
-  referral: z.string().optional(),
+  courseSlug: z.string().trim().min(1).max(80),
+  mode: z.enum(["apply", "waitlist"]).default("apply"),
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(200),
+  role: z.string().trim().max(160).optional(),
+  company: z.string().trim().max(160).optional(),
+  whyNow: z.string().trim().max(4000).optional(),
+  timeZone: z.string().trim().max(80).optional(),
+  referral: z.string().trim().max(160).optional(),
+  locale: z.enum(["en", "az"]).optional(),
+}).refine((d) => d.mode === "waitlist" || ((d.role?.length ?? 0) >= 2 && (d.whyNow?.length ?? 0) >= 10), {
+  message: "Role and motivation are required for applications.",
 });
 
 export async function POST(req: Request) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
-  }
-
-  const parsed = Schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { ok: false, error: "Validation failed", issues: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  // MVP: log only. Wire to Resend + CRM/Notion + fit-call calendar in Phase 2.
-  console.log("[application]", JSON.stringify(parsed.data));
-  return NextResponse.json({ ok: true });
+  return handleForm(req, Schema, "application", (d) => ({
+    subject: `[ANLYTICS] ${d.mode === "waitlist" ? "Waitlist" : "Application"}: ${d.courseSlug} (${d.name})`,
+    replyTo: d.email,
+    text: lines([
+      ["Course", d.courseSlug],
+      ["Type", d.mode],
+      ["Name", d.name],
+      ["Email", d.email],
+      ["Role", d.role],
+      ["Company", d.company],
+      ["Time zone", d.timeZone],
+      ["Heard about us", d.referral],
+      ["Language", d.locale],
+    ]) + (d.whyNow ? `\n\nWhy now:\n${d.whyNow}` : ""),
+  }));
 }

@@ -1,21 +1,22 @@
-import { defineType, defineField } from "sanity";
+import { defineField, defineType } from "sanity";
 
-/**
- * Singleton document - there is only one Site Settings entry.
- * Edit brand name, tagline, email, social URLs, booking URL, and footer credit.
- */
 export const siteSettings = defineType({
   name: "siteSettings",
   title: "Site settings",
   type: "document",
   fields: [
-    defineField({ name: "brandName", title: "Brand name", type: "string" }),
-    defineField({ name: "tagline", title: "Tagline", type: "string" }),
-    defineField({ name: "email", title: "Contact email", type: "string" }),
+    defineField({
+      name: "email",
+      title: "Public contact email",
+      type: "string",
+      description: "Shown on the contact page, footer and error messages.",
+      validation: (rule) => rule.email(),
+    }),
     defineField({
       name: "bookingUrl",
-      title: "Booking URL (Cal.com / Calendly)",
+      title: "Booking link",
       type: "url",
+      description: "Cal.com or Calendly event link used by every 'Book a consultation' button. Leave empty to send visitors to the contact form.",
     }),
     defineField({
       name: "social",
@@ -27,14 +28,6 @@ export const siteSettings = defineType({
         { name: "instagram", title: "Instagram", type: "url" },
       ],
     }),
-    defineField({
-      name: "footerCredit",
-      title: "Footer credit (Built by …)",
-      type: "string",
-    }),
   ],
-  preview: {
-    select: { title: "brandName" },
-    prepare: ({ title }) => ({ title: title ?? "Site settings" }),
-  },
+  preview: { prepare: () => ({ title: "Site settings" }) },
 });

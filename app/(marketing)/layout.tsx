@@ -1,18 +1,23 @@
-import { HeaderServer } from "@/components/layout/HeaderServer";
+import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { StickyMobileCta } from "@/components/layout/StickyMobileCta";
+import { getLocale } from "@/lib/i18n";
+import { getPageDict, getSiteConfig } from "@/lib/content";
+import { bookingHref } from "@/lib/booking";
 
-export default function MarketingLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const [dict, site] = await Promise.all([getPageDict(locale), getSiteConfig()]);
+  const book = bookingHref(site);
   return (
     <>
-      <HeaderServer />
-      <main id="main">{children}</main>
-      <Footer />
-      <StickyMobileCta />
+      <a href="#main" className="skip-link">
+        {dict.nav.skipToContent}
+      </a>
+      <Header locale={locale} nav={dict.nav} ctaHref="/contact" />
+      <main id="main" tabIndex={-1} className="outline-none">
+        {children}
+      </main>
+      <Footer dict={dict} locale={locale} site={site} bookingHref={book} />
     </>
   );
 }

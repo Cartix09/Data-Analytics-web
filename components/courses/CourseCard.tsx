@@ -1,141 +1,45 @@
 import Link from "next/link";
-import { ArrowRight, Clock, Users, Lock } from "lucide-react";
-import type { Course } from "@/content/courses";
-import { Chip } from "@/components/ui/Chip";
-import { ShowcaseDashboard } from "@/components/dashboard-mockup/ShowcaseDashboard";
-import type { ShowcaseVariant } from "@/components/dashboard-mockup/ShowcaseDashboard";
+import { ArrowRight, Clock } from "lucide-react";
+import type { Course } from "@/content/types";
 import type { Dictionary } from "@/content/i18n/en";
+import { Chip } from "@/components/ui/Chip";
+import { cn } from "@/lib/cn";
 
-interface Labels {
-  viewCourse: string;
-  notifyMe: string;
-  comingSoon: string;
-}
-
-interface Props {
-  course: Course;
-  variant?: ShowcaseVariant;
-  labels?: Labels;
-}
-
-const liveCourseSlugs = new Set(["power-bi-pl-300"]);
-
-export function courseCardLabels(dict?: Dictionary): Labels {
-  return {
-    viewCourse: dict?.courseCard.viewCourse ?? "View course",
-    notifyMe: dict?.courseCard.notifyMe ?? "Notify me",
-    comingSoon: dict?.courseCard.comingSoon ?? "Coming soon",
-  };
-}
-
-function CardBody({
-  course,
-  variant,
-  labels,
-}: {
-  course: Course;
-  variant: ShowcaseVariant;
-  labels: Labels;
-}) {
-  const live = liveCourseSlugs.has(course.slug);
-  return (
-    <>
-      {/* fixed-aspect mockup frame - every card's preview is the same size */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-base border-b border-border-light">
-        <div aria-hidden className="absolute inset-0 grid-pattern opacity-50" />
-        <div className="absolute inset-0 flex items-center justify-center p-4">
-          <div className="w-full max-w-[420px]">
-            <ShowcaseDashboard variant={variant} />
-          </div>
-        </div>
-      </div>
-
-      {/* body - fills remaining height; bottom meta row is pinned by mt-auto */}
-      <div className="flex flex-1 flex-col p-6 md:p-7">
-        {/* chips row - fixed two-row height so cards with and without
-             "Coming soon" still have titles aligned across the grid */}
-        <div className="flex flex-wrap items-start gap-2 min-h-[64px] content-start">
-          <Chip tone="accent">{course.level}</Chip>
-          <Chip>{course.format}</Chip>
-          {!live ? (
-            <Chip className="text-muted-light">
-              <Lock size={11} aria-hidden /> {labels.comingSoon}
-            </Chip>
-          ) : null}
-        </div>
-
-        {/* title - reserved min-height keeps the line below aligned */}
-        <h3 className="mt-3 text-xl font-semibold leading-snug text-text-on-light text-balance min-h-[3.25rem]">
-          {course.title}
-        </h3>
-
-        {/* outcome - reserved min-height for three-line consistency */}
-        <p className="mt-2 text-sm text-muted-light leading-relaxed min-h-[4.5rem]">
-          {course.outcome}
-        </p>
-
-        {/* footer - always at the bottom of the card */}
-        <div className="mt-auto flex items-center justify-between border-t border-border-light pt-4">
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-light">
-            <Clock size={13} aria-hidden /> {course.durationLabel}
-          </span>
-          <span
-            className={
-              "inline-flex items-center gap-1 text-sm font-medium " +
-              (live ? "text-accent-strong" : "text-muted-light")
-            }
-          >
-            {live ? labels.viewCourse : labels.notifyMe}
-            <ArrowRight
-              size={14}
-              aria-hidden
-              className="transition-transform group-hover:translate-x-1"
-            />
-          </span>
-        </div>
-      </div>
-    </>
-  );
-}
-
-export function CourseCard({ course, variant = "sales", labels }: Props) {
-  const live = liveCourseSlugs.has(course.slug);
-  const href = live ? `/courses/${course.slug}` : "/contact";
-  const resolvedLabels = labels ?? courseCardLabels();
+/**
+ * Course card on five shared subgrid rows (status, title, promise, facts,
+ * link), so a long Azerbaijani title never pushes one card's rows out of
+ * line with its neighbours. Heights come from content, nothing is clipped.
+ */
+export function CourseCard({ course, t, className }: { course: Course; t: Dictionary["courseCard"]; className?: string }) {
   return (
     <Link
-      href={href}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-border-light bg-white transition-all duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-card hover:border-accent/40"
-      aria-label={live ? `View ${course.title}` : `Get notified about ${course.title}`}
+      href={`/courses/${course.slug}`}
+      className={cn(
+        "lift subgrid-card group rounded-lg border border-line bg-white p-6 hover:border-line-strong sm:p-7 [--rows:5]",
+        className
+      )}
     >
-      <CardBody course={course} variant={variant} labels={resolvedLabels} />
-    </Link>
-  );
-}
-
-interface CompactProps {
-  course: Course;
-}
-
-export function CourseCardCompact({ course }: CompactProps) {
-  const live = liveCourseSlugs.has(course.slug);
-  const href = live ? `/courses/${course.slug}` : "/contact";
-  return (
-    <Link
-      href={href}
-      className="group flex items-start gap-4 rounded-xl border border-border-light bg-white p-5 transition-all duration-200 ease-out-soft hover:border-accent/40 hover:-translate-y-0.5 hover:shadow-card"
-    >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-strong">
-        <Users size={20} aria-hidden />
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip tone={course.available ? "success" : "muted"}>
+          <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", course.available ? "bg-success" : "bg-fg-subtle")} />
+          {course.available ? t.enrolling : t.comingSoon}
+        </Chip>
+        <Chip>{t.format[course.format]}</Chip>
+        <Chip>{t.level[course.level]}</Chip>
       </div>
-      <div className="flex-1">
-        <h3 className="font-semibold text-text-on-light">{course.title}</h3>
-        <p className="mt-1 text-sm text-muted-light">{course.outcome}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Chip>{course.format}</Chip>
-          <Chip>{course.durationLabel}</Chip>
-        </div>
+      <h3 className="mt-6 text-title-lg">{course.title}</h3>
+      <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">{course.outcome}</p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-[13.5px] text-fg-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5" aria-hidden />
+          {course.durationLabel}
+        </span>
+        <span className="min-w-0 max-w-full truncate">{course.topics.slice(0, 3).join(" · ")}</span>
       </div>
+      <span className="mt-6 inline-flex items-center gap-1.5 text-[14.5px] font-medium text-accent-ink">
+        {course.available ? t.viewCourse : t.joinWaitlist}
+        <ArrowRight className="nudge-x h-4 w-4" aria-hidden />
+      </span>
     </Link>
   );
 }

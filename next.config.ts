@@ -1,10 +1,47 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // Script sources are not restricted here (that needs per-request nonces);
+  // this blocks framing, plugin content and form/base hijacking.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  images: {
-    formats: ["image/avif", "image/webp"],
+  images: { formats: ["image/avif", "image/webp"] },
+  webpack(config) {
+    // Backport of a React hydration fix (see scripts/react-hydration-replay-fix.cjs).
+    config.module.rules.push({
+      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+      loader: path.join(process.cwd(), "scripts/react-hydration-replay-fix.cjs"),
+    });
+    return config;
+  },
+  async redirects() {
+    // Corporate training moved from the course catalogue to its own B2B page.
+    return [{ source: "/courses/corporate-analytics-training", destination: "/corporate-training", permanent: true }];
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Font file names carry a content hash (lib/fonts.ts), so they never change in place.
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      {
+        source: "/learn/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      { source: "/learn", headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
 };
 

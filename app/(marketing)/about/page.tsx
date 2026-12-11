@@ -1,136 +1,71 @@
-import { ExternalLink, Check } from "lucide-react";
+import { getLocale } from "@/lib/i18n";
+import { getContent, getPageDict } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
-import { Container } from "@/components/ui/Container";
-import { Eyebrow } from "@/components/ui/Eyebrow";
-import { Card } from "@/components/ui/Card";
-import { Methodology } from "@/components/sections/Methodology";
-import { FinalCtaBand } from "@/components/sections/FinalCtaBand";
-import { FadeInUp } from "@/components/motion/FadeInUp";
-import { founder } from "@/content/founder";
-import { buildMetadata } from "@/lib/seo";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { Kicker } from "@/components/ui/Kicker";
+import { FounderBlock } from "@/components/sections/FounderBlock";
+import { FinalCta } from "@/components/sections/FinalCta";
+import { Reveal } from "@/components/motion/Reveal";
 
-export const metadata = buildMetadata({
-  title: "About",
-  description:
-    "ANLYTICS is the analytics studio and school led by Alish Niftaliyev - an Expert Data Analyst at Procter & Gamble who teaches the same craft he uses at work.",
-  path: "/about",
-});
+export const generateMetadata = () => pageMetadata("about", "/about");
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const locale = await getLocale();
+  const [dict, content] = await Promise.all([getPageDict(locale), getContent(locale)]);
+  const t = dict.aboutPage;
+
   return (
     <>
-      <PageHero
-        eyebrow="About"
-        title="Practical analytics for teams and professionals."
-        subtitle="ANLYTICS is the analytics studio and school led by Alish Niftaliyev, an Expert Data Analyst at Procter & Gamble who teaches the same craft he uses at work."
-      />
+      <PageHero kicker={t.hero.eyebrow} title={t.hero.title} subtitle={t.hero.subtitle} />
 
-      {/* Founder */}
-      <Section tone="light">
-        <Container>
-          <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:items-start">
-            <FadeInUp>
-              <div className="relative aspect-square overflow-hidden rounded-2xl border border-border-light bg-base">
-                <div aria-hidden className="absolute inset-0 grid-pattern opacity-40" />
-                <div
-                  aria-hidden
-                  className="absolute -bottom-20 -right-20 h-72 w-72 rounded-full bg-accent/20 blur-3xl"
-                />
-                <div className="relative flex h-full flex-col justify-end p-8">
-                  <span
-                    aria-hidden
-                    className="inline-flex h-24 w-24 items-center justify-center rounded-full bg-white/[0.04] border border-white/10 text-3xl font-semibold text-text-on-dark mb-6"
-                  >
-                    AN
-                  </span>
-                  <p className="text-2xl font-semibold text-text-on-dark">{founder.name}</p>
-                  <p className="mt-2 text-sm text-muted-dark leading-relaxed">{founder.shortRole}</p>
-                  <a
-                    href={founder.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-text-on-dark transition-colors"
-                  >
-                    LinkedIn <ExternalLink size={14} aria-hidden />
-                  </a>
-                </div>
-              </div>
-            </FadeInUp>
-            <FadeInUp delay={0.05}>
-              <Eyebrow>Founder</Eyebrow>
-              <h2 className="mt-4 text-display-md md:text-display-lg text-balance">
-                Working analyst. Honest teacher.
-              </h2>
-              <div className="mt-6 space-y-5 text-muted-light leading-relaxed">
-                {founder.bioParagraphs.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-              </div>
-              <div className="mt-8">
-                <p className="text-xs uppercase tracking-[0.16em] text-muted-light">Credentials</p>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {founder.credentials.map((c) => (
-                    <li key={c} className="flex items-start gap-2 text-sm text-text-on-light">
-                      <Check size={14} aria-hidden className="mt-1 text-accent-strong shrink-0" />
-                      <span>{c}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </FadeInUp>
-          </div>
-        </Container>
+      <Section tone="paper" aria-labelledby="founder-title">
+        <FounderBlock
+          founder={content.founder}
+          kicker={t.founder.eyebrow}
+          title={t.founder.title}
+          credentialsLabel={t.founder.credentials}
+          qualificationsLabel={dict.consultingPage.expertise.qualifications}
+          linkedinLabel={dict.home.founder.linkedin}
+          titleId="founder-title"
+          full
+        />
       </Section>
 
-      {/* Beliefs */}
-      <Section tone="white">
-        <Container>
-          <FadeInUp className="max-w-2xl">
-            <Eyebrow>What we believe</Eyebrow>
-            <h2 className="mt-4 text-display-md md:text-display-lg text-balance">
-              Five principles that shape every dashboard we ship and every course we teach.
+      <Section tone="white" aria-labelledby="story-title">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+          <Reveal className="lg:col-span-5">
+            <Kicker>{t.story.eyebrow}</Kicker>
+            <h2 id="story-title" className="mt-4 text-display-sm">
+              {t.story.title}
             </h2>
-          </FadeInUp>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {founder.beliefs.map((b, i) => (
-              <FadeInUp key={b.title} delay={i * 0.04}>
-                <Card tone="light" className="h-full">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-strong">
-                    0{i + 1}
-                  </span>
-                  <h3 className="mt-3 text-lg font-semibold">{b.title}</h3>
-                  <p className="mt-2 text-sm text-muted-light leading-relaxed">{b.body}</p>
-                </Card>
-              </FadeInUp>
+          </Reveal>
+          <Reveal delay={80} className="space-y-5 text-[17px] leading-relaxed text-fg-muted lg:col-span-7">
+            {t.story.paragraphs.map((p) => (
+              <p key={p.slice(0, 24)}>{p}</p>
             ))}
-          </div>
-        </Container>
+          </Reveal>
+        </div>
       </Section>
 
-      <Methodology tone="light" />
-
-      {/* How we got here */}
-      <Section tone="dark">
-        <Container size="narrow">
-          <FadeInUp>
-            <Eyebrow tone="dark">How we got here</Eyebrow>
-            <h2 className="mt-4 text-display-md text-text-on-dark text-balance">
-              ANLYTICS started where most analytics work starts - at the edge of a messy spreadsheet.
-            </h2>
-            <div className="mt-6 space-y-5 text-muted-dark leading-relaxed">
-              <p>
-                Working in supply analytics at P&amp;G, Alish kept seeing the same gap: junior analysts knew the tools but not the modeling, and senior leaders had dashboards that didn&rsquo;t answer the question they were really asking.
-              </p>
-              <p>
-                ANLYTICS exists to close that gap on both sides: teaching real analytics workflows to people who want to be taken seriously as analysts, and delivering dashboards and reporting for teams who want the job done right the first time.
-              </p>
-            </div>
-          </FadeInUp>
-        </Container>
+      <Section tone="ink" aria-labelledby="beliefs-title">
+        <SectionHeader tone="dark" kicker={t.beliefs.eyebrow} title={t.beliefs.title} id="beliefs-title" className="mb-12" />
+        <ol className="grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+          {content.founder.beliefs.map((b, i) => (
+            <Reveal as="li" key={b.title} delay={(i % 3) * 60} className={`bg-ink p-7 sm:p-8 ${i === content.founder.beliefs.length - 1 && content.founder.beliefs.length % 3 === 2 ? "lg:col-span-2" : ""}`}>
+              <span className="tabular font-mono text-[12.5px] text-accent">{String(i + 1).padStart(2, "0")}</span>
+              <p className="mt-4 text-title">{b.title}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-fg-inverse-muted">{b.body}</p>
+            </Reveal>
+          ))}
+        </ol>
       </Section>
 
-      <FinalCtaBand />
+      <FinalCta
+        primary={{ title: dict.finalCta.consultingTitle, cta: dict.finalCta.consultingCta, href: "/contact" }}
+        secondary={{ title: dict.finalCta.coursesTitle, cta: dict.finalCta.coursesCta, href: "/courses" }}
+      />
     </>
   );
 }

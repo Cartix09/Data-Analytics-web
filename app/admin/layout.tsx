@@ -1,12 +1,7 @@
-import { buildMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
 
-export const metadata = buildMetadata({
-  title: "Admin",
-  description: "Redirects to /studio.",
-  path: "/admin",
-  noindex: true,
-});
+export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return children;
 }

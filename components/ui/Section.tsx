@@ -1,48 +1,38 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Container } from "./Container";
 
-type Tone = "dark" | "elevated" | "light" | "white";
-
-interface Props extends HTMLAttributes<HTMLElement> {
-  children: ReactNode;
-  tone?: Tone;
-  pattern?: boolean;
-  spacing?: "default" | "tight" | "loose";
-}
+type Tone = "paper" | "paper-2" | "white" | "ink" | "ink-2";
 
 const tones: Record<Tone, string> = {
-  dark: "surface-dark",
-  elevated: "surface-elevated",
-  light: "surface-light",
+  paper: "surface-light",
+  "paper-2": "bg-paper-2 text-fg",
   white: "surface-white",
+  ink: "surface-dark",
+  "ink-2": "surface-elevated",
 };
 
-export function Section({
-  children,
-  tone = "light",
-  pattern = false,
-  spacing = "default",
-  className,
-  ...rest
-}: Props) {
-  const padding =
-    spacing === "tight"
-      ? "py-12 md:py-16"
-      : spacing === "loose"
-        ? "py-24 md:py-32"
-        : "py-16 md:py-24";
+interface Props {
+  id?: string;
+  tone?: Tone;
+  children: ReactNode;
+  className?: string;
+  containerClassName?: string;
+  spacing?: "default" | "tight" | "none";
+  narrow?: boolean;
+  "aria-labelledby"?: string;
+}
+
+export function Section({ id, tone = "paper", children, className, containerClassName, spacing = "default", narrow, ...rest }: Props) {
   return (
     <section
-      className={cn("relative w-full", tones[tone], padding, className)}
-      {...rest}
+      id={id}
+      aria-labelledby={rest["aria-labelledby"]}
+      className={cn(tones[tone], spacing === "default" && "py-section", spacing === "tight" && "py-section-tight", "relative", className)}
     >
-      {pattern ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 grid-pattern opacity-60"
-        />
-      ) : null}
-      <div className="relative">{children}</div>
+      <Container narrow={narrow} className={containerClassName}>
+        {children}
+      </Container>
     </section>
   );
 }

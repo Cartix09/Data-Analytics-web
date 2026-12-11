@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Lock } from "lucide-react";
+import { getLocale } from "@/lib/i18n";
+import { getPageDict, getSiteConfig } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+import { requireStudent } from "@/lib/portal/guard";
+import { studentCourses } from "@/lib/portal/data";
+import { PortalHero } from "@/components/learn/PortalHero";
+import { LessonDone } from "@/components/learn/Progress";
+import { Section } from "@/components/ui/Section";
+import { Button } from "@/components/ui/Button";
+
+export const generateMetadata = () => pageMetadata("learn", "/learn", { noindex: true });
+
+export default async function PortalModulePage({ params }: { params: Promise<{ courseSlug: string; moduleSlug: string }> }) {
+  const email = await requireStudent();
+  const { courseSlug, moduleSlug } = await params;
+  const locale = await getLocale();
+  const [dict, site, courses] = await Promise.all([getPageDict(locale), getSiteConfig(), studentCourses(email, locale)]);
+  const course = courses.find((c) => c.slug === courseSlug);
+  const mod = course?.modules.find((m) => m.slug === moduleSlug);
+  if (!course || !mod) notFound();
+  const t = dict.learn;
+
+  if (!mod.unlocked) {
+    return (
+      <>
+        <PortalHero kicker={course.title} title={mod.title} back={{ href: `/learn/${course.slug}`, label: t.module.backToCourse }} />
+        <Section tone="paper" spacing="tight">
+          <div className="max-w-xl rounded-xl border border-line bg-white p-8">
+            <Lock className="h-5 w-5 text-fg-muted" aria-hidden />
+            <p className="mt-4 text-title">{t.denied.title}</p>
+            <p className="mt-2 text-[15.5px] leading-relaxed text-fg-muted">{t.denied.body}</p>
+            <Button href={`mailto:${site.email}`} variant="secondary" className="mt-6">
+              {t.dashboard.requestAccess}
+            </Button>
+          </div>
+        </Section>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PortalHero kicker={course.title} title={mod.title} subtitle={mod.summary} back={{ href: `/learn/${course.slug}`, label: t.module.backToCourse }} />
+      <Section tone="paper" spacing="tight">
+        <ol className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
+          {mod.lessons.map((l, i) => (
+            <li key={l.slug}>
+              <Link href={`/learn/${course.slug}/${mod.slug}/${l.slug}`} className="group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-5 py-4 transition-colors hover:bg-paper sm:px-6">
+                <span className="tabular font-mono text-[12.5px] text-accent-ink">{String(i + 1).padStart(2, "0")}</span>
+                <span>
+                  <span className="block text-[15.5px] font-medium">{l.title}</span>
+                  <span className="mt-0.5 block text-[13px] text-fg-muted">
+                    {t.lesson.types[l.type]}
+                    {l.minutes ? ` · ${l.minutes} ${dict.common.minutes}` : ""}
+                  </span>
+                </span>
+                <LessonDone id={`${course.slug}/${mod.slug}/${l.slug}`} label={t.lesson.completed} />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </>
+  );
+}

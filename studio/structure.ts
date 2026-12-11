@@ -1,42 +1,42 @@
 import type { StructureResolver } from "sanity/structure";
+import { SINGLETONS } from "./schemas";
+
+const single = (S: Parameters<StructureResolver>[0], type: string, title: string) =>
+  S.listItem().title(title).id(type).child(S.document().schemaType(type).documentId(SINGLETONS[type]).title(title));
 
 /**
- * Custom Studio sidebar:
- * - Singletons (Site settings, Homepage, Student Hub) are pinned at the top
- *   and shown as a single editable form instead of a list view.
- * - The rest of the document types fall into the default sidebar list.
+ * Studio sidebar. Singletons open straight into their form. The two
+ * "Learning portal" entries are fixed private documents (ids containing a
+ * dot), so enrollments and lesson links never appear in the public API.
  */
 export const structure: StructureResolver = (S) =>
   S.list()
-    .title("ANLYTICS Content")
+    .title("ANLYTICS")
     .items([
-      S.listItem()
-        .title("Site settings")
-        .id("siteSettings")
-        .child(S.document().schemaType("siteSettings").documentId("siteSettings")),
-      S.listItem()
-        .title("Homepage")
-        .id("homepage")
-        .child(S.document().schemaType("homepage").documentId("homepage")),
-      S.listItem()
-        .title("Student Hub")
-        .id("studentHub")
-        .child(S.document().schemaType("studentHub").documentId("studentHub")),
-      S.divider(),
-      S.documentTypeListItem("course").title("Marketing: Courses"),
+      single(S, "homepage", "Homepage"),
+      S.documentTypeListItem("course").title("Courses"),
+      single(S, "consultingPage", "Consulting page"),
       S.documentTypeListItem("service").title("Consulting services"),
-      S.documentTypeListItem("faqGroup").title("FAQ groups"),
-      S.documentTypeListItem("resourcePost").title("Resources / blog posts"),
-      S.documentTypeListItem("translation").title("UI translations"),
+      S.documentTypeListItem("businessFunction").title("Solutions by department"),
+      single(S, "trainingPage", "Corporate training page"),
+      S.documentTypeListItem("caseStudy").title("Case studies"),
+      S.documentTypeListItem("testimonial").title("Testimonials"),
+      S.documentTypeListItem("faqGroup").title("FAQ"),
+      single(S, "founder", "Founder profile"),
+      S.documentTypeListItem("resourcePost").title("Journal articles"),
       S.divider(),
-      S.listItem().title("Learning portal").child(
-        S.list()
-          .title("Learning portal")
-          .items([
-            S.documentTypeListItem("learningCourse").title("Learning courses"),
-            S.documentTypeListItem("learningModule").title("Learning modules"),
-            S.documentTypeListItem("lesson").title("Lessons"),
-            S.documentTypeListItem("studentAccess").title("Student enrollments"),
-          ])
-      ),
+      single(S, "studentHub", "Student hub"),
+      S.listItem()
+        .title("Learning portal (private)")
+        .id("portal")
+        .child(
+          S.list()
+            .title("Learning portal (private)")
+            .items([
+              single(S, "portalEnrollments", "Enrollments"),
+              single(S, "portalCatalog", "Course content and videos"),
+            ])
+        ),
+      S.divider(),
+      single(S, "siteSettings", "Site settings"),
     ]);

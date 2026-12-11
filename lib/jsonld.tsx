@@ -6,7 +6,7 @@ export function organizationLd() {
     "@type": "Organization",
     name: site.name,
     url: site.url,
-    logo: `${site.url}/logo/anlytics-mark.svg`,
+    logo: `${site.url}/favicon.svg`,
     sameAs: [site.social.linkedin, site.social.youtube, site.social.instagram],
     founder: {
       "@type": "Person",
@@ -23,8 +23,7 @@ export function websiteLd() {
     "@type": "WebSite",
     name: site.name,
     url: site.url,
-    description:
-      "Practical analytics education and reporting consulting - Power BI, SQL, Python, dashboards, and reporting automation.",
+    description: "Analytics consulting and Power BI, SQL and Python training: dashboards, reporting automation, analytics audits and corporate training.",
   };
 }
 

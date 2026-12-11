@@ -1,154 +1,779 @@
 import type { Dictionary } from "./en";
 
 /**
- * Azerbaijani dictionary.
+ * Azerbaijani UI and page copy.
  *
- * Product / brand tokens (Power BI, SQL, Python, PL-300, DAX, ANLYTICS,
- * Procter & Gamble) stay in their original form.
- *
- * Long-form copy (course curricula, FAQ answers, blog posts, legal pages)
- * is intentionally NOT translated here yet - see README "Internationalization"
- * for the translation roadmap.
+ * Must match the shape of `en.ts` exactly (enforced by the `Dictionary`
+ * type). Brand and product names stay unchanged: ANLYTICS, Power BI, SQL,
+ * Python, PL-300, DAX, Microsoft Teams, Google Classroom, Procter & Gamble.
  */
 export const az: Dictionary = {
   meta: {
-    localeName: "Azərbaycan",
+    localeName: "Azərbaycanca",
     localeShort: "AZ",
+    htmlLang: "az",
+    ogLocale: "az_AZ",
+    siteTitle: "ANLYTICS | Analitika konsaltinqi və biznes analitikası",
+    siteDescription:
+      "ANLYTICS analitika konsaltinq şirkətidir. Power BI dashboard-ları qurur, təkrarlanan hesabatları avtomatlaşdırır, BI mühitlərini gücləndirir və biznes komandalarını öyrədirik. Analitiklər üçün peşəkar kurslar da təşkil edirik.",
+    pages: {
+      home: {
+        title: "ANLYTICS | Analitika konsaltinqi və biznes analitikası",
+        description:
+          "Şirkətlər üçün Power BI dashboard-ları, hesabatların avtomatlaşdırılması, maliyyə və təchizat zənciri analitikası, BI məsləhəti və korporativ təlimlər. Fərdi analitiklər üçün peşəkar kurslar.",
+      },
+      courses: {
+        title: "Kurslar",
+        description:
+          "Fərdi analitiklər üçün Power BI, SQL və Python üzrə qrup və fərdi tempdə peşəkar kurslar.",
+      },
+      consulting: {
+        title: "Konsaltinq",
+        description:
+          "Şirkətlər üçün analitika konsaltinqi: Power BI dashboard-ları, hesabatların avtomatlaşdırılması, maliyyə, kommersiya və təchizat zənciri analitikası, məlumat modelləşdirməsi və BI məsləhəti.",
+      },
+      training: {
+        title: "Korporativ təlimlər",
+        description:
+          "Biznes komandaları üçün Power BI və analitika təlimləri: iş proseslərinizə, ssenarilərinizə və komandanın başlanğıc səviyyəsinə uyğun hazırlanır.",
+      },
+      about: {
+        title: "Haqqımızda",
+        description:
+          "ANLYTICS-ə Procter & Gamble-ın Expert Data Analyst-i və PL-300 təlimçisi Alish Niftaliyev rəhbərlik edir.",
+      },
+      resources: {
+        title: "Resurslar",
+        description:
+          "Analitika jurnalı: Power BI, SQL, Python, dashboard dizaynı və hesabatların avtomatlaşdırılması haqqında praktik qeydlər.",
+      },
+      contact: {
+        title: "Əlaqə",
+        description:
+          "Layihə müraciətləri, korporativ təlimlər və kurslarla bağlı suallar. Bir iş günü ərzində cavab veririk.",
+      },
+      studentHub: {
+        title: "Tələbə mərkəzi",
+        description: "ANLYTICS tələbələri üçün kurs materialları, canlı dərslər və uyğun vaxtların seçimi.",
+      },
+      learn: {
+        title: "Tədris portalı",
+        description: "Qeydiyyatda olduğunuz ANLYTICS kursları, modulları və dərsləri.",
+      },
+      privacy: { title: "Məxfilik", description: "ANLYTICS şəxsi məlumatları necə toplayır və istifadə edir." },
+      terms: { title: "Şərtlər", description: "ANLYTICS saytından və xidmətlərindən istifadə şərtləri." },
+    },
   },
+
   nav: {
     courses: "Kurslar",
     consulting: "Konsaltinq",
+    training: "Korporativ təlimlər",
     resources: "Resurslar",
     about: "Haqqımızda",
     contact: "Əlaqə",
-    studentLogin: "Tələbə girişi",
-    bookConsultation: "Konsultasiya yazdır",
-    skipToContent: "Əsas məzmuna keç",
+    studentLogin: "Tələbə portalı",
+    bookConsultation: "Konsultasiya təyin edin",
+    bookShort: "Zəng təyin edin",
+    discuss: "Layihənizi müzakirə edin",
+    discussShort: "Əlaqə saxlayın",
+    skipToContent: "Əsas məzmuna keçin",
+    openMenu: "Menyunu açın",
+    closeMenu: "Menyunu bağlayın",
+    menu: "Menyu",
+    primary: "Əsas naviqasiya",
+    home: "ANLYTICS ana səhifə",
+    language: "Dil",
+    switchingLanguage: "Dil dəyişdirilir",
   },
-  hero: {
-    eyebrow: "Data analitikası · Power BI · Konsaltinq",
-    h1: "Datanı biznesinizin əslində qərarlara çevirdiyi məlumatlara döndərin.",
-    subhead:
-      "Komandalar üçün dashboard qururuq, hesabatları avtomatlaşdırırıq və analitika auditləri həyata keçiririk. Eyni zamanda bu işi sabah davam etdirəcək peşəkarları hazırlayırıq. Power BI, SQL və Python real iş hesabatları ətrafında tədris olunur.",
-    primaryCta: "Komandamızla işləyin",
-    secondaryCta: "Kursları araşdırın",
-    microTrust:
-      "Alish Niftəliyev tərəfindən idarə olunur - Procter & Gamble-də Expert Data Analitik · PL-300 Təlimatçısı və Mentor.",
-  },
-  learnHire: {
-    b2bEyebrow: "Komandalar üçün · B2B",
-    b2bTitle:
-      "Komandanız üçün dashboard, hesabat və analitika həlləri.",
-    b2bBody:
-      "Rəhbərliyin daim ekranda saxladığı dashboardları qururuq, komandanızın Bazar ertəsi günlərini yeyən hesabatları avtomatlaşdırırıq və biz getdikdən sonra bu işi öz öhdəsinə götürəcək analitiklər yetişdiririk.",
-    b2bCta: "Komandanız üçün konsultasiya yazdır",
-    learnEyebrow: "Peşəkarlar üçün · Öyrən",
-    learnTitle: "Komandanızın güvəndiyi analitik olun.",
-    learnBody:
-      "Power BI, SQL və Python üzrə kohort və müstəqil sürətli proqramlar - dataya ciddi yanaşan şirkətlərdə analitiklərin hər gün gördüyü iş ətrafında qurulub.",
-    learnCta: "Bütün kursları gör",
-  },
-  consultingPreview: {
-    eyebrow: "Komandalar üçün · Konsaltinq",
-    title:
-      "Komandanız ətrafında qurulmuş dashboard, avtomatlaşdırma və təlim.",
-    body:
-      "Maliyyə, əməliyyat və analitika rəhbərləri üçün hazırlanmış əməkdaşlıqlar - komandanızın etibar edə biləcəyi və sahib çıxa biləcəyi data əsasında qərarlar.",
-    seeAll: "Bütün xidmətlərə bax",
-    primaryCta: "Komandanız üçün konsultasiya yazdır",
-  },
-  methodology: {
-    eyebrow: "Metodologiya",
-    title: "Audit. Modelləşdirmə. Qurma. Avtomatlaşdırma.",
-    body:
-      "Hər konsaltinq əməkdaşlığında izlədiyimiz eyni dörd addımlı yanaşma tədris etdiyimiz hər kursun da əsasını təşkil edir.",
-  },
-  courseCard: {
-    viewCourse: "Kursa bax",
-    notifyMe: "Məlumat ver",
+
+  common: {
+    illustrative: "Nümunə məlumatlar",
+    illustrativeNote: "Nümayiş üçün nümunə rəqəmlər. Müştəri nəticələri deyil.",
+    learnMore: "Ətraflı",
+    viewAll: "Hamısına baxın",
     comingSoon: "Tezliklə",
+    optional: "istəyə bağlı",
+    close: "Bağlayın",
+    back: "Geri",
+    week: "Həftə",
     weeks: "həftə",
-    weeksSelfPaced: "həftə · müstəqil",
-    workshop: "seminar",
-    customWeeks: "Fərdi - 4-12 həftə",
+    minutes: "dəq",
+    or: "və ya",
+    showTable: "Cədvəli göstərin",
+    hideTable: "Cədvəli gizlədin",
+    breadcrumb: "Naviqasiya yolu",
   },
-  resourcesPage: {
-    pageTitle: "The Analytics Journal.",
-    pageSubtitle:
-      "Praktik təhlillər, şablonlar və işin içindən qeydlər - moda sözlərsiz. Jurnal ilk buraxılışla açılır. Abunə olun və biz onu çıxan günü göndərək.",
-    comingUpEyebrow: "Növbədə",
-    comingUpTitle: "İlk buraxılışlar hazırlıq mərhələsində.",
-    comingUpBody:
-      "Karyeranın əvvəlində özümüzün olmasını istədiyimiz tipdə yazılar yazırıq. Abunə olun - çıxan kimi sizə çatdırılacaq, klikbeyt yoxdur.",
-    comingSoon: "Tezliklə",
+
+  home: {
+    hero: {
+      eyebrow: "Biznes üçün analitika konsaltinqi",
+      h1: "Dağınıq məlumatları rəhbərliyinizin etibar etdiyi hesabatlara çevirin.",
+      subhead:
+        "ANLYTICS analitika konsaltinq şirkətidir. Maliyyə, satış, təchizat zənciri və əməliyyat komandaları üçün Power BI dashboard-ları qurur, təkrarlanan hesabatları avtomatlaşdırır və BI mühitlərini gücləndiririk, sonra isə əməkdaşlarınızın bunları özləri idarə edə bilməsini təmin edirik.",
+      primaryCta: "Layihənizi müzakirə edin",
+      secondaryCta: "Həllərə baxın",
+      coursesPrompt: "Fərdi kurslar axtarırsınız?",
+      coursesLink: "Peşəkar kurslara baxın",
+      microTrust: "Təsisçi: Alish Niftaliyev, Procter & Gamble-da Expert Data Analyst və PL-300 təlimçisi.",
+    },
+    problems: {
+      eyebrow: "Həll etdiyimiz problemlər",
+      title: "Biznesi ləngidən hesabat problemləri.",
+      body: "Bunlardan hər hansı biri tanış gəlirsə, kömək edə bilərik. Hər layihə alətdən deyil, biznes problemindən başlayır.",
+    },
+    services: {
+      eyebrow: "Həllər",
+      title: "Bütün biznes üçün analitika xidmətləri.",
+      body: "Rəhbərlik dashboard-undan onu idarə edən komandaya qədər, hər xidmət biznesinizin özü idarə edə biləcəyi bir nəticə ilə bitir.",
+      seeAll: "Bütün həllərə baxın",
+    },
+    teams: {
+      eyebrow: "Şöbələr üzrə",
+      title: "Hər komanda üçün həllər.",
+      body: "Hər şöbə üçün tipik çətinliklərə, təqdim etdiyimiz həllərə və nümunə dashboard-a baxın.",
+      label: "Şöbələr üzrə həllərə baxın",
+    },
+    method: {
+      eyebrow: "Metod",
+      title: "Audit. Model. Qurulum. Avtomatlaşdırma.",
+      body: "Eyni dörd addım ilk seminardan təhvilə qədər hər konsaltinq layihəsini istiqamətləndirir.",
+    },
+    scenarios: {
+      eyebrow: "Hesabatların avtomatlaşdırılması",
+      title: "Həftəlik hesabat öz-özünə işləyəndə nə dəyişir.",
+      body: "Tipik avtomatlaşdırma layihəsi saatlarla ixrac, köçürmə və uzlaşdırma işini cədvəl üzrə yenilənən, idarə olunan modellə əvəz edir.",
+    },
+    founder: {
+      eyebrow: "Təsisçi",
+      title: "Hər layihənin arxasında praktik analitika təcrübəsi.",
+      readMore: "ANLYTICS haqqında ətraflı",
+      linkedin: "LinkedIn profili",
+    },
+    training: {
+      eyebrow: "Korporativ təlimlər",
+      title: "Analitika bacarıqlarını komandanızın daxilində qurun.",
+      body: "Biznes komandaları üçün Power BI və analitika proqramları. İş proseslərinizə əsaslanır ki, bacarıqlar son dərsdən sonra da istifadə olunsun.",
+      cta: "Korporativ təlimlərə baxın",
+    },
+    courses: {
+      eyebrow: "Peşəkarlar üçün",
+      title: "Fərdi analitiklər üçün peşəkar kurslar.",
+      body: "Öz analitika karyerasını quran insanlar üçün Power BI, SQL və Python üzrə qrup və fərdi tempdə proqramlar.",
+      viewAll: "Bütün kurslara baxın",
+    },
+    faq: { eyebrow: "Suallar", title: "Tez-tez verilən suallar." },
   },
-  faqSection: {
-    eyebrow: "FAQ",
-    title: "Tez-tez verilən suallar.",
+
+  dashboard: {
+    windowTitle: "Performans icmalı",
+    ariaLabel: "İnteraktiv nümunə analitika dashboard-u",
+    scenarioLabel: "Ssenari",
+    periodLabel: "Dövr",
+    regionLabel: "Region",
+    scenarios: {
+      executive: "Rəhbərlik",
+      finance: "Maliyyə",
+      sales: "Satış",
+      supply: "Təchizat",
+      operations: "Əməliyyatlar",
+      bi: "BI",
+      training: "Təlim",
+    },
+    periods: { "3m": "3A", "6m": "6A", "12m": "12A" },
+    periodsLong: { "3m": "Son 3 ay", "6m": "Son 6 ay", "12m": "Son 12 ay" },
+    regions: { all: "Hamısı", north: "Şimal", central: "Mərkəz", south: "Cənub" },
+    kpis: {
+      revenue: "Gəlir",
+      margin: "Ümumi marja",
+      orders: "Sifarişlər",
+      aov: "Orta sifariş dəyəri",
+      forecastAccuracy: "Proqnoz dəqiqliyi",
+      onTime: "Vaxtında çatdırılma",
+      stockCover: "Ehtiyat örtüyü",
+      backorders: "Gecikən sifarişlər",
+      opex: "Əməliyyat xərcləri",
+      cash: "Pul vəsaitinə çevrilmə",
+      budgetVariance: "Büdcə kənarlaşması",
+      dso: "Debitor borcunun müddəti",
+      vsPlan: "Gəlir plana nisbətən",
+      cycleTime: "Sifarişin icra müddəti",
+      throughput: "Göndərilən sifarişlər",
+      costPerOrder: "Sifariş başına xərc",
+      refreshSuccess: "Uğurlu yenilənmələr",
+      dataQuality: "Keçilmiş məlumat yoxlamaları",
+      activeUsers: "Aktiv hesabat istifadəçiləri",
+      openIssues: "Açıq məlumat problemləri",
+      attendance: "Dərslərdə iştirak",
+      assessment: "Qiymətləndirmə balı",
+      selfServe: "Komandanın qurduğu hesabatlar",
+      biRequests: "Mərkəzi BI-ya müraciətlər",
+    },
+    series: {
+      actual: "Faktiki",
+      plan: "Plan",
+      priorYear: "Ötən il",
+    },
+    charts: {
+      trend: "Plana qarşı trend",
+      byCategory: "Kateqoriyalar üzrə",
+    },
+    categories: {
+      sales: ["Pərakəndə", "Onlayn", "Topdan", "Tərəfdaşlar", "İxrac"],
+      supply: ["Zavod A", "Zavod B", "Anbar Şimal", "Anbar Cənub", "3PL"],
+      finance: ["Əmək haqqı", "Logistika", "Marketinq", "Obyektlər", "İT"],
+      executive: ["İstehlakçı", "Peşəkar", "Onlayn", "İxrac", "Xidmətlər"],
+      operations: ["Qəbul", "Yığım", "Qablaşdırma", "Göndərmə", "Qaytarmalar"],
+      bi: ["ERP", "CRM", "Anbar", "Maliyyə", "Cədvəllər"],
+      training: ["Maliyyə", "Satış", "Təchizat zənciri", "Əməliyyatlar", "HR"],
+    },
+    vsPrior: "ötən ilə nisbətən",
+    pp: "f.b.",
+    granularity: { "3m": "həftəlik", "6m": "ayda iki dəfə", "12m": "aylıq" },
+    legend: "Şərti işarələr",
+    days: "gün",
+    tableCaption: "Qrafikdə göstərilən məlumatlar",
+    period: "Dövr",
+    hint: "Dəyərləri görmək üçün qrafikin üzərinə gəlin və ya toxunun. Fokusda olarkən ox düymələrindən istifadə edin.",
   },
-  finalCta: {
-    consultingTitle:
-      "Komandanız üçün dashboard, hesabat avtomatlaşdırması və ya analitika təlimi lazımdır?",
-    consultingCta: "Komandanız üçün konsultasiya yazdır",
-    coursesTitle: "Komandanızın güvəndiyi analitik olun.",
-    coursesCta: "Kursa müraciət et",
+
+  serviceVisual: {
+    kpis: ["Gəlir", "Marja", "Xidmət səviyyəsi"],
+    sources: "Mənbələr",
+    model: "Model",
+    schedule: "06:00",
+    report: "Hesabat",
+    actual: "Faktiki",
+    budget: "Büdcə",
+    stock: "Ehtiyat",
+    targetRange: "Hədəf aralığı",
+    fact: "Faktlar",
+    dimensions: ["Tarix", "Məhsul", "Müştəri", "Region"],
+    track: ["Məlumat modeli", "DAX", "Hesabat dizaynı", "Yekun layihə"],
   },
+
+  beforeAfter: {
+    label: "Həftəlik satış hesabatı",
+    before: "Əvvəl",
+    after: "Sonra",
+    beforeTitle: "Əl ilə hazırlanma",
+    afterTitle: "Avtomatlaşdırılmış model",
+    beforeSteps: [
+      { t: "Bir neçə sistemdən cədvəllərin ixracı", v: "" },
+      { t: "Əl ilə köçürmə, təmizləmə və uzlaşdırma", v: "" },
+      { t: "Pivot cədvəllərin və qrafiklərin yenidən qurulması", v: "" },
+      { t: "Statik faylın göndərilməsi və suallara cavab", v: "" },
+    ],
+    afterSteps: [
+      { t: "Mənbələr vahid məlumat modelinə qoşulur", v: "avto" },
+      { t: "Yoxlama qaydaları boşluqları əvvəlcədən göstərir", v: "avto" },
+      { t: "Dashboard cədvəl üzrə yenilənir", v: "06:00" },
+      { t: "Rəhbərlər lazım olan görünüşü süzgəcdən keçirir", v: "canlı" },
+    ],
+    beforeTotal: "Hər həftə əl ilə təkrarlanır",
+    afterTotal: "Yenidən qurmaq yox, yoxlamaq",
+    note: "Tipik layihənin nümunəsidir, konkret müştəriyə aid deyil.",
+  },
+
+  coursesPage: {
+    hero: {
+      eyebrow: "Kurslar",
+      title: "Hər səviyyədə analitiklər üçün peşəkar kurslar.",
+      subtitle:
+        "İşləyən analitiklər üçün qrup proqramları və bacarıqlarını artırmaq istəyənlər üçün fərdi tempdə kurslar, real biznes hesabatları əsasında. Bütöv komandanı öyrətmək istəyirsiniz? Korporativ təlimlərə baxın.",
+    },
+    filterLabel: "Kursları süzgəcdən keçirin",
+    resultsCount: "{n} proqram",
+    teams: {
+      eyebrow: "Komandalar üçün",
+      title: "Özünüzü yox, komandanızı öyrətmək istəyirsiniz?",
+      body: "Korporativ təlimlər hər dəfə bir şirkət üçün hazırlanır: sizin iş prosesləriniz, ssenariləriniz və qrafikiniz, biznesin istifadə etməyə davam etdiyi yekun layihə ilə.",
+      cta: "Korporativ təlimlərə baxın",
+    },
+    notSure: {
+      eyebrow: "Haradan başlayacağınıza əmin deyilsiniz?",
+      title: "Nəyə nail olmaq istədiyinizi bizə yazın.",
+      body: "Qısa bir mesaj və ya 15 dəqiqəlik zəng adətən doğru proqramı tövsiyə etmək üçün kifayət edir. Başqa seçim daha uyğundursa, bunu da açıq deyəcəyik.",
+      cta: "Bizimlə əlaqə saxlayın",
+    },
+  },
+
   courseFilters: {
     all: "Hamısı",
     beginner: "Başlanğıc",
     intermediate: "Orta",
-    advanced: "Yüksək",
-    cohort: "Kohort",
-    selfPaced: "Müstəqil",
+    advanced: "İrəli",
+    cohort: "Qrup",
+    selfPaced: "Fərdi temp",
     forTeams: "Komandalar üçün",
-    emptyTitle: "Bu filtrə uyğun proqram hələ yoxdur.",
+    emptyTitle: "Bu süzgəcə uyğun proqram hələ yoxdur.",
     emptyBody:
-      "Komandanız üçün xüsusi təlim yolu barədə bizimlə danışın - korporativ proqramları sizin real data və iş axınınız ətrafında qururuq.",
-    emptyCta: "Konsultasiya yazdır",
+      "Fərdi təlim planı barədə soruşun. Korporativ proqramları komandanızın məlumatları və iş prosesləri əsasında hazırlayırıq.",
+    emptyCta: "Konsultasiya təyin edin",
   },
-  contact: {
-    pageTitle: "Komandanızın həll etmək istədiyi məsələni bizə deyin.",
-    pageSubtitle:
-      "Dashboard qurmağı planlaşdırırsınızsa, dövri hesabatları avtomatlaşdırırsınızsa, analitika komandanızı öyrətmək və ya özünüz üçün düzgün kursu seçmək istəyirsinizsə - eyni qutu hamısını oxuyur. Bir iş günü ərzində cavab veririk.",
-    intent: {
+
+  courseCard: {
+    viewCourse: "Kursa baxın",
+    joinWaitlist: "Gözləmə siyahısına yazılın",
+    comingSoon: "Tezliklə",
+    enrolling: "Qəbul açıqdır",
+    level: { Beginner: "Başlanğıc", Intermediate: "Orta", Advanced: "İrəli" },
+    format: { Cohort: "Qrup", "Self-paced": "Fərdi temp", Hybrid: "Hibrid" },
+  },
+
+  courseDetail: {
+    breadcrumbCourses: "Kurslar",
+    applyCta: "Növbəti qrupa müraciət edin",
+    waitlistCta: "Gözləmə siyahısına yazılın",
+    syllabusCta: "Proqrama baxın",
+    taughtBy: "Təlimçi",
+    facts: {
+      format: "Format",
+      duration: "Müddət",
+      level: "Səviyyə",
+      status: "Status",
+      open: "Qəbul açıqdır",
+      waitlist: "Gözləmə siyahısı",
+    },
+    outcomes: {
+      eyebrow: "Nəticələr",
+      title: "Nələri bacaracaqsınız.",
+      body: "Proqramın sonunda işdə tətbiq edə biləcəyiniz konkret bacarıqlar.",
+    },
+    audience: {
+      eyebrow: "Kimlər üçündür",
+      title: "Bu proqram sizə uyğundurmu?",
+      fit: "Uyğundur, əgər",
+      notFit: "Çox güman ki, uyğun deyil, əgər",
+    },
+    curriculum: {
+      eyebrow: "Tədris proqramı",
+      title: "Həftə-həftə.",
+      body: "Hər həftə biznes problemi ilə başlayır və təlimçinin yoxladığı bir tapşırıqla bitir.",
+      goals: "Öyrənmə məqsədləri",
+      deliverable: "Tapşırıq",
+      expandAll: "Hamısını açın",
+      collapseAll: "Hamısını bağlayın",
+    },
+    capstone: { eyebrow: "Yekun layihə", title: "Sadə nümunə deyil, portfolio layihəsi." },
+    cadence: { title: "Proqram necə keçir" },
+    tools: { title: "Alətlər və ilkin tələblər", prerequisites: "İlkin tələblər", tools: "Alətlər" },
+    why: { eyebrow: "Niyə bu proqram", title: "Onu fərqləndirən nədir." },
+    pricing: {
+      eyebrow: "Qiymət",
+      body: "Müraciət etdikdən sonra sizə qrupun qiymətini, ödəniş planı seçimlərini və qısa tanışlıq zəngi üçün link göndəririk.",
+      apply: "İndi müraciət edin",
+      ask: "Əvvəlcə sual verin",
+    },
+    instructor: {
+      eyebrow: "Təlimçi",
+      title: "Praktik analitik tərəfindən tədris olunur.",
+      linkedin: "LinkedIn-də əlaqə qurun",
+    },
+    faq: { eyebrow: "Suallar", title: "Tez-tez verilən suallar." },
+    apply: {
+      eyebrow: "Müraciət",
+      title: "Növbəti qrupa müraciət edin.",
+      body: "Hər müraciəti şəxsən oxuyuruq və bu qrupun sizə uyğun olub-olmadığını açıq deyəcəyik.",
+      waitlistTitle: "Gözləmə siyahısına yazılın.",
+      waitlistBody: "Bu proqrama qəbul hələ başlamayıb. Məlumatlarınızı qoyun, ilk qrup açılanda sizinlə əlaqə saxlayacağıq.",
+      chatFirst: "Əvvəlcə danışmaq istəyirsiniz?",
+      chatLink: "Bizə sual göndərin",
+    },
+  },
+
+  consultingPage: {
+    hero: {
+      eyebrow: "Konsaltinq",
+      title: "Biznesinizin güvənə biləcəyi hesabatlar və analitika.",
+      subtitle:
+        "Rəhbərlik, maliyyə, satış, təchizat zənciri və əməliyyat komandalarına əl ilə hazırlanan hesabatları etibarlı dashboard-lar, avtomatik yenilənmələr və vahid KPI-larla əvəz etməyə kömək edir, komandanızın bunları özü idarə edə bilməsini təmin edirik.",
+      primaryCta: "Layihənizi müzakirə edin",
+      secondaryCta: "Xidmətlərə baxın",
+      startTitle: "Layihə necə başlayır",
+      startSteps: [
+        "Həll etmək istədiyiniz problem barədə qısa zəng.",
+        "İş başlamazdan əvvəl yazılı əhatə, müddət və qiymət.",
+        "İcra, təhvil və komandanızın istifadə edə biləcəyi sənədlər.",
+      ],
+    },
+    problems: {
+      eyebrow: "Həll etdiyimiz problemlər",
+      title: "Alətdən deyil, biznes problemindən başlayırıq.",
+      body: "Şirkətləri adətən kənar analitika dəstəyi axtarmağa vadar edən vəziyyətlər bunlardır.",
+    },
+    services: {
+      eyebrow: "Xidmətlər",
+      title: "Altı xidmət, bir məqsəd: biznesin güvənə biləcəyi hesabatlar.",
+      problems: "Tipik vəziyyətlər",
+      outcomes: "Biznes üçün dəyər",
+      deliverables: "Nə əldə edirsiniz",
+      cta: "Bu xidməti müzakirə edin",
+    },
+    functions: {
+      eyebrow: "Funksiyalar üzrə həllər",
+      title: "Komandanız üçün nə qurduğumuza baxın.",
+      body: "Tipik çətinlikləri, təqdim etdiyimiz həlləri və nümunə dashboard-u görmək üçün şöbə seçin. Bütün rəqəmlər nümunə xarakterlidir.",
+      tablist: "Biznes funksiyaları",
+      challenges: "Tipik çətinliklər",
+      solutions: "Nə təqdim edirik",
+      deliverables: "Nümunə nəticələr",
+      services: "Əlaqəli xidmətlər",
+      cta: "Layihənizi müzakirə edin",
+    },
+    beforeAfter: {
+      eyebrow: "Hesabatların avtomatlaşdırılması",
+      title: "Əl ilə hazırlanan hesabatdan avtomatik yenilənməyə.",
+      body: "Tipik avtomatlaşdırma layihəsi saatlarla köçürmə və uzlaşdırma işini öz-özünə yenilənən, idarə olunan modellə əvəz edir.",
+    },
+    engagement: { eyebrow: "Əməkdaşlıq modelləri", title: "Birlikdə işləməyin çevik yolları.", bestFor: "Kimlər üçün uyğundur" },
+    stacks: { eyebrow: "Texnologiyalar", title: "Məlumatlarınızın olduğu yerdə işləyirik." },
+    expertise: {
+      eyebrow: "Təcrübə",
+      title: "Hər layihənin arxasında praktik analitika təcrübəsi.",
+      credentials: "Peşəkar keçmiş",
+      qualifications: "Sertifikatlar və təhsil",
+    },
+    caseStudies: {
+      eyebrow: "Layihə nümunələri",
+      title: "Seçilmiş müştəri işləri.",
+      challenge: "Problem",
+      approach: "Yanaşma",
+      result: "Nəticə",
+      kinds: { consulting: "Konsaltinq layihəsi", training: "Təlim proqramı" },
+    },
+    testimonials: { eyebrow: "Müştəri rəyləri", title: "Müştərilər nə deyir." },
+    faq: { eyebrow: "Suallar", title: "Layihənin həcmi, ödəniş və digər suallar." },
+    enquiry: {
+      eyebrow: "Layihəyə başlayın",
+      title: "Həll etmək istədiyiniz problemi bizə danışın.",
+      body: "Bir neçə detal paylaşın, növbəti addımlarla cavab verək. İlk söhbət üçün büdcə və ya ətraflı tapşırıq hazırlamağa ehtiyac yoxdur.",
+      points: [
+        "Zəngdən əvvəl qarşılıqlı NDA imzalana bilər.",
+        "Əsasən məsafədən, lazım olduqda başlanğıc seminarlar üçün yerində.",
+        "Bir iş günü ərzində cavab.",
+      ],
+    },
+  },
+
+  trainingPage: {
+    hero: {
+      eyebrow: "Korporativ təlimlər",
+      title: "Komandanızın iş üsuluna uyğun qurulan analitika təlimləri.",
+      subtitle:
+        "Biznes komandaları üçün Power BI və analitika proqramları. İş proseslərinizə və ssenarilərinizə əsasən hazırlanır ki, bacarıqlar son dərsdən çox sonra da istifadə olunsun.",
+      primaryCta: "Təlim proqramı planlaşdırın",
+      secondaryCta: "Komandaların nə öyrəndiyinə baxın",
+    },
+    benefits: { eyebrow: "Şirkətlər niyə təlim keçir", title: "Hesabat bacarıqlarını biznesin daxilində qurun." },
+    topics: { eyebrow: "Komandalar nə öyrənir", title: "Hər komandanın işinə uyğun proqramlar." },
+    formats: { eyebrow: "Format", title: "İş həftəsinə uyğunlaşan proqram." },
+    steps: { eyebrow: "Necə işləyir", title: "İlk zəngdən öz hesabatlarını idarə edən komandaya qədər." },
+    examples: { eyebrow: "Təlim nümunələri", title: "Son proqramlar." },
+    faq: { eyebrow: "Suallar", title: "Təlimlə bağlı suallar." },
+    enquiry: {
+      eyebrow: "Proqram planlaşdırın",
+      title: "Komandanız barədə bizə danışın.",
+      body: "Komandanın ölçüsünü, istifadə etdiyi alətləri və məqsədlərini paylaşın, proqramın təxmini planını təklif edək.",
+    },
+    individuals: {
+      title: "Fərdi öyrənmək istəyirsiniz?",
+      body: "Fərdi analitiklər üçün peşəkar kurslar ayrıca, öz qrafiki və qeydiyyatı ilə keçirilir.",
+      cta: "Peşəkar kurslara baxın",
+    },
+  },
+
+  aboutPage: {
+    hero: {
+      eyebrow: "Haqqımızda",
+      title: "Real hesabat işinə əsaslanan analitika konsaltinqi.",
+      subtitle:
+        "ANLYTICS analitika konsaltinq şirkətidir və ona Procter & Gamble-ın Expert Data Analyst-i Alish Niftaliyev rəhbərlik edir. Şirkətlərə etibarlı hesabat sistemləri qurmağa və komandalarını öyrətməyə kömək edir, fərdi analitiklər üçün isə peşəkar kurslar təşkil edirik.",
+    },
+    founder: { eyebrow: "Təsisçi", title: "Praktik analitik. Səmimi müəllim.", credentials: "Təcrübə" },
+    beliefs: { eyebrow: "Prinsiplər", title: "Hər dashboard-un və hər kursun arxasında duran beş prinsip." },
+    story: {
+      eyebrow: "ANLYTICS niyə yaranıb",
+      title: "Analitika işlərinin çoxu qarışıq bir cədvəldən başlayır.",
+      paragraphs: [
+        "P&G-də təchizat analitikası sahəsində çalışarkən Alish eyni boşluğu dəfələrlə görürdü: gənc analitiklər alətləri bilir, amma məlumat modelləşdirməsini bilmirdilər, rəhbərlərin dashboard-ları isə onların verdiyi suala cavab vermirdi.",
+        "ANLYTICS bu boşluğu ilk növbədə biznes üçün bağlayır: işin ilk dəfədən düzgün görülməsini istəyən komandalar üçün dashboard-lar, hesabatların avtomatlaşdırılması və təlimlər. Konsaltinqlə yanaşı, eyni metodları analitik kimi inkişaf etmək istəyən peşəkarlara da öyrədirik.",
+      ],
+    },
+  },
+
+  resourcesPage: {
+    hero: {
+      eyebrow: "Resurslar",
+      title: "Analitika jurnalı.",
+      subtitle:
+        "Real hesabat işlərindən praktik izahlar, şablonlar və qeydlər. İlk buraxılışlar hazırlanır. Abunə olun, dərc olunduqca sizə göndərək.",
+    },
+    topics: "Mövzular",
+    allTopics: "Bütün mövzular",
+    upcoming: {
+      eyebrow: "Hazırlanır",
+      title: "Hazırlanan ilk buraxılışlar.",
+      body: "Karyeramızın əvvəlində oxumaq istədiyimiz məqalələri yazırıq. Boş başlıqlar və artıq söz olmadan.",
+    },
+    empty: "Bu mövzuda hələ məqalə yoxdur.",
+  },
+
+  contactPage: {
+    hero: {
+      eyebrow: "Əlaqə",
+      title: "Biznesinizin həll etməli olduğu məsələni bizə yazın.",
+      subtitle:
+        "Layihə müraciətləri, korporativ təlimlər və kurs sualları eyni ünvana gəlir. Bir iş günü ərzində cavab veririk.",
+    },
+    enquiryTitle: "Layihə müraciəti",
+    enquiryNote: "Bir neçə detal faydalı ilk söhbətə hazırlaşmağa kömək edir.",
+    formTitle: "Mesaj göndərin",
+    formNote: "Hər mesajı şəxsən oxuyuruq.",
+    toGeneral: "Kurs və ya başqa mövzuda sualınız var?",
+    toGeneralCta: "Ümumi formadan istifadə edin",
+    toEnquiry: "Layihə və ya komanda təlimi ilə bağlı müraciət edirsiniz?",
+    toEnquiryCta: "Layihə müraciəti formasından istifadə edin",
+    callTitle: "Zəng daha rahatdır?",
+    callBody: "Konsaltinq və korporativ təlimlər üçün qısa zəng çox vaxt e-poçtdan daha sürətlidir.",
+    callCta: "30 dəqiqəlik zəng təyin edin",
+    callUnavailable: "Onlayn görüş təyini hazırlanır. Bizə yazın, uyğun vaxt təklif edək.",
+    emailTitle: "E-poçt daha rahatdır?",
+  },
+
+  forms: {
+    name: "Ad",
+    namePlaceholder: "Adınız və soyadınız",
+    email: "E-poçt",
+    emailPlaceholder: "siz@sirket.az",
+    company: "Şirkət",
+    companyPlaceholder: "Harada işləyirsiniz",
+    role: "Hazırkı vəzifə",
+    rolePlaceholder: "Analitik, maliyyə meneceri, tələbə...",
+    message: "Mesaj",
+    whatAbout: "Müraciətin mövzusu",
+    intents: {
       consulting: "Konsaltinq sorğusu",
       corporate: "Korporativ təlim",
-      course: "Kurs sualı",
+      course: "Kursla bağlı sual",
       other: "Digər",
     },
-    labels: {
-      name: "Ad",
-      email: "E-poçt",
+    messagePlaceholders: {
+      consulting: "Nəyi düzəltmək və ya qurmaq istədiyiniz, istifadə etdiyiniz alətlər və müddət.",
+      corporate: "Komandanın ölçüsü, istifadə olunan alətlər və uğurun necə görünəcəyi.",
+      course: "Hazırda harada olduğunuz, nəyə çatmaq istədiyiniz və suallarınız.",
+      other: "Fikirlərinizi bizimlə bölüşün.",
+    },
+    whyNow: "Niyə məhz indi?",
+    whyNowPlaceholder: "Proqramdan sonra nəyi bacarmaq istəyirsiniz?",
+    timeZone: "Saat qurşağı",
+    timeZonePlaceholder: "Məsələn, GMT+4 (Bakı)",
+    referral: "Bizim haqqımızda haradan eşitdiniz?",
+    referralPlaceholder: "LinkedIn, həmkar, axtarış...",
+    send: "Mesajı göndərin",
+    sending: "Göndərilir...",
+    submitApplication: "Müraciəti göndərin",
+    submitWaitlist: "Gözləmə siyahısına yazılın",
+    sla: "Bir iş günü ərzində cavab veririk.",
+    enquiry: {
+      fullName: "Ad və soyad",
+      workEmail: "İş e-poçtu",
       company: "Şirkət",
-      message: "Mesaj",
-      send: "Mesajı göndər",
-      whatAbout: "Mövzu nədir?",
-      sla: "Bir iş günü ərzində cavab veririk.",
+      companyPlaceholder: "Şirkətin adı",
+      position: "Vəzifə",
+      positionPlaceholder: "Məsələn, maliyyə direktoru",
+      size: "Şirkətin ölçüsü",
+      sizes: {
+        "1-10": "1 ilə 10 arası əməkdaş",
+        "11-50": "11 ilə 50 arası əməkdaş",
+        "51-200": "51 ilə 200 arası əməkdaş",
+        "201-1000": "201 ilə 1 000 arası əməkdaş",
+        "1000+": "1 000-dən çox əməkdaş",
+      },
+      select: "Seçin",
+      area: "Maraq sahəsi",
+      areaUnsure: "Hələ əmin deyiləm",
+      tools: "Hazırkı hesabat alətləri",
+      toolsPlaceholder: "Məsələn, Excel, Power BI, SAP",
+      problem: "Nəyi həll etmək istəyirsiniz?",
+      problemPlaceholder: "Problemi, hesabatlardan kimin istifadə etdiyini və hazırda nəyin işləmədiyini təsvir edin.",
+      timeline: "Gözlənilən müddət",
+      timelines: {
+        asap: "Mümkün qədər tez",
+        "1-3m": "1 ilə 3 ay ərzində",
+        "3-6m": "3 ilə 6 ay ərzində",
+        exploring: "Sadəcə araşdırıram",
+      },
+      submit: "Müraciəti göndərin",
+      privacy: "Bu məlumatlardan yalnız müraciətinizə cavab vermək üçün istifadə edirik.",
+      errors: {
+        company: "Şirkətin adını daxil edin.",
+        position: "Vəzifənizi daxil edin.",
+        area: "Maraq sahəsini seçin.",
+        problem: "Problem barədə bir neçə cümlə hazırlaşmağımıza kömək edir.",
+      },
+      successTitle: "Müraciət qəbul edildi.",
+      successBody: "Təşəkkür edirik. Bir iş günü ərzində növbəti addımlarla cavab verəcəyik. Təcili məsələdirsə, bu ünvana da yaza bilərsiniz:",
+    },
+    errors: {
+      name: "Zəhmət olmasa, adınızı daxil edin.",
+      email: "Zəhmət olmasa, düzgün e-poçt ünvanı daxil edin.",
+      message: "Bir-iki cümlə düzgün cavab verməyimizə kömək edir.",
+      role: "Zəhmət olmasa, hazırkı vəzifənizi qeyd edin.",
+      whyNow: "Zəhmət olmasa, bir-iki cümlə əlavə edin.",
+      slots: "Ən azı bir vaxt seçin.",
+      generic: "Xəta baş verdi. Yenidən cəhd edin və ya birbaşa bizə yazın.",
+      notConfigured: "Onlayn mesajlar müvəqqəti olaraq əlçatan deyil. Zəhmət olmasa, birbaşa e-poçt göndərin.",
+      rateLimited: "Həddindən çox cəhd edildi. Bir dəqiqə gözləyib yenidən cəhd edin.",
+    },
+    success: {
+      contactTitle: "Mesajınız qəbul edildi.",
+      contactBody: "Bir iş günü ərzində cavab verəcəyik. Təcili məsələdirsə, bu ünvana da yaza bilərsiniz:",
+      applicationTitle: "Müraciətiniz qəbul edildi.",
+      applicationBody: "Onu nəzərdən keçirib növbəti addımlarla bağlı iki iş günü ərzində cavab verəcəyik.",
+      waitlistTitle: "Gözləmə siyahısındasınız.",
+      waitlistBody: "Qəbul açılanda sizə e-poçt göndərəcəyik.",
+      availabilityTitle: "Uyğun vaxtlarınız qəbul edildi.",
+      availabilityBody: "Təşəkkür edirik. Bu cavablar əsasında əksər tələbələrə uyğun dərs vaxtlarını seçirik.",
+      newsletter: "Abunə oldunuz. İlk buraxılış yoldadır.",
     },
   },
-  studentHub: {
-    pageTitle: "ANLYTICS Tələbə Hub-una xoş gəldiniz.",
-    pageSubtitle:
-      "Tam ANLYTICS portalı qurulan müddət ərzində kurs materialları, canlı seanslar və müvafiq vaxtlar üçün sadə ev. Bu səhifəni əlfəcin edin.",
-    classroomHeading: "Kurs materialları və tapşırıqlar.",
-    classroomBody:
-      "ANLYTICS portalı qurulan müddət ərzində kurs materialları və tapşırıqlar Google Classroom üzərindən paylaşılır.",
-    classroomCta: "Google Classroom-u aç",
-    teamsHeading: "Həftəlik canlı seanslara qoşulun.",
-    teamsBody:
-      "Bütün canlı seanslar Microsoft Teams-də keçirilir. Linkləri təqviminizə əlavə edin - yazılar sonradan Google Classroom-da yerləşdirilir.",
-    teamsCta: "Teams görüşünə qoşul",
-    teamsComingSoon: "Link tezliklə",
-    availabilityHeading: "Hansı vaxt boş olduğunuzu bizə deyin.",
-    availabilityBody:
-      "Bunu əksər tələbələr üçün uyğun olan canlı seans vaxtlarını seçmək üçün istifadə edirik. Realistik olaraq qoşulacağınız hər vaxtı seçin - istənilən vaxt yenidən göndərib yeniləyə bilərsiniz.",
-    availabilitySend: "Vaxtları göndər",
-    materialsHeading: "Başlamaq və yolda qalmaq üçün hər şey.",
-    materialsBody:
-      "Cari kohort üçün hazırlanmış resurslar. Yeni materiallar dərslər keçildikcə əlavə olunur.",
-    materialsCta: "Materialı aç",
+
+  newsletter: {
+    heading: "Analitika jurnalı",
+    body: "Dashboard-lar, DAX, SQL və işdə özünü doğruldan hesabat vərdişləri haqqında praktik qeydlər.",
+    subscribe: "Abunə olun",
+    privacy: "Spam yoxdur. Bir kliklə abunəlikdən çıxın.",
+    emailLabel: "E-poçt ünvanı",
   },
+
+  studentHub: {
+    hero: {
+      eyebrow: "Tələbə mərkəzi",
+      title: "Cari qrupunuz üçün hər şey bir yerdə.",
+      subtitle:
+        "Kurs materialları, canlı dərslər və uyğun vaxtlar. Qeydiyyatda olan tələbələr dərslər və yazılar üçün tədris portalına da daxil ola bilərlər.",
+    },
+    portalCta: "Tədris portalını açın",
+    classroom: {
+      eyebrow: "Google Classroom",
+      title: "Kurs materialları və tapşırıqlar.",
+      body: "Materiallar və tapşırıqlar Google Classroom vasitəsilə paylaşılır.",
+      cta: "Google Classroom-u açın",
+      pending: "Classroom linkini təlimçiniz paylaşacaq.",
+    },
+    teams: {
+      eyebrow: "Canlı dərslər",
+      title: "Microsoft Teams-də həftəlik dərslər.",
+      body: "Dərsləri təqviminizə əlavə edin. Hər dərsdən sonra yazısı paylaşılır.",
+      cta: "Teams-ə qoşulun",
+      pending: "Link tezliklə",
+    },
+    availability: {
+      eyebrow: "Uyğun vaxtlar",
+      title: "Nə vaxt qoşula biləcəyinizi bildirin.",
+      body: "Bu məlumatla əksər tələbələrə uyğun dərs vaxtlarını seçirik. Real olaraq qatıla biləcəyiniz bütün vaxtları seçin. Yeniləmək üçün yenidən göndərə bilərsiniz.",
+      slotsLabel: "Sizə uyğun vaxtlar",
+      note: "Qeyd",
+      notePlaceholder: "Bilməli olduğumuz bir şey var? (istəyə bağlı)",
+      send: "Vaxtları göndərin",
+    },
+    materials: {
+      eyebrow: "Materiallar",
+      title: "Başlamaq və tempi saxlamaq üçün bələdçilər.",
+      body: "Cari qrup üçün seçilib. Yeni mövzular keçildikcə materiallar əlavə olunur.",
+      cta: "Materialı açın",
+      pending: "Tezliklə əlçatan olacaq",
+    },
+  },
+
+  learn: {
+    eyebrow: "Tədris portalı",
+    signIn: {
+      title: "Kurslarınıza daxil olun.",
+      subtitle:
+        "Qeydiyyatdan keçdiyiniz e-poçt ünvanını daxil edin. Sizə təhlükəsiz giriş linki göndərəcəyik. Yalnız qeydiyyatınıza daxil olan modulları görəcəksiniz.",
+      emailLabel: "Qeydiyyat e-poçtu",
+      submit: "Giriş linkini göndərin",
+      sending: "Link göndərilir...",
+      sentTitle: "Poçt qutunuzu yoxlayın.",
+      sentBody:
+        "Bu e-poçt qeydiyyatdadırsa, giriş linki yoldadır. Link 15 dəqiqə ərzində etibarlıdır və bir dəfə işləyir. Gəlməsə, spam qovluğunu yoxlayın.",
+      tryAgain: "Başqa e-poçtdan istifadə edin",
+      help: "Giriş ödəniş təsdiqləndikdən sonra komandamız tərəfindən verilir. Bu yaxınlarda ödəniş etmisinizsə və hələ daxil ola bilmirsinizsə, yazın:",
+      devNote: "İnkişaf rejimi: giriş linki e-poçtla göndərilmir, server konsolunda göstərilir.",
+      notConfiguredTitle: "Tədris portalı tezliklə açılır.",
+      notConfiguredBody:
+        "Təhlükəsiz giriş sistemi qurulur. Bu müddətdə qeydiyyatda olan tələbələr kurs materiallarını Tələbə mərkəzi vasitəsilə alırlar.",
+      hubCta: "Tələbə mərkəzinə keçin",
+    },
+    errors: {
+      expired: "Bu giriş linkinin müddəti bitib. Aşağıdan yenisini istəyin.",
+      invalid: "Bu giriş linki etibarlı deyil. Aşağıdan yenisini istəyin.",
+      used: "Bu giriş linki artıq istifadə olunub. Aşağıdan yenisini istəyin.",
+      rateLimited: "Həddindən çox sorğu göndərildi. Bir neçə dəqiqə gözləyib yenidən cəhd edin.",
+      invalidEmail: "Zəhmət olmasa, düzgün e-poçt ünvanı daxil edin.",
+    },
+    dashboard: {
+      welcome: "Yenidən xoş gəlmisiniz.",
+      signedInAs: "Daxil olduğunuz hesab:",
+      signOut: "Çıxış",
+      intro: "Qeydiyyatınıza daxil olan kurslar və modullar bunlardır. Bağlı modulları əlavə etmək üçün bizimlə əlaqə saxlayın.",
+      noAccessTitle: "Hələ modul təyin olunmayıb.",
+      noAccessBody: "E-poçtunuz hazırda heç bir modula bağlı deyil. Ödəniş etmisinizsə, qeydiyyatınızı tezliklə əlavə edəcəyik. Bizə yazın:",
+      modulesUnlocked: "{b} moduldan {a}-i açıqdır",
+      progress: "{b} dərsdən {a}-i tamamlanıb",
+      continue: "Davam edin",
+      open: "Açın",
+      locked: "Bağlıdır",
+      notInEnrollment: "Qeydiyyatınıza daxil deyil.",
+      requestAccess: "Giriş barədə soruşun",
+      accessUntil: "Giriş müddəti:",
+    },
+    course: { backToPortal: "Portala qayıdın", modules: "Modullar" },
+    module: { lessons: "{n} dərs", backToCourse: "Kursa qayıdın" },
+    lesson: {
+      materials: "Materiallar",
+      noVideo: "Bu dərsin videosu yoxdur. Aşağıdakı materiallardan istifadə edin.",
+      externalVideo: "Bu video xarici platformada yerləşir.",
+      openVideo: "Videonu açın",
+      markComplete: "Tamamlandı kimi qeyd edin",
+      completed: "Tamamlandı",
+      previous: "Əvvəlki dərs",
+      next: "Növbəti dərs",
+      progressNote: "İrəliləyiş bu cihazda saxlanılır.",
+      types: { video: "Video", reading: "Oxu", worksheet: "İş vərəqi", quiz: "Test", project: "Layihə" },
+      help: "Dərslə bağlı köməyə ehtiyacınız var? Yazın:",
+    },
+    verify: {
+      title: "Girişi tamamlayın.",
+      body: "Təhlükəsizliyiniz üçün girişi bu cihazdan təsdiqləyin.",
+      button: "Portala daxil olun",
+      for: "Daxil olan hesab:",
+    },
+    email: {
+      subject: "ANLYTICS giriş linkiniz",
+      greeting: "Salam,",
+      body: "ANLYTICS tədris portalına daxil olmaq üçün aşağıdakı linkdən istifadə edin. Link bir dəfə işləyir və 15 dəqiqə ərzində etibarlıdır.",
+      footer: "Bu sorğunu siz göndərməmisinizsə, bu məktuba məhəl qoymaya bilərsiniz.",
+    },
+    denied: {
+      title: "Bu modul qeydiyyatınıza daxil deyil.",
+      body: "Bunun səhv olduğunu düşünürsünüzsə və ya bu modulu əlavə etmək istəyirsinizsə, bizimlə əlaqə saxlayın.",
+    },
+  },
+
+  faq: { eyebrow: "Suallar", title: "Tez-tez verilən suallar." },
+
+  finalCta: {
+    consultingTitle: "Həll etməli olduğunuz hesabat və ya analitika problemi var?",
+    consultingCta: "Layihənizi müzakirə edin",
+    coursesTitle: "Öz analitika bacarıqlarınızı inkişaf etdirirsiniz?",
+    coursesCta: "Kurslara baxın",
+  },
+
   footer: {
+    tagline: "Şirkətlər üçün analitika konsaltinqi və biznes analitikası, analitiklər üçün isə peşəkar kurslar.",
     courses: "Kurslar",
     consulting: "Konsaltinq",
     company: "Şirkət",
@@ -156,12 +781,82 @@ export const az: Dictionary = {
     privacy: "Məxfilik",
     terms: "Şərtlər",
     rights: "Bütün hüquqlar qorunur.",
-    builtBy: "Mursal Hacıyev və Alish Niftəliyev tərəfindən qurulub.",
-    newsletterHeading: "The Analytics Journal",
-    newsletterBody:
-      "Hər həftə bir praktik təhlil - dashboardlar, DAX, SQL və işdə dayanan hesabat vərdişləri.",
-    subscribe: "Abunə ol",
-    noSpam: "Spam yoxdur. Bir kliklə abunəlikdən çıx.",
+    builtBy: "Mursal Hajiyev və Alish Niftaliyev tərəfindən hazırlanıb.",
     language: "Dil",
+    links: {
+      allCourses: "Bütün kurslar",
+      corporateTraining: "Korporativ təlimlər",
+      dashboards: "Dashboard-lar və BI",
+      reportingAutomation: "Hesabatların avtomatlaşdırılması",
+      financialAnalytics: "Maliyyə analitikası",
+      supplyAnalytics: "Təchizat zənciri analitikası",
+      advisory: "Analitika məsləhəti",
+      bookConsultation: "Konsultasiya təyin edin",
+      about: "Haqqımızda",
+      contact: "Əlaqə",
+      studentHub: "Tələbə mərkəzi",
+      portal: "Tədris portalı",
+      journal: "Analitika jurnalı",
+    },
+  },
+
+  notFound: {
+    eyebrow: "404",
+    title: "Bu səhifə hələ modelləşdirilməyib.",
+    body: "Link köhnəlmiş ola bilər və ya səhifənin ünvanı dəyişib.",
+    home: "Ana səhifəyə qayıdın",
+    courses: "Kurslara baxın",
+  },
+
+  legal: {
+    updated: "Son yenilənmə",
+    privacy: {
+      title: "Məxfilik.",
+      intro: "Bu bildiriş ANLYTICS-in bu sayt vasitəsilə hansı şəxsi məlumatları topladığını və onlardan necə istifadə etdiyini izah edir.",
+      sections: [
+        {
+          h: "Nələri toplayırıq",
+          p: "Mesaj göndərdikdə, kursa müraciət etdikdə, gözləmə siyahısına yazıldıqda, uyğun vaxtlarınızı bildirdikdə və ya bülletenə abunə olduqda daxil etdiyiniz məlumatları alırıq: adətən adınız, e-poçt ünvanınız və mesajınız. Tədris portalına daxil olduqda qeydiyyatınızı yoxlamaq üçün e-poçt ünvanınızı emal edirik.",
+        },
+        {
+          h: "Necə istifadə edirik",
+          p: "Məlumatlarınızdan yalnız sizə cavab vermək, müraciət və qeydiyyatları emal etmək, giriş icazəniz olan kurs məzmununu təqdim etmək və abunə olmusunuzsa bülleten göndərmək üçün istifadə edirik. Şəxsi məlumatları satmırıq.",
+        },
+        {
+          h: "Kukilər",
+          p: "Dil seçiminizi yadda saxlamaq üçün bir kukidən, qeydiyyatda olan tələbələr üçün isə hesabda qalmağı təmin edən təhlükəsiz sessiya kukisindən istifadə edirik. Reklam kukilərindən istifadə etmirik.",
+        },
+        {
+          h: "Xidmət təminatçıları",
+          p: "Sayt Vercel-də yerləşir. Məzmun Sanity vasitəsilə idarə olunur. E-poçtlar e-poçt xidməti vasitəsilə göndərilir. Bu təminatçılar məlumatları bizim adımızdan emal edir.",
+        },
+        {
+          h: "Hüquqlarınız",
+          p: "İstənilən vaxt bizə yazaraq şəxsi məlumatlarınıza baxmağı, onları düzəltməyi və ya silməyi xahiş edə bilərsiniz.",
+        },
+      ],
+    },
+    terms: {
+      title: "Şərtlər.",
+      intro: "Bu şərtlər ANLYTICS saytından, kurslarından və xidmətlərindən istifadəyə şamil olunur.",
+      sections: [
+        {
+          h: "Kurslar və giriş",
+          p: "Kursa giriş ödəniş təsdiqləndikdən sonra qeydiyyatda olan tələbəyə şəxsən verilir. Giriş linklərini, yazıları və ya materialları başqaları ilə paylaşmaq qadağandır.",
+        },
+        {
+          h: "Konsaltinq",
+          p: "Konsaltinq layihələri iş başlamazdan əvvəl yazılı razılaşdırılan həcm və şərtlərlə tənzimlənir.",
+        },
+        {
+          h: "Məzmun",
+          p: "Başqa cür qeyd edilmədikdə, kurs materialları, yazılar və saytın məzmunu ANLYTICS-ə məxsusdur. Saytdakı nümunə dashboard-lar nümunə məlumatlardan istifadə edir.",
+        },
+        {
+          h: "Dəyişikliklər",
+          p: "Bu şərtləri yeniləyə bilərik. Cari versiya həmişə bu səhifədə dərc olunur.",
+        },
+      ],
+    },
   },
 };

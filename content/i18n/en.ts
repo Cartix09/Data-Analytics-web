@@ -1,94 +1,305 @@
 /**
- * English dictionary - default locale.
+ * English UI and page copy (default locale).
  *
- * Keep keys in sync with `content/i18n/az.ts`. Each new translated string
- * should be added to BOTH files; the type lives here and `az.ts` extends it.
+ * The `Dictionary` type is derived from this object; `az.ts` must provide the
+ * same shape, so TypeScript fails the build if a translation is missing.
+ * Long-form collections (courses, services, FAQ, founder) live in
+ * `content/data/{en,az}.ts`.
  *
- * Product/brand tokens (Power BI, SQL, Python, PL-300, ANLYTICS) stay in
- * their original form across all locales.
+ * Brand and product names stay unchanged in every locale: ANLYTICS,
+ * Power BI, SQL, Python, PL-300, DAX, Microsoft Teams, Google Classroom.
  */
-// Note: type is intentionally widened (no `as const`) so other locales can
-// supply their own string values for the same keys.
 const enDict = {
   meta: {
     localeName: "English",
     localeShort: "EN",
+    htmlLang: "en",
+    ogLocale: "en_US",
+    siteTitle: "ANLYTICS | Analytics consulting and business intelligence",
+    siteDescription:
+      "ANLYTICS is an analytics consultancy. We build Power BI dashboards, automate recurring reporting, strengthen BI environments and train business teams. We also run professional courses for analysts.",
+    pages: {
+      home: {
+        title: "ANLYTICS | Analytics consulting and business intelligence",
+        description:
+          "Power BI dashboards, reporting automation, financial and supply chain analytics, BI advisory and corporate training for companies. Professional courses for individual analysts.",
+      },
+      courses: {
+        title: "Courses",
+        description:
+          "Cohort and self-paced professional courses in Power BI, SQL and Python for individual analysts.",
+      },
+      consulting: {
+        title: "Consulting",
+        description:
+          "Analytics consulting for companies: Power BI dashboards, reporting automation, financial, commercial and supply chain analytics, data modelling and BI advisory.",
+      },
+      training: {
+        title: "Corporate training",
+        description:
+          "Power BI and analytics training for business teams, designed around your workflows, your scenarios and your team's starting level.",
+      },
+      about: {
+        title: "About",
+        description:
+          "ANLYTICS is led by Alish Niftaliyev, Expert Data Analyst at Procter & Gamble and PL-300 instructor.",
+      },
+      resources: {
+        title: "Resources",
+        description:
+          "The Analytics Journal: practical notes on Power BI, SQL, Python, dashboard design and reporting automation.",
+      },
+      contact: {
+        title: "Contact",
+        description:
+          "Project enquiries, corporate training and course questions. We reply within one business day.",
+      },
+      studentHub: {
+        title: "Student Hub",
+        description: "Course materials, live sessions and availability for enrolled ANLYTICS students.",
+      },
+      learn: {
+        title: "Learning portal",
+        description: "Your enrolled ANLYTICS courses, modules and lessons.",
+      },
+      privacy: { title: "Privacy", description: "How ANLYTICS collects and uses personal data." },
+      terms: { title: "Terms", description: "Terms for using the ANLYTICS website and services." },
+    },
   },
+
   nav: {
     courses: "Courses",
     consulting: "Consulting",
+    training: "Corporate training",
     resources: "Resources",
     about: "About",
     contact: "Contact",
-    studentLogin: "Student login",
+    studentLogin: "Student portal",
     bookConsultation: "Book a consultation",
+    bookShort: "Book a call",
+    discuss: "Discuss your project",
+    discussShort: "Contact us",
     skipToContent: "Skip to main content",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    menu: "Menu",
+    primary: "Primary",
+    home: "ANLYTICS home",
+    language: "Language",
+    switchingLanguage: "Switching language",
   },
-  hero: {
-    eyebrow: "Data analytics · Power BI · Consulting",
-    h1: "Turn your data into decisions your business actually acts on.",
-    subhead:
-      "We build dashboards, automate reporting, and run analytics audits for teams, and train the professionals who will own that work tomorrow. Power BI, SQL, and Python, taught with real workplace reporting in mind.",
-    primaryCta: "Work with our team",
-    secondaryCta: "Explore courses",
-    microTrust:
-      "Led by Alish Niftaliyev - Expert Data Analyst at Procter & Gamble · PL-300 Instructor & Mentor.",
-  },
-  learnHire: {
-    b2bEyebrow: "For teams · B2B",
-    b2bTitle: "Dashboards, reporting, and analytics for your team.",
-    b2bBody:
-      "We build the dashboards leadership keeps on-screen, automate the reports that eat your team's Mondays, and train the analysts who'll own that work after we leave.",
-    b2bCta: "Book a consultation for your team",
-    learnEyebrow: "For professionals · Learn",
-    learnTitle: "Become the analyst your team relies on.",
-    learnBody:
-      "Cohort and self-paced programs in Power BI, SQL, and Python - built around the reporting work analysts actually do at companies that take data seriously.",
-    learnCta: "See all courses",
-  },
-  consultingPreview: {
-    eyebrow: "For teams · Consulting",
-    title: "Dashboards, automation, and training built around your team.",
-    body:
-      "Engagements designed for finance, ops, and analytics leaders who need decisions backed by data their team can trust - and own.",
-    seeAll: "See all services",
-    primaryCta: "Book a consultation for your team",
-  },
-  methodology: {
-    eyebrow: "Methodology",
-    title: "Audit. Model. Build. Automate.",
-    body:
-      "The same four-step approach we follow on every consulting engagement is the spine of every course we teach.",
-  },
-  courseCard: {
-    viewCourse: "View course",
-    notifyMe: "Notify me",
+
+  common: {
+    illustrative: "Illustrative data",
+    illustrativeNote: "Sample figures for demonstration. Not client results.",
+    learnMore: "Learn more",
+    viewAll: "View all",
     comingSoon: "Coming soon",
+    optional: "optional",
+    close: "Close",
+    back: "Back",
+    week: "Week",
     weeks: "weeks",
-    weeksSelfPaced: "weeks · self-paced",
-    workshop: "workshop",
-    customWeeks: "Custom - 4 to 12 weeks",
+    minutes: "min",
+    or: "or",
+    showTable: "Show data table",
+    hideTable: "Hide data table",
+    breadcrumb: "Breadcrumb",
   },
-  resourcesPage: {
-    pageTitle: "The Analytics Journal.",
-    pageSubtitle:
-      "Practical breakdowns, templates, and notes from the work - without the buzzwords. The Journal opens with the first published issue. Subscribe and we'll send it the day it ships.",
-    comingUpEyebrow: "Coming up",
-    comingUpTitle: "First issues in the pipeline.",
-    comingUpBody:
-      "We're writing the kind of posts we wish we'd had earlier in our careers. Subscribe and you'll get them as they publish - no clickbait, no stuffing.",
-    comingSoon: "Coming soon",
+
+  home: {
+    hero: {
+      eyebrow: "Analytics consulting for business",
+      h1: "Turn scattered data into reporting your leadership trusts.",
+      subhead:
+        "ANLYTICS is an analytics consultancy. We build Power BI dashboards, automate recurring reports and strengthen BI environments for finance, sales, supply chain and operations teams, then make sure your people can run them.",
+      primaryCta: "Discuss your project",
+      secondaryCta: "Explore solutions",
+      coursesPrompt: "Looking for individual courses?",
+      coursesLink: "See professional courses",
+      microTrust: "Founded by Alish Niftaliyev, Expert Data Analyst at Procter & Gamble and PL-300 instructor.",
+    },
+    problems: {
+      eyebrow: "Problems we solve",
+      title: "Reporting problems that slow a business down.",
+      body: "If any of these sound familiar, we can help. Every engagement starts with the business problem, not the tool.",
+    },
+    services: {
+      eyebrow: "Solutions",
+      title: "Analytics services for the whole business.",
+      body: "From the executive dashboard to the team that maintains it, every service ends with something your business can run on its own.",
+      seeAll: "Explore all solutions",
+    },
+    teams: {
+      eyebrow: "By department",
+      title: "Solutions for every team.",
+      body: "See typical challenges, the solutions we deliver and an example dashboard for each department.",
+      label: "Explore solutions by department",
+    },
+    method: {
+      eyebrow: "Method",
+      title: "Audit. Model. Build. Automate.",
+      body: "The same four steps guide every consulting engagement, from the first workshop to the handover.",
+    },
+    scenarios: {
+      eyebrow: "Reporting automation",
+      title: "What changes when a weekly report runs itself.",
+      body: "A typical automation project replaces hours of exporting, pasting and reconciling with a governed model that refreshes on a schedule.",
+    },
+    founder: {
+      eyebrow: "Founder",
+      title: "Practical analytics expertise behind every project.",
+      readMore: "Read more about ANLYTICS",
+      linkedin: "LinkedIn profile",
+    },
+    training: {
+      eyebrow: "Corporate training",
+      title: "Build analytics skills inside your team.",
+      body: "Power BI and analytics programs for business teams, built around your own workflows so the skills stay in use after the last session.",
+      cta: "Explore corporate training",
+    },
+    courses: {
+      eyebrow: "For professionals",
+      title: "Professional courses for individual analysts.",
+      body: "Cohort and self-paced programs in Power BI, SQL and Python for people building their own analytics careers.",
+      viewAll: "View all courses",
+    },
+    faq: { eyebrow: "FAQ", title: "Questions, answered." },
   },
-  faqSection: {
-    eyebrow: "FAQ",
-    title: "Questions, answered.",
+
+  dashboard: {
+    windowTitle: "Performance overview",
+    ariaLabel: "Interactive illustrative analytics dashboard",
+    scenarioLabel: "Scenario",
+    periodLabel: "Period",
+    regionLabel: "Region",
+    scenarios: {
+      executive: "Executive",
+      finance: "Finance",
+      sales: "Sales",
+      supply: "Supply",
+      operations: "Operations",
+      bi: "BI",
+      training: "Training",
+    },
+    periods: { "3m": "3M", "6m": "6M", "12m": "12M" },
+    periodsLong: { "3m": "Last 3 months", "6m": "Last 6 months", "12m": "Last 12 months" },
+    regions: { all: "All", north: "North", central: "Central", south: "South" },
+    kpis: {
+      revenue: "Revenue",
+      margin: "Gross margin",
+      orders: "Orders",
+      aov: "Avg. order value",
+      forecastAccuracy: "Forecast accuracy",
+      onTime: "On-time delivery",
+      stockCover: "Stock cover",
+      backorders: "Backorders",
+      opex: "Operating cost",
+      cash: "Cash conversion",
+      budgetVariance: "Budget variance",
+      dso: "Days sales outstanding",
+      vsPlan: "Revenue vs plan",
+      cycleTime: "Order cycle time",
+      throughput: "Orders shipped",
+      costPerOrder: "Cost per order",
+      refreshSuccess: "Refresh success",
+      dataQuality: "Data checks passed",
+      activeUsers: "Active report users",
+      openIssues: "Open data issues",
+      attendance: "Session attendance",
+      assessment: "Assessment score",
+      selfServe: "Reports built by the team",
+      biRequests: "Requests to central BI",
+    },
+    series: {
+      actual: "Actual",
+      plan: "Plan",
+      priorYear: "Prior year",
+    },
+    charts: {
+      trend: "Trend vs plan",
+      byCategory: "By category",
+    },
+    categories: {
+      sales: ["Retail", "Online", "Wholesale", "Partners", "Export"],
+      supply: ["Plant A", "Plant B", "DC North", "DC South", "3PL"],
+      finance: ["Payroll", "Logistics", "Marketing", "Facilities", "IT"],
+      executive: ["Consumer", "Professional", "Online", "Export", "Services"],
+      operations: ["Inbound", "Picking", "Packing", "Dispatch", "Returns"],
+      bi: ["ERP", "CRM", "Warehouse", "Finance", "Spreadsheets"],
+      training: ["Finance", "Sales", "Supply chain", "Operations", "HR"],
+    },
+    vsPrior: "vs prior year",
+    pp: "pp",
+    granularity: { "3m": "weekly", "6m": "twice a month", "12m": "monthly" },
+    legend: "Legend",
+    days: "days",
+    tableCaption: "Data shown in the chart",
+    period: "Period",
+    hint: "Hover or tap the chart to read values. Use arrow keys when focused.",
   },
-  finalCta: {
-    consultingTitle: "Need dashboards, reporting automation, or analytics training for your team?",
-    consultingCta: "Book a consultation for your team",
-    coursesTitle: "Become the analyst your team relies on.",
-    coursesCta: "Apply to a course",
+
+  serviceVisual: {
+    kpis: ["Revenue", "Margin", "Service level"],
+    sources: "Sources",
+    model: "Model",
+    schedule: "06:00",
+    report: "Report",
+    actual: "Actual",
+    budget: "Budget",
+    stock: "Stock",
+    targetRange: "Target range",
+    fact: "Facts",
+    dimensions: ["Date", "Product", "Customer", "Region"],
+    track: ["Data model", "DAX", "Report design", "Capstone"],
   },
+
+  beforeAfter: {
+    label: "Weekly sales report",
+    before: "Before",
+    after: "After",
+    beforeTitle: "Manual assembly",
+    afterTitle: "Automated model",
+    beforeSteps: [
+      { t: "Export spreadsheets from several systems", v: "" },
+      { t: "Copy, clean and reconcile by hand", v: "" },
+      { t: "Rebuild pivot tables and charts", v: "" },
+      { t: "Email static file, answer follow-ups", v: "" },
+    ],
+    afterSteps: [
+      { t: "Sources connected to one data model", v: "auto" },
+      { t: "Validation rules flag gaps before refresh", v: "auto" },
+      { t: "Dashboard refreshes on schedule", v: "06:00" },
+      { t: "Leaders filter the view they need", v: "live" },
+    ],
+    beforeTotal: "Repeated by hand every week",
+    afterTotal: "Review, not rebuild",
+    note: "Illustrative example of a typical engagement, not a specific client.",
+  },
+
+  coursesPage: {
+    hero: {
+      eyebrow: "Courses",
+      title: "Professional courses for analysts at every stage.",
+      subtitle:
+        "Cohort programs for working analysts and self-paced courses for upskilling, taught with realistic business reporting. Training a whole team? See corporate training.",
+    },
+    filterLabel: "Filter courses",
+    resultsCount: "{n} programs",
+    teams: {
+      eyebrow: "For teams",
+      title: "Training a team rather than yourself?",
+      body: "Corporate training is designed for one company at a time: your workflows, your scenarios and your schedule, with a capstone the business keeps using.",
+      cta: "Explore corporate training",
+    },
+    notSure: {
+      eyebrow: "Not sure where to start?",
+      title: "Tell us what you are trying to achieve.",
+      body: "A short message or a 15-minute call is usually enough to recommend the right program, or to tell you honestly that another option fits better.",
+      cta: "Get in touch",
+    },
+  },
+
   courseFilters: {
     all: "All",
     beginner: "Beginner",
@@ -98,53 +309,468 @@ const enDict = {
     selfPaced: "Self-paced",
     forTeams: "For teams",
     emptyTitle: "No programs match this filter yet.",
-    emptyBody:
-      "Talk to us about a custom training path - we scope corporate programs around your team's real data and workflows.",
+    emptyBody: "Ask us about a custom training path. We scope corporate programs around your team's data and workflows.",
     emptyCta: "Book a consultation",
   },
-  contact: {
-    pageTitle: "Tell us what your team is trying to figure out.",
-    pageSubtitle:
-      "Whether you're scoping a dashboard build, automating recurring reports, training your analytics team, or picking the right course for yourself - the same inbox reads them all. We reply within one business day.",
-    intent: {
+
+  courseCard: {
+    viewCourse: "View course",
+    joinWaitlist: "Join the waitlist",
+    comingSoon: "Coming soon",
+    enrolling: "Enrolling",
+    level: { Beginner: "Beginner", Intermediate: "Intermediate", Advanced: "Advanced" },
+    format: { Cohort: "Cohort", "Self-paced": "Self-paced", Hybrid: "Hybrid" },
+  },
+
+  courseDetail: {
+    breadcrumbCourses: "Courses",
+    applyCta: "Apply for the next cohort",
+    waitlistCta: "Join the waitlist",
+    syllabusCta: "See the curriculum",
+    taughtBy: "Taught by",
+    facts: {
+      format: "Format",
+      duration: "Duration",
+      level: "Level",
+      status: "Status",
+      open: "Applications open",
+      waitlist: "Waitlist",
+    },
+    outcomes: {
+      eyebrow: "Outcomes",
+      title: "What you will be able to do.",
+      body: "Concrete skills you can use at work by the end of the program.",
+    },
+    audience: {
+      eyebrow: "Who it is for",
+      title: "Is this program right for you?",
+      fit: "A good fit if",
+      notFit: "Probably not the right fit if",
+    },
+    curriculum: {
+      eyebrow: "Curriculum",
+      title: "Week by week.",
+      body: "Each week opens with a business problem and closes with a deliverable reviewed by the instructor.",
+      goals: "Learning goals",
+      deliverable: "Deliverable",
+      expandAll: "Expand all",
+      collapseAll: "Collapse all",
+    },
+    capstone: { eyebrow: "Capstone", title: "A portfolio project, not a toy demo." },
+    cadence: { title: "How the program runs" },
+    tools: { title: "Tools and prerequisites", prerequisites: "Prerequisites", tools: "Tools" },
+    why: { eyebrow: "Why this program", title: "What makes it different." },
+    pricing: {
+      eyebrow: "Pricing",
+      body: "After you apply, we send the cohort price, payment plan options and a link to book a short fit call.",
+      apply: "Apply now",
+      ask: "Ask a question first",
+    },
+    instructor: { eyebrow: "Instructor", title: "Taught by a working analyst.", linkedin: "Connect on LinkedIn" },
+    faq: { eyebrow: "FAQ", title: "Common questions." },
+    apply: {
+      eyebrow: "Apply",
+      title: "Apply for the next cohort.",
+      body: "We read every application personally and will tell you honestly whether this cohort is a good fit.",
+      waitlistTitle: "Join the waitlist.",
+      waitlistBody: "This program is not enrolling yet. Leave your details and we will contact you when the first cohort opens.",
+      chatFirst: "Prefer to talk first?",
+      chatLink: "Send us a question",
+    },
+  },
+
+  consultingPage: {
+    hero: {
+      eyebrow: "Consulting",
+      title: "Reporting and analytics your business can run on.",
+      subtitle:
+        "We help leadership, finance, sales, supply chain and operations teams replace manual reporting with reliable dashboards, automated refreshes and consistent KPIs, and we make sure your team can maintain them.",
+      primaryCta: "Discuss your project",
+      secondaryCta: "Explore services",
+      startTitle: "How a project starts",
+      startSteps: [
+        "A short call about the problem you want to solve.",
+        "A written scope, timeline and price before any work begins.",
+        "Delivery, handover and documentation your team can use.",
+      ],
+    },
+    problems: {
+      eyebrow: "Problems we solve",
+      title: "We start from the business problem, not the tool.",
+      body: "These are the situations that usually lead a company to look for outside analytics help.",
+    },
+    services: {
+      eyebrow: "Services",
+      title: "Six services, one goal: reporting the business can rely on.",
+      problems: "Typical situations",
+      outcomes: "Business value",
+      deliverables: "What you receive",
+      cta: "Discuss this service",
+    },
+    functions: {
+      eyebrow: "Solutions by function",
+      title: "See what we build for your team.",
+      body: "Choose a department to see typical challenges, the solutions we deliver and an example dashboard. All figures are illustrative.",
+      tablist: "Business functions",
+      challenges: "Typical challenges",
+      solutions: "What we deliver",
+      deliverables: "Example deliverables",
+      services: "Related services",
+      cta: "Discuss your project",
+    },
+    beforeAfter: {
+      eyebrow: "Reporting automation",
+      title: "From manual Monday to a scheduled refresh.",
+      body: "A typical automation engagement replaces hours of copying and reconciling with a governed model that refreshes on its own.",
+    },
+    engagement: { eyebrow: "Engagement models", title: "Flexible ways to work together.", bestFor: "Best for" },
+    stacks: { eyebrow: "Stacks", title: "We work where your data already lives." },
+    expertise: {
+      eyebrow: "Expertise",
+      title: "Practical analytics experience behind every project.",
+      credentials: "Background",
+      qualifications: "Qualifications",
+    },
+    caseStudies: {
+      eyebrow: "Case studies",
+      title: "Selected client work.",
+      challenge: "Challenge",
+      approach: "Approach",
+      result: "Result",
+      kinds: { consulting: "Consulting project", training: "Training program" },
+    },
+    testimonials: { eyebrow: "Client feedback", title: "What clients say." },
+    faq: { eyebrow: "FAQ", title: "Scoping, billing and the rest." },
+    enquiry: {
+      eyebrow: "Start a project",
+      title: "Tell us about the problem you want to solve.",
+      body: "Share a few details and we will reply with next steps. You do not need a budget or a detailed brief for the first conversation.",
+      points: [
+        "Mutual NDA available before the call.",
+        "Remote first, on-site for kickoff workshops when useful.",
+        "Reply within one business day.",
+      ],
+    },
+  },
+
+  trainingPage: {
+    hero: {
+      eyebrow: "Corporate training",
+      title: "Analytics training built around how your team works.",
+      subtitle:
+        "Power BI and analytics programs for business teams, designed around your workflows and scenarios so the skills stay in use long after the last session.",
+      primaryCta: "Plan a training program",
+      secondaryCta: "See what teams learn",
+    },
+    benefits: { eyebrow: "Why companies train", title: "Build reporting capability inside the business." },
+    topics: { eyebrow: "What teams learn", title: "Programs shaped to each team's work." },
+    formats: { eyebrow: "Format", title: "A program that fits the working week." },
+    steps: { eyebrow: "How it works", title: "From the first call to a team that runs its own reporting." },
+    examples: { eyebrow: "Training examples", title: "Recent programs." },
+    faq: { eyebrow: "FAQ", title: "Training questions." },
+    enquiry: {
+      eyebrow: "Plan a program",
+      title: "Tell us about your team.",
+      body: "Share the team's size, tools and goals, and we will propose a program outline.",
+    },
+    individuals: {
+      title: "Learning on your own?",
+      body: "Professional courses for individual analysts run separately, with their own schedule and enrollment.",
+      cta: "See professional courses",
+    },
+  },
+
+  aboutPage: {
+    hero: {
+      eyebrow: "About",
+      title: "Analytics consulting grounded in real reporting work.",
+      subtitle:
+        "ANLYTICS is an analytics consultancy led by Alish Niftaliyev, Expert Data Analyst at Procter & Gamble. We help companies build reliable reporting and train their teams, and we run professional courses for individual analysts.",
+    },
+    founder: { eyebrow: "Founder", title: "Working analyst. Honest teacher.", credentials: "Background" },
+    beliefs: { eyebrow: "Principles", title: "Five principles behind every dashboard and every course." },
+    story: {
+      eyebrow: "Why ANLYTICS exists",
+      title: "Most analytics work starts at the edge of a messy spreadsheet.",
+      paragraphs: [
+        "Working in supply analytics at P&G, Alish kept seeing the same gap: junior analysts knew the tools but not the modeling, and leaders had dashboards that did not answer the question they were asking.",
+        "ANLYTICS closes that gap for businesses first: dashboards, reporting automation and training for teams that want the work done properly the first time. Alongside the consultancy, we teach the same methods to professionals who want to grow as analysts.",
+      ],
+    },
+  },
+
+  resourcesPage: {
+    hero: {
+      eyebrow: "Resources",
+      title: "The Analytics Journal.",
+      subtitle:
+        "Practical breakdowns, templates and notes from real reporting work. The first issues are being written now. Subscribe and we will send them as they are published.",
+    },
+    topics: "Topics",
+    allTopics: "All topics",
+    upcoming: {
+      eyebrow: "In progress",
+      title: "First issues in the pipeline.",
+      body: "We are writing the articles we wish we had earlier in our careers. No clickbait, no filler.",
+    },
+    empty: "No articles in this topic yet.",
+  },
+
+  contactPage: {
+    hero: {
+      eyebrow: "Contact",
+      title: "Tell us what your business needs to solve.",
+      subtitle:
+        "Project enquiries, corporate training and course questions all reach the same inbox. We reply within one business day.",
+    },
+    enquiryTitle: "Project enquiry",
+    enquiryNote: "A few details help us prepare a useful first conversation.",
+    formTitle: "Send a message",
+    formNote: "We read every message personally.",
+    toGeneral: "Question about a course or something else?",
+    toGeneralCta: "Use the general form",
+    toEnquiry: "Enquiring about a project or team training?",
+    toEnquiryCta: "Use the project enquiry form",
+    callTitle: "Prefer a call?",
+    callBody: "For consulting and corporate training, a short call is often faster than email.",
+    callCta: "Book a 30-minute call",
+    callUnavailable: "Online booking is being set up. Email us and we will propose a time.",
+    emailTitle: "Prefer email?",
+  },
+
+  forms: {
+    name: "Name",
+    namePlaceholder: "Your full name",
+    email: "Email",
+    emailPlaceholder: "you@company.com",
+    company: "Company",
+    companyPlaceholder: "Where you work",
+    role: "Current role",
+    rolePlaceholder: "Analyst, finance manager, student...",
+    message: "Message",
+    whatAbout: "What is this about?",
+    intents: {
       consulting: "Consulting inquiry",
       corporate: "Corporate training",
       course: "Course question",
       other: "Other",
     },
-    labels: {
-      name: "Name",
-      email: "Email",
+    messagePlaceholders: {
+      consulting: "What you want to fix or build, your current tools and your timeline.",
+      corporate: "Team size, current tools and what success looks like.",
+      course: "Where you are now, where you want to be and any questions.",
+      other: "Tell us what is on your mind.",
+    },
+    whyNow: "Why now?",
+    whyNowPlaceholder: "What do you want to be able to do after the program?",
+    timeZone: "Time zone",
+    timeZonePlaceholder: "For example GMT+4 (Baku)",
+    referral: "How did you hear about us?",
+    referralPlaceholder: "LinkedIn, a colleague, search...",
+    send: "Send message",
+    sending: "Sending...",
+    submitApplication: "Submit application",
+    submitWaitlist: "Join the waitlist",
+    sla: "We reply within one business day.",
+    enquiry: {
+      fullName: "Full name",
+      workEmail: "Work email",
       company: "Company",
-      message: "Message",
-      send: "Send message",
-      whatAbout: "What's this about?",
-      sla: "We reply within one business day.",
+      companyPlaceholder: "Company name",
+      position: "Position",
+      positionPlaceholder: "For example Finance Director",
+      size: "Company size",
+      sizes: {
+        "1-10": "1 to 10 employees",
+        "11-50": "11 to 50 employees",
+        "51-200": "51 to 200 employees",
+        "201-1000": "201 to 1,000 employees",
+        "1000+": "More than 1,000 employees",
+      },
+      select: "Select",
+      area: "Area of interest",
+      areaUnsure: "Not sure yet",
+      tools: "Current reporting tools",
+      toolsPlaceholder: "For example Excel, Power BI, SAP",
+      problem: "What would you like to solve?",
+      problemPlaceholder: "Describe the problem, who uses the reports and what is not working today.",
+      timeline: "Expected timeline",
+      timelines: {
+        asap: "As soon as possible",
+        "1-3m": "Within 1 to 3 months",
+        "3-6m": "In 3 to 6 months",
+        exploring: "Just exploring",
+      },
+      submit: "Send enquiry",
+      privacy: "We use these details only to reply to your enquiry.",
+      errors: {
+        company: "Please enter your company name.",
+        position: "Please enter your position.",
+        area: "Please choose an area of interest.",
+        problem: "A few sentences about the problem help us prepare.",
+      },
+      successTitle: "Enquiry received.",
+      successBody: "Thank you. We will reply with next steps within one business day. If it is urgent, you can also email",
+    },
+    errors: {
+      name: "Please enter your name.",
+      email: "Please enter a valid email address.",
+      message: "A sentence or two helps us reply properly.",
+      role: "Please tell us your current role.",
+      whyNow: "Please add a sentence or two.",
+      slots: "Pick at least one time slot.",
+      generic: "Something went wrong. Please try again or email us directly.",
+      notConfigured: "Online messages are temporarily unavailable. Please email us directly.",
+      rateLimited: "Too many attempts. Please wait a minute and try again.",
+    },
+    success: {
+      contactTitle: "Message received.",
+      contactBody: "We will reply within one business day. If it is urgent, you can also email",
+      applicationTitle: "Application received.",
+      applicationBody: "We will review it and reply within two business days with next steps.",
+      waitlistTitle: "You are on the waitlist.",
+      waitlistBody: "We will email you when enrollment opens.",
+      availabilityTitle: "Availability received.",
+      availabilityBody: "Thank you. We use these answers to choose session times that work for most students.",
+      newsletter: "You are subscribed. The first issue is on its way.",
     },
   },
-  studentHub: {
-    pageTitle: "Welcome to the ANLYTICS Student Hub.",
-    pageSubtitle:
-      "A simple home for course materials, live sessions, and availability - while the full ANLYTICS portal is being built. Bookmark this page.",
-    classroomHeading: "Course materials and assignments.",
-    classroomBody:
-      "Course materials and assignments are shared through Google Classroom while the ANLYTICS portal is being built.",
-    classroomCta: "Open Google Classroom",
-    teamsHeading: "Join the weekly live sessions.",
-    teamsBody:
-      "All live sessions run on Microsoft Teams. Add the links to your calendar - recordings are posted in Google Classroom afterwards.",
-    teamsCta: "Join Teams meeting",
-    teamsComingSoon: "Link coming soon",
-    availabilityHeading: "Tell us when you are available.",
-    availabilityBody:
-      "We use this to choose live session times that work for most students. Pick every slot you'd realistically join - you can update it any time by submitting again.",
-    availabilitySend: "Send availability",
-    materialsHeading: "Everything you need to get started - and stay on track.",
-    materialsBody:
-      "Resources curated for the current cohort. New materials are added as we cover them.",
-    materialsCta: "Open material",
+
+  newsletter: {
+    heading: "The Analytics Journal",
+    body: "Practical notes on dashboards, DAX, SQL and reporting habits that hold up at work.",
+    subscribe: "Subscribe",
+    privacy: "No spam. Unsubscribe in one click.",
+    emailLabel: "Email address",
   },
+
+  studentHub: {
+    hero: {
+      eyebrow: "Student Hub",
+      title: "Everything for your current cohort in one place.",
+      subtitle:
+        "Course materials, live sessions and availability. Enrolled students can also sign in to the learning portal for lessons and recordings.",
+    },
+    portalCta: "Open the learning portal",
+    classroom: {
+      eyebrow: "Google Classroom",
+      title: "Course materials and assignments.",
+      body: "Materials and assignments are shared through Google Classroom.",
+      cta: "Open Google Classroom",
+      pending: "The Classroom link will be shared by your instructor.",
+    },
+    teams: {
+      eyebrow: "Live sessions",
+      title: "Weekly sessions on Microsoft Teams.",
+      body: "Add the sessions to your calendar. Recordings are posted after each session.",
+      cta: "Join on Teams",
+      pending: "Link coming soon",
+    },
+    availability: {
+      eyebrow: "Availability",
+      title: "Tell us when you can join.",
+      body: "We use this to choose session times that suit most students. Select every slot you could realistically attend. You can submit again to update it.",
+      slotsLabel: "Times that work for you",
+      note: "Note",
+      notePlaceholder: "Anything we should know? (optional)",
+      send: "Send availability",
+    },
+    materials: {
+      eyebrow: "Materials",
+      title: "Guides to get started and stay on track.",
+      body: "Curated for the current cohort. New materials are added as we cover them.",
+      cta: "Open material",
+      pending: "Available soon",
+    },
+  },
+
+  learn: {
+    eyebrow: "Learning portal",
+    signIn: {
+      title: "Sign in to your courses.",
+      subtitle:
+        "Enter the email address you enrolled with. We will send you a secure sign-in link. You will only see the modules included in your enrollment.",
+      emailLabel: "Enrollment email",
+      submit: "Email me a sign-in link",
+      sending: "Sending link...",
+      sentTitle: "Check your inbox.",
+      sentBody:
+        "If this email is enrolled, a sign-in link is on its way. It expires in 15 minutes and works once. Check your spam folder if it does not arrive.",
+      tryAgain: "Use a different email",
+      help: "Access is granted by our team after payment is confirmed. If you paid recently and cannot sign in yet, email",
+      devNote: "Development mode: the sign-in link is printed in the server console instead of being emailed.",
+      notConfiguredTitle: "The learning portal is opening soon.",
+      notConfiguredBody:
+        "Secure sign-in is being set up. Enrolled students receive their course materials through the Student Hub in the meantime.",
+      hubCta: "Go to the Student Hub",
+    },
+    errors: {
+      expired: "That sign-in link has expired. Request a new one below.",
+      invalid: "That sign-in link is not valid. Request a new one below.",
+      used: "That sign-in link has already been used. Request a new one below.",
+      rateLimited: "Too many requests. Please wait a few minutes and try again.",
+      invalidEmail: "Please enter a valid email address.",
+    },
+    dashboard: {
+      welcome: "Welcome back.",
+      signedInAs: "Signed in as",
+      signOut: "Sign out",
+      intro: "These are the courses and modules in your enrollment. Locked modules can be added by contacting us.",
+      noAccessTitle: "No modules assigned yet.",
+      noAccessBody: "Your email is not linked to any modules at the moment. If you have paid, we will add your enrollment shortly. Contact us at",
+      modulesUnlocked: "{a} of {b} modules unlocked",
+      progress: "{a} of {b} lessons complete",
+      continue: "Continue",
+      open: "Open",
+      locked: "Locked",
+      notInEnrollment: "Not included in your enrollment.",
+      requestAccess: "Ask about access",
+      accessUntil: "Access until",
+    },
+    course: { backToPortal: "Back to portal", modules: "Modules" },
+    module: { lessons: "{n} lessons", backToCourse: "Back to course" },
+    lesson: {
+      materials: "Materials",
+      noVideo: "This lesson has no video. Use the materials below.",
+      externalVideo: "This video is hosted externally.",
+      openVideo: "Open video",
+      markComplete: "Mark as complete",
+      completed: "Completed",
+      previous: "Previous lesson",
+      next: "Next lesson",
+      progressNote: "Progress is saved on this device.",
+      types: { video: "Video", reading: "Reading", worksheet: "Worksheet", quiz: "Quiz", project: "Project" },
+      help: "Need help with a lesson? Email",
+    },
+    verify: {
+      title: "Finish signing in.",
+      body: "For your security, confirm the sign-in from this device.",
+      button: "Sign in to the portal",
+      for: "Signing in as",
+    },
+    email: {
+      subject: "Your ANLYTICS sign-in link",
+      greeting: "Hello,",
+      body: "Use the link below to sign in to the ANLYTICS learning portal. It works once and expires in 15 minutes.",
+      footer: "If you did not request this, you can ignore this email.",
+    },
+    denied: {
+      title: "This module is not in your enrollment.",
+      body: "If you believe this is a mistake, or you would like to add this module, contact us.",
+    },
+  },
+
+  faq: { eyebrow: "FAQ", title: "Questions, answered." },
+
+  finalCta: {
+    consultingTitle: "Have a reporting or analytics problem to solve?",
+    consultingCta: "Discuss your project",
+    coursesTitle: "Building your own analytics skills?",
+    coursesCta: "Explore courses",
+  },
+
   footer: {
+    tagline: "Analytics consulting and business intelligence for companies, with professional courses for analysts.",
     courses: "Courses",
     consulting: "Consulting",
     company: "Company",
@@ -153,12 +779,82 @@ const enDict = {
     terms: "Terms",
     rights: "All rights reserved.",
     builtBy: "Built by Mursal Hajiyev and Alish Niftaliyev.",
-    newsletterHeading: "The Analytics Journal",
-    newsletterBody:
-      "One practical breakdown every week - dashboards, DAX, SQL, and the reporting habits that hold up at work.",
-    subscribe: "Subscribe",
-    noSpam: "No spam. Unsubscribe in one click.",
     language: "Language",
+    links: {
+      allCourses: "All courses",
+      corporateTraining: "Corporate training",
+      dashboards: "Dashboards and BI",
+      reportingAutomation: "Reporting automation",
+      financialAnalytics: "Financial analytics",
+      supplyAnalytics: "Supply chain analytics",
+      advisory: "Analytics advisory",
+      bookConsultation: "Book a consultation",
+      about: "About",
+      contact: "Contact",
+      studentHub: "Student Hub",
+      portal: "Learning portal",
+      journal: "The Analytics Journal",
+    },
+  },
+
+  notFound: {
+    eyebrow: "404",
+    title: "This page has not been modeled yet.",
+    body: "The link may be outdated, or the page may have moved.",
+    home: "Back to the homepage",
+    courses: "Browse courses",
+  },
+
+  legal: {
+    updated: "Last updated",
+    privacy: {
+      title: "Privacy.",
+      intro: "This notice explains what personal data ANLYTICS collects through this website and how it is used.",
+      sections: [
+        {
+          h: "What we collect",
+          p: "When you send a message, apply for a course, join a waitlist, share your availability or subscribe to the newsletter, we receive the details you enter: usually your name, email address and message. When you sign in to the learning portal, we process your email address to verify your enrollment.",
+        },
+        {
+          h: "How we use it",
+          p: "We use your details only to reply to you, to process applications and enrollments, to deliver course content you have access to, and to send the newsletter if you subscribed. We do not sell personal data.",
+        },
+        {
+          h: "Cookies",
+          p: "We use a cookie to remember your language preference and, for enrolled students, a secure session cookie to keep you signed in. We do not use advertising cookies.",
+        },
+        {
+          h: "Service providers",
+          p: "The website is hosted on Vercel. Content is managed in Sanity. Emails are delivered through an email provider. These providers process data on our behalf.",
+        },
+        {
+          h: "Your rights",
+          p: "You can ask us to access, correct or delete your personal data at any time by emailing us.",
+        },
+      ],
+    },
+    terms: {
+      title: "Terms.",
+      intro: "These terms apply to your use of the ANLYTICS website, courses and services.",
+      sections: [
+        {
+          h: "Courses and access",
+          p: "Course access is granted personally to the enrolled student after payment is confirmed. Sharing sign-in links, recordings or materials with others is not permitted.",
+        },
+        {
+          h: "Consulting",
+          p: "Consulting engagements are governed by the scope and terms agreed in writing before work begins.",
+        },
+        {
+          h: "Content",
+          p: "Course materials, recordings and website content belong to ANLYTICS unless stated otherwise. Illustrative dashboards on this website use sample data.",
+        },
+        {
+          h: "Changes",
+          p: "We may update these terms. The current version is always published on this page.",
+        },
+      ],
+    },
   },
 };
 

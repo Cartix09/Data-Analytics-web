@@ -1,25 +1,20 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
+import { handleForm, lines } from "@/lib/forms";
 
 const Schema = z.object({
-  email: z.string().email(),
-  source: z.string().optional(),
+  email: z.string().trim().email().max(200),
+  source: z.string().trim().max(80).optional(),
+  locale: z.enum(["en", "az"]).optional(),
 });
 
+/** Until a mailing list provider is chosen, sign-ups are emailed to the team. */
 export async function POST(req: Request) {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
-  }
-
-  const parsed = Schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: "Validation failed" }, { status: 400 });
-  }
-
-  // MVP: log only. Wire to ConvertKit / Customer.io / Resend audiences in Phase 2.
-  console.log("[newsletter]", JSON.stringify(parsed.data));
-  return NextResponse.json({ ok: true });
+  return handleForm(req, Schema, "newsletter", (d) => ({
+    subject: "[ANLYTICS] Newsletter sign-up",
+    text: lines([
+      ["Email", d.email],
+      ["Source", d.source],
+      ["Language", d.locale],
+    ]),
+  }));
 }

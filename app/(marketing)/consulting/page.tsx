@@ -1,239 +1,209 @@
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, CircleAlert } from "lucide-react";
+import { getLocale } from "@/lib/i18n";
+import { getContent, getPageDict, getSiteConfig } from "@/lib/content";
+import { bookingHref } from "@/lib/booking";
+import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
-import { Container } from "@/components/ui/Container";
-import { Eyebrow } from "@/components/ui/Eyebrow";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
-import { BookingEmbed } from "@/components/consulting/BookingEmbed";
-import { Methodology } from "@/components/sections/Methodology";
-import { FaqAccordion } from "@/components/sections/FaqAccordion";
-import { FinalCtaBand } from "@/components/sections/FinalCtaBand";
-import { FadeInUp } from "@/components/motion/FadeInUp";
-import { ShowcaseDashboard } from "@/components/dashboard-mockup/ShowcaseDashboard";
-import { services, engagementModels, stacks } from "@/content/services";
-import { consultingFaq } from "@/content/faq";
-import { buildMetadata } from "@/lib/seo";
+import { Problems } from "@/components/sections/Problems";
+import { ServiceVisual } from "@/components/consulting/ServiceVisual";
+import { FunctionExplorer } from "@/components/consulting/FunctionExplorer";
+import { EngagementModels } from "@/components/consulting/EngagementModels";
+import { BeforeAfter } from "@/components/sections/BeforeAfter";
+import { Method } from "@/components/sections/Method";
+import { FounderBlock } from "@/components/sections/FounderBlock";
+import { CaseStudies } from "@/components/sections/CaseStudies";
+import { Testimonials } from "@/components/sections/Testimonials";
+import { FaqSection } from "@/components/sections/FaqSection";
+import { EnquirySection } from "@/components/sections/EnquirySection";
+import { Reveal } from "@/components/motion/Reveal";
 
-export const metadata = buildMetadata({
-  title: "Consulting",
-  description:
-    "Power BI dashboard builds, reporting automation, and analytics audits, delivered by an analytics team that works with real business reporting every day.",
-  path: "/consulting",
-});
+export const generateMetadata = () => pageMetadata("consulting", "/consulting");
 
-export default function ConsultingPage() {
+/** Earlier anchor names, kept so old links still land on the right service. */
+const ANCHOR_ALIASES: Record<string, string> = { "bi-dashboards": "dashboard-builds", "analytics-advisory": "analytics-audit" };
+
+/**
+ * The main B2B page: problem, services, solutions by department (with the
+ * interactive dashboard), automation example, method, engagement models,
+ * expertise, approved client work, FAQ and the project enquiry.
+ */
+export default async function ConsultingPage({ searchParams }: { searchParams: Promise<{ team?: string; area?: string }> }) {
+  const locale = await getLocale();
+  const [{ team, area }, dict, content, site] = await Promise.all([searchParams, getPageDict(locale), getContent(locale), getSiteConfig()]);
+  const t = dict.consultingPage;
+  const areas = content.services.map((s) => ({ slug: s.slug, title: s.title }));
+  const consultingCases = content.caseStudies.filter((c) => c.kind === "consulting");
+
   return (
     <>
       <PageHero
-        eyebrow="Consulting"
-        title="Reporting that earns its place on the leadership screen."
-        subtitle="Power BI dashboard builds, reporting automation, and analytics audits, delivered by an analytics team that works with real business reporting every day."
-        tone="dark"
-      >
-        <div className="flex flex-wrap gap-3">
-          <Button href="#book" size="lg">
-            Book a consultation
-          </Button>
-          <Button href="#how-we-work" variant="secondary-dark" size="lg">
-            See how we work
-          </Button>
-        </div>
-      </PageHero>
-
-      {/* Services */}
-      <Section tone="light">
-        <Container>
-          <FadeInUp className="max-w-2xl">
-            <Eyebrow>Services</Eyebrow>
-            <h2 className="mt-4 text-display-md md:text-display-lg text-balance">
-              Hands-on analytics support for teams that need working reporting systems.
-            </h2>
-          </FadeInUp>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 items-stretch">
-            {services.map((s, i) => (
-              <FadeInUp key={s.slug} delay={i * 0.04} id={s.slug} className="h-full">
-                <Card hover className="h-full flex flex-col">
-                  <div className="flex items-start gap-5">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-strong text-xl font-semibold">
-                      0{i + 1}
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-xl font-semibold leading-snug min-h-[3.25rem]">
-                        {s.title}
-                      </h3>
-                      <p className="mt-2 text-sm text-muted-light leading-relaxed">
-                        {s.summary}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-6 grid gap-6 sm:grid-cols-2 flex-1">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-muted-light">
-                        Outcomes
-                      </p>
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {s.outcomes.map((o) => (
-                          <li key={o} className="flex gap-2">
-                            <Check
-                              size={14}
-                              aria-hidden
-                              className="mt-1 text-accent-strong shrink-0"
-                            />
-                            <span className="leading-relaxed">{o}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-muted-light">
-                        Deliverables
-                      </p>
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {s.deliverables.map((d) => (
-                          <li key={d} className="flex gap-2">
-                            <span className="text-accent-strong shrink-0">-</span>
-                            <span className="leading-relaxed">{d}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </Card>
-              </FadeInUp>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      {/* Methodology */}
-      <div id="how-we-work">
-        <Methodology tone="dark" />
-      </div>
-
-      {/* Stacks */}
-      <Section tone="white" spacing="tight">
-        <Container>
-          <FadeInUp className="text-center max-w-2xl mx-auto">
-            <Eyebrow>Stacks we work in</Eyebrow>
-            <h2 className="mt-4 text-display-md text-balance">
-              We meet you where your data already lives.
-            </h2>
-          </FadeInUp>
-          <FadeInUp delay={0.05} className="mt-8 flex flex-wrap justify-center gap-2">
-            {stacks.map((s) => (
-              <Chip key={s} className="text-sm">{s}</Chip>
-            ))}
-          </FadeInUp>
-        </Container>
-      </Section>
-
-      {/* Engagement models */}
-      <Section tone="light">
-        <Container>
-          <FadeInUp className="max-w-2xl">
-            <Eyebrow>Engagement models</Eyebrow>
-            <h2 className="mt-4 text-display-md text-balance">
-              Three ways we typically work.
-            </h2>
-          </FadeInUp>
-          <div className="mt-12 grid gap-6 md:grid-cols-3 items-stretch">
-            {engagementModels.map((m, i) => (
-              <FadeInUp key={m.title} delay={i * 0.05} className="h-full">
-                <Card hover className="h-full flex flex-col">
-                  <h3 className="text-lg font-semibold min-h-[3rem]">{m.title}</h3>
-                  <p className="mt-3 text-sm text-muted-light leading-relaxed">{m.body}</p>
-                </Card>
-              </FadeInUp>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
-      {/* Example reporting scenarios */}
-      <Section tone="dark">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
-            <FadeInUp>
-              <Eyebrow tone="dark">Example reporting scenarios</Eyebrow>
-              <h2 className="mt-4 text-display-md text-text-on-dark text-balance">
-                Selected dashboard formats.
-              </h2>
-              <p className="mt-4 text-muted-dark leading-relaxed max-w-xl">
-                The visuals below are illustrative dashboard layouts that show the kind of reporting we build for finance, operations, and marketing teams. Real client write-ups are prepared privately for consultation calls once NDAs are in place.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button href="#book">Book a private walkthrough</Button>
-                <Button href="/contact" variant="secondary-dark">
-                  Email us first
-                </Button>
-              </div>
-            </FadeInUp>
-            <FadeInUp delay={0.05}>
-              <div className="grid grid-cols-2 gap-4">
-                <ShowcaseDashboard variant="sales" />
-                <ShowcaseDashboard variant="ops" />
-                <ShowcaseDashboard variant="marketing" />
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] flex items-center justify-center p-8 text-center">
-                  <p className="text-sm text-muted-dark">
-                    More dashboards added once client consent is granted.
-                  </p>
-                </div>
-              </div>
-            </FadeInUp>
-          </div>
-        </Container>
-      </Section>
-
-      <FaqAccordion items={consultingFaq} tone="light" title="Engagement, scoping, and the rest." />
-
-      {/* Booking */}
-      <Section tone="white" id="book">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
-            <FadeInUp>
-              <Eyebrow>Book a consultation</Eyebrow>
-              <h2 className="mt-4 text-display-md text-balance">
-                Tell us what your team is trying to solve.
-              </h2>
-              <p className="mt-4 text-muted-light leading-relaxed">
-                A 30-minute call is usually enough to scope the work. If we are not the right fit, we will say so directly and point you toward someone who is.
-              </p>
-              <ul className="mt-6 space-y-2.5 text-sm text-text-on-light">
-                <li className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 text-accent-strong" />
-                  <span>Mutual NDA available before the call.</span>
+        kicker={t.hero.eyebrow}
+        title={t.hero.title}
+        subtitle={t.hero.subtitle}
+        actions={
+          <>
+            <Button href="#enquiry" variant="accent" size="lg" arrow>
+              {t.hero.primaryCta}
+            </Button>
+            <Button href="#services" variant="outline-dark" size="lg">
+              {t.hero.secondaryCta}
+            </Button>
+          </>
+        }
+        aside={
+          <div className="rounded-xl border border-white/10 bg-ink-2/80 p-6 shadow-panel sm:p-7">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-inverse-muted">{t.hero.startTitle}</p>
+            <ol className="mt-5 space-y-5">
+              {t.hero.startSteps.map((s, i) => (
+                <li key={s} className="grid grid-cols-[2rem_1fr] items-start gap-3">
+                  <span className="tabular inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/40 font-mono text-[12px] text-accent">
+                    {i + 1}
+                  </span>
+                  <span className="pt-1 text-[15px] leading-snug text-fg-inverse">{s}</span>
                 </li>
-                <li className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 text-accent-strong" />
-                  <span>Remote-first; on-site available for kickoff workshops.</span>
-                </li>
-                <li className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 text-accent-strong" />
-                  <span>Reply within one business day.</span>
-                </li>
-              </ul>
-            </FadeInUp>
-            <FadeInUp delay={0.05}>
-              <BookingEmbed />
-            </FadeInUp>
+              ))}
+            </ol>
           </div>
-        </Container>
-      </Section>
-
-      <FinalCtaBand
-        primary={{
-          label: "Book a consultation",
-          href: "#book",
-          description: "Need dashboards or reporting that ships?",
-        }}
-        secondary={{
-          label: "Train your team",
-          href: "/contact",
-          description: "Bring ANLYTICS to your analytics team.",
-        }}
+        }
       />
+
+      <Section tone="paper" aria-labelledby="problems-title">
+        <SectionHeader align="split" kicker={t.problems.eyebrow} title={t.problems.title} body={t.problems.body} id="problems-title" className="mb-12" />
+        <Problems items={content.problems} />
+      </Section>
+
+      <Section id="services" tone="white" aria-labelledby="services-title">
+        <SectionHeader kicker={t.services.eyebrow} title={t.services.title} id="services-title" className="mb-6" />
+        <div>
+          {content.services.map((s, i) => (
+            <Reveal as="article" key={s.slug} id={s.slug} aria-labelledby={`svc-${s.slug}`} className="grid gap-8 border-t border-line py-10 lg:grid-cols-12 lg:gap-10 lg:py-12">
+              <div className="lg:col-span-4">
+                {ANCHOR_ALIASES[s.slug] ? <span id={ANCHOR_ALIASES[s.slug]} aria-hidden className="block" /> : null}
+                <span className="tabular font-mono text-[12.5px] text-fg-subtle">{String(i + 1).padStart(2, "0")}</span>
+                <h3 id={`svc-${s.slug}`} className="mt-2 text-title-lg">
+                  {s.title}
+                </h3>
+                <p className="mt-3 text-[15.5px] leading-relaxed text-fg-muted">{s.summary}</p>
+                <ServiceVisual kind={s.icon} t={dict.serviceVisual} className="mt-6 max-w-[22rem]" />
+                <Link
+                  href={`/consulting?area=${s.slug}#enquiry`}
+                  className="group mt-6 inline-flex items-center gap-1.5 text-[14.5px] font-medium text-accent-ink underline-offset-4 hover:underline"
+                >
+                  {t.services.cta}
+                  <ArrowRight className="nudge-x h-4 w-4" aria-hidden />
+                </Link>
+              </div>
+              <div className="grid gap-8 sm:grid-cols-3 lg:col-span-8 lg:gap-8">
+                <ServiceList title={t.services.problems} items={s.problems} kind="problem" />
+                <ServiceList title={t.services.outcomes} items={s.outcomes} kind="value" />
+                <ServiceList title={t.services.deliverables} items={s.deliverables} kind="deliverable" />
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="solutions" tone="ink" aria-labelledby="solutions-title">
+        <div aria-hidden className="chart-paper pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative">
+          <SectionHeader tone="dark" align="split" kicker={t.functions.eyebrow} title={t.functions.title} body={t.functions.body} id="solutions-title" className="mb-10" />
+          <Reveal>
+            <FunctionExplorer
+              functions={content.functions}
+              services={areas}
+              t={t.functions}
+              dash={dict.dashboard}
+              common={dict.common}
+              locale={locale}
+              initial={team}
+              ctaHref="#enquiry"
+            />
+          </Reveal>
+        </div>
+      </Section>
+
+      <Section tone="paper" aria-labelledby="automation-title">
+        <SectionHeader align="split" kicker={t.beforeAfter.eyebrow} title={t.beforeAfter.title} body={t.beforeAfter.body} id="automation-title" className="mb-12" />
+        <BeforeAfter t={dict.beforeAfter} />
+      </Section>
+
+      <Section id="method" tone="white" aria-labelledby="method-title">
+        <SectionHeader align="split" kicker={dict.home.method.eyebrow} title={dict.home.method.title} body={dict.home.method.body} id="method-title" className="mb-14" />
+        <Method steps={content.method} tone="light" />
+      </Section>
+
+      <Section tone="paper-2" aria-labelledby="engagement-title">
+        <SectionHeader kicker={t.engagement.eyebrow} title={t.engagement.title} id="engagement-title" className="mb-10" />
+        <EngagementModels models={content.engagementModels} bestForLabel={t.engagement.bestFor} />
+        <Reveal className="mt-12 flex flex-col gap-4 border-t border-line pt-8 lg:flex-row lg:items-center lg:gap-10">
+          <p className="shrink-0 text-[15px] font-semibold">{t.stacks.title}</p>
+          <ul className="flex flex-1 flex-wrap gap-2" aria-label={t.stacks.eyebrow}>
+            {content.stacks.map((s) => (
+              <li key={s} className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-[14px] font-medium">
+                {s}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </Section>
+
+      <Section tone="paper" aria-labelledby="expertise-title">
+        <FounderBlock
+          founder={content.founder}
+          kicker={t.expertise.eyebrow}
+          title={t.expertise.title}
+          linkedinLabel={dict.home.founder.linkedin}
+          credentialsLabel={t.expertise.credentials}
+          qualificationsLabel={t.expertise.qualifications}
+          more={{ href: "/about", label: dict.home.founder.readMore }}
+          titleId="expertise-title"
+        />
+      </Section>
+
+      {consultingCases.length ? (
+        <Section tone="white" aria-labelledby="cases-title">
+          <SectionHeader kicker={t.caseStudies.eyebrow} title={t.caseStudies.title} id="cases-title" className="mb-10" />
+          <CaseStudies items={consultingCases} labels={t.caseStudies} />
+        </Section>
+      ) : null}
+
+      {content.testimonials.length ? (
+        <Section tone="paper-2" aria-labelledby="testimonials-title">
+          <SectionHeader kicker={t.testimonials.eyebrow} title={t.testimonials.title} id="testimonials-title" className="mb-10" />
+          <Testimonials items={content.testimonials} />
+        </Section>
+      ) : null}
+
+      <FaqSection kicker={t.faq.eyebrow} title={t.faq.title} items={content.faq.consulting} tone="white" />
+
+      <EnquirySection dict={dict} locale={locale} copy={t.enquiry} areas={areas} initialArea={area} email={site.email} book={bookingHref(site)} />
     </>
+  );
+}
+
+function ServiceList({ title, items, kind }: { title: string; items: string[]; kind: "problem" | "value" | "deliverable" }) {
+  if (!items.length) return <div className="hidden sm:block" />;
+  return (
+    <div>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{title}</p>
+      <ul className="mt-4 space-y-3">
+        {items.map((it) => (
+          <li key={it} className={`flex items-start gap-2.5 text-[14.5px] leading-snug ${kind === "deliverable" ? "text-fg-muted" : "text-fg"}`}>
+            {kind === "problem" ? (
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-data-2" aria-hidden />
+            ) : kind === "value" ? (
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" aria-hidden />
+            ) : (
+              <span aria-hidden className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-fg-subtle" />
+            )}
+            {it}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

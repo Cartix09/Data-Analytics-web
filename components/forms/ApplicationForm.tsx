@@ -1,172 +1,89 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Check } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Button } from "@/components/ui/Button";
-
-const Schema = z.object({
-  courseSlug: z.string(),
-  name: z.string().min(2, "Tell us your name."),
-  email: z.string().email("Enter a valid email address."),
-  role: z.string().min(2, "Your current role helps us tailor the fit."),
-  company: z.string().optional(),
-  whyNow: z.string().min(10, "A sentence or two on why now is helpful."),
-  timeZone: z.string().optional(),
-  referral: z.string().optional(),
-});
-type FormValues = z.infer<typeof Schema>;
+import { Field } from "@/components/ui/Field";
+import type { Dictionary } from "@/content/i18n/en";
+import type { Locale } from "@/content/types";
+import { FormError, FormSuccess, Honeypot } from "./FormStatus";
+import { isEmail, useFormSubmit } from "./useFormSubmit";
 
 interface Props {
+  t: Dictionary["forms"];
+  common: Dictionary["common"];
+  locale: Locale;
+  email: string;
   courseSlug: string;
-  courseTitle: string;
+  mode: "apply" | "waitlist";
 }
 
-export function ApplicationForm({ courseSlug, courseTitle }: Props) {
-  const [done, setDone] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm<FormValues>({
-    resolver: zodResolver(Schema),
-    defaultValues: {
-      courseSlug,
-      name: "",
-      email: "",
-      role: "",
-      company: "",
-      whyNow: "",
-      timeZone: "",
-      referral: "",
-    },
-  });
+type Key = "name" | "email" | "role" | "company" | "whyNow" | "timeZone" | "referral";
 
-  const onSubmit = async (values: FormValues) => {
-    setSubmitting(true);
-    try {
-      await fetch("/api/applications", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      setDone(true);
-      reset();
-    } finally {
-      setSubmitting(false);
+export function ApplicationForm({ t, common, locale, email, courseSlug, mode }: Props) {
+  const [v, setV] = useState<Record<Key | "website", string>>({ name: "", email: "", role: "", company: "", whyNow: "", timeZone: "", referral: "", website: "" });
+  const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
+  const { state, submit } = useFormSubmit("/api/applications");
+  const set = (k: Key | "website") => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
+  const apply = mode === "apply";
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (v.name.trim().length < 2) next.name = t.errors.name;
+    if (!isEmail(v.email)) next.email = t.errors.email;
+    if (apply && v.role.trim().length < 2) next.role = t.errors.role;
+    if (apply && v.whyNow.trim().length < 10) next.whyNow = t.errors.whyNow;
+    setErrors(next);
+    if (Object.keys(next).length) {
+      document.getElementById(`app-${Object.keys(next)[0]}`)?.focus();
+      return;
     }
+    await submit({ ...v, courseSlug, mode, locale });
   };
 
-  if (done) {
-    return (
-      <div className="rounded-xl border border-border-light bg-white p-8" role="status">
-        <div className="flex h-12 w-12 items-center justify-center rounded-md bg-accent/10 text-accent-strong">
-          <Check size={20} aria-hidden />
-        </div>
-        <h3 className="mt-4 text-xl font-semibold">Application received.</h3>
-        <p className="mt-2 text-muted-light">
-          You&rsquo;ll get an email within one business day with a link to schedule a short fit call. Thank you for applying to <strong>{courseTitle}</strong>.
-        </p>
-      </div>
+  if (state.status === "success") {
+    return apply ? (
+      <FormSuccess title={t.success.applicationTitle} body={t.success.applicationBody} />
+    ) : (
+      <FormSuccess title={t.success.waitlistTitle} body={t.success.waitlistBody} />
     );
   }
 
+  const field = (k: Key, label: string, props: React.ComponentProps<typeof Input> = {}, optional = false) => (
+    <Field id={`app-${k}`} label={label} error={errors[k]} optional={optional ? common.optional : undefined}>
+      <Input id={`app-${k}`} value={v[k]} onChange={set(k)} invalid={!!errors[k]} aria-describedby={errors[k] ? `app-${k}-error` : undefined} {...props} />
+    </Field>
+  );
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-      <input type="hidden" {...register("courseSlug")} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="app-name" className="mb-2 block text-sm font-medium">
-            Name
-          </label>
-          <Input
-            id="app-name"
-            placeholder="Your full name"
-            invalid={!!errors.name}
-            {...register("name")}
-          />
-          {errors.name ? (
-            <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
-          ) : null}
-        </div>
-        <div>
-          <label htmlFor="app-email" className="mb-2 block text-sm font-medium">
-            Email
-          </label>
-          <Input
-            id="app-email"
-            type="email"
-            placeholder="you@company.com"
-            invalid={!!errors.email}
-            {...register("email")}
-          />
-          {errors.email ? (
-            <p className="mt-1 text-xs text-danger">{errors.email.message}</p>
-          ) : null}
-        </div>
+    <form onSubmit={onSubmit} noValidate className="relative space-y-5">
+      <Honeypot value={v.website} onChange={(val) => setV((s) => ({ ...s, website: val }))} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        {field("name", t.name, { autoComplete: "name", placeholder: t.namePlaceholder })}
+        {field("email", t.email, { type: "email", inputMode: "email", autoComplete: "email", placeholder: t.emailPlaceholder })}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="app-role" className="mb-2 block text-sm font-medium">
-            Current role
-          </label>
-          <Input
-            id="app-role"
-            placeholder="e.g., Financial Analyst"
-            invalid={!!errors.role}
-            {...register("role")}
-          />
-          {errors.role ? (
-            <p className="mt-1 text-xs text-danger">{errors.role.message}</p>
-          ) : null}
-        </div>
-        <div>
-          <label htmlFor="app-company" className="mb-2 block text-sm font-medium">
-            Company <span className="font-normal text-muted-light">(optional)</span>
-          </label>
-          <Input id="app-company" placeholder="Where you work" {...register("company")} />
-        </div>
-      </div>
-      <div>
-        <label htmlFor="app-why" className="mb-2 block text-sm font-medium">
-          Why now?
-        </label>
-        <Textarea
-          id="app-why"
-          placeholder="What you're trying to learn, and why this cohort fits."
-          invalid={!!errors.whyNow}
-          {...register("whyNow")}
-        />
-        {errors.whyNow ? (
-          <p className="mt-1 text-xs text-danger">{errors.whyNow.message}</p>
-        ) : null}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="app-tz" className="mb-2 block text-sm font-medium">
-            Time zone <span className="font-normal text-muted-light">(optional)</span>
-          </label>
-          <Input id="app-tz" placeholder="e.g., GMT+1" {...register("timeZone")} />
-        </div>
-        <div>
-          <label htmlFor="app-ref" className="mb-2 block text-sm font-medium">
-            How did you hear about us? <span className="font-normal text-muted-light">(optional)</span>
-          </label>
-          <Input id="app-ref" placeholder="LinkedIn, referral, search, etc." {...register("referral")} />
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-4 pt-2">
-        <p className="text-xs text-muted-light">
-          We reply within one business day with next steps.
-        </p>
-        <Button type="submit" disabled={submitting}>
-          Submit application
+      {apply ? (
+        <>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("role", t.role, { autoComplete: "organization-title", placeholder: t.rolePlaceholder })}
+            {field("company", t.company, { autoComplete: "organization", placeholder: t.companyPlaceholder }, true)}
+          </div>
+          <Field id="app-whyNow" label={t.whyNow} error={errors.whyNow}>
+            <Textarea id="app-whyNow" value={v.whyNow} onChange={set("whyNow")} placeholder={t.whyNowPlaceholder} invalid={!!errors.whyNow} aria-describedby={errors.whyNow ? "app-whyNow-error" : undefined} />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("timeZone", t.timeZone, { placeholder: t.timeZonePlaceholder }, true)}
+            {field("referral", t.referral, { placeholder: t.referralPlaceholder }, true)}
+          </div>
+        </>
+      ) : null}
+      <FormError state={state} errors={t.errors} email={email} />
+      <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[13px] text-fg-muted">{t.sla}</p>
+        <Button type="submit" size="lg" arrow disabled={state.status === "sending"} className="w-full sm:w-auto">
+          {state.status === "sending" ? t.sending : apply ? t.submitApplication : t.submitWaitlist}
         </Button>
       </div>
     </form>
