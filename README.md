@@ -1,10 +1,12 @@
 # ANLYTICS website
 
-Analytics consulting and Power BI, SQL and Python training, led by Alish Niftaliyev.
+An analytics consultancy led by Alish Niftaliyev: business intelligence, reporting automation, financial, commercial and supply chain analytics, BI advisory and corporate training for companies, plus professional courses for individual analysts.
 Next.js 15 (App Router), React 19, Tailwind CSS 3, Sanity 3, deployed on Vercel.
 
 - English is the default language; Azerbaijani is complete across every page, form, error message and metadata.
 - Content comes from Sanity when documents exist and falls back to the typed files in `content/data/`.
+- The site is business first: `/consulting` is the main conversion page, `/corporate-training` is the B2B training offer, and `/courses` with the learning portal serves individual professionals.
+- Project enquiries (`/contact`, `/consulting#enquiry`, `/corporate-training#enquiry`) go to `/api/enquiry`; general questions use `/contact?intent=course` and `/api/contact`. Without an email provider the forms say so honestly instead of pretending to send.
 - The learning portal (`/learn`) uses passwordless sign-in links and per-module enrollment that you manage in Sanity.
 
 ---
@@ -99,10 +101,15 @@ Every text field has an **English** and an **Azerbaijani** box. English is requi
 | --- | --- |
 | Site settings | contact email, booking URL, social links |
 | Homepage | hero kicker, headline, subheadline, trust line |
-| Founder | name, roles, bio, credentials, beliefs, quote, LinkedIn |
+| Founder | name, roles, photo, bio, credentials, qualifications, beliefs, quote, LinkedIn |
 | Courses | card text, course page, curriculum weeks, FAQ, status, order, featured flag |
-| Services | consulting service rows and cards |
-| FAQ groups | the home and consulting FAQs |
+| Consulting services | the six service rows and homepage cards: typical situations, business value, deliverables, picture |
+| Solutions by department | the department explorer on /consulting and the homepage band (one document per department; the illustrative dashboard follows the department) |
+| Consulting page | the "problems we solve" list (also on the homepage) and the engagement models |
+| Corporate training page | why companies train, topics, formats and steps |
+| Case studies | client work on /consulting and /corporate-training. **Shown only when "Approved for publication" is ticked.** |
+| Testimonials | quotes on /consulting. **Shown only when "Approved for publication" is ticked.** |
+| FAQ groups | the home, consulting and corporate training FAQs |
 | Resource posts | Analytics Journal entries |
 | Student hub | Teams sessions, availability slots, materials |
 | Learning portal: catalog / enrollments | private, see below |
@@ -200,7 +207,7 @@ Playwright's WebKit is close to Safari, but it is not an iPhone.
 ## Project structure
 
 ```
-app/(marketing)/       pages (home, courses, consulting, about, resources, contact, login, legal, learn)
+app/(marketing)/       pages (home, consulting, corporate-training, courses, about, resources, contact, login, legal, learn)
 app/api/               form endpoints and the Sanity revalidation webhook
 app/actions/           server actions (language, portal sign-in)
 components/            ui, layout, sections, dashboard, charts, forms, learn, motion
@@ -213,6 +220,7 @@ e2e/                   Playwright tests
 
 ## Content rules
 
-- No invented clients, testimonials, logos, revenue, statistics or case studies. The dashboard is labelled **Illustrative data** and the automation example is labelled as illustrative.
+- No invented clients, testimonials, logos, revenue, statistics or case studies. Case study, testimonial, photo and qualification areas stay hidden until real, approved content is entered in Sanity. Every dashboard is labelled **Illustrative data** and the automation example is labelled as illustrative.
+- Procter & Gamble is Alish's employer, never a client or endorser of ANLYTICS.
 - Alish Niftaliyev is credited as **Expert Data Analyst** at Procter & Gamble and PL-300 instructor.
 - No em or en dashes in visible copy (the tests check this).
