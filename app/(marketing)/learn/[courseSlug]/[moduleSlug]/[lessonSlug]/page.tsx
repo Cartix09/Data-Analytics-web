@@ -1,0 +1,124 @@
+import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
+import { getLocale } from "@/lib/i18n";
+import { getPageDict, getSiteConfig } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+import { requireStudent } from "@/lib/portal/guard";
+import { studentCourses } from "@/lib/portal/data";
+import { toEmbed } from "@/lib/portal/video";
+import { PortalHero } from "@/components/learn/PortalHero";
+import { MarkComplete } from "@/components/learn/Progress";
+import { Section } from "@/components/ui/Section";
+import { Button } from "@/components/ui/Button";
+
+export const generateMetadata = () => pageMetadata("learn", "/learn", { noindex: true });
+
+export default async function LessonPage({ params }: { params: Promise<{ courseSlug: string; moduleSlug: string; lessonSlug: string }> }) {
+  const email = await requireStudent();
+  const { courseSlug, moduleSlug, lessonSlug } = await params;
+  const locale = await getLocale();
+  const [dict, site, courses] = await Promise.all([getPageDict(locale), getSiteConfig(), studentCourses(email, locale)]);
+  const course = courses.find((c) => c.slug === courseSlug);
+  const mod = course?.modules.find((m) => m.slug === moduleSlug);
+  if (!course || !mod) notFound();
+  // Locked module: no lesson data is rendered at all.
+  if (!mod.unlocked) redirect(`/learn/${course.slug}/${mod.slug}`);
+  const idx = mod.lessons.findIndex((l) => l.slug === lessonSlug);
+  const lesson = mod.lessons[idx];
+  if (!lesson) notFound();
+
+  const t = dict.learn;
+  const embed = toEmbed(lesson.videoUrl);
+  const prev = mod.lessons[idx - 1];
+  const next = mod.lessons[idx + 1];
+  const base = `/learn/${course.slug}/${mod.slug}`;
+
+  return (
+    <>
+      <PortalHero
+        kicker={`${mod.title} · ${t.lesson.types[lesson.type]}${lesson.minutes ? ` · ${lesson.minutes} ${dict.common.minutes}` : ""}`}
+        title={lesson.title}
+        back={{ href: base, label: mod.title }}
+      />
+      <Section tone="paper" spacing="tight">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            {embed ? (
+              <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-ink shadow-card">
+                <iframe
+                  src={embed}
+                  title={lesson.title}
+                  className="absolute inset-0 h-full w-full"
+                  allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+              </div>
+            ) : lesson.videoUrl ? (
+              <div className="rounded-xl border border-line bg-white p-6">
+                <p className="text-[15px] text-fg-muted">{t.lesson.externalVideo}</p>
+                <Button href={lesson.videoUrl} className="mt-4" arrow="external">
+                  {t.lesson.openVideo}
+                </Button>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-line-strong bg-white p-6 text-[15px] text-fg-muted">{t.lesson.noVideo}</div>
+            )}
+            {lesson.description ? <p className="mt-6 max-w-prose text-[16.5px] leading-relaxed text-fg-muted">{lesson.description}</p> : null}
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <MarkComplete id={`${course.slug}/${mod.slug}/${lesson.slug}`} label={t.lesson.markComplete} doneLabel={t.lesson.completed} />
+              <span className="text-[13px] text-fg-subtle">{t.lesson.progressNote}</span>
+            </div>
+            <nav className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-2" aria-label={t.course.modules}>
+              {prev ? (
+                <a href={`${base}/${prev.slug}`} className="lift group rounded-lg border border-line bg-white p-4">
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-muted">
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {t.lesson.previous}
+                  </span>
+                  <span className="mt-1 block text-[15px] font-medium">{prev.title}</span>
+                </a>
+              ) : (
+                <span />
+              )}
+              {next ? (
+                <a href={`${base}/${next.slug}`} className="lift group rounded-lg border border-line bg-white p-4 text-right">
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-muted">
+                    {t.lesson.next} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                  <span className="mt-1 block text-[15px] font-medium">{next.title}</span>
+                </a>
+              ) : null}
+            </nav>
+          </div>
+          <aside className="space-y-4 lg:col-span-4">
+            {lesson.materials.length ? (
+              <div className="rounded-xl border border-line bg-white p-6">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t.lesson.materials}</p>
+                <ul className="mt-4 space-y-2">
+                  {lesson.materials.map((m) => (
+                    <li key={m.url}>
+                      <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-md border border-line px-3.5 py-3 text-[14.5px] hover:border-line-strong">
+                        <span className="flex items-center gap-2.5">
+                          <FileText className="h-4 w-4 text-accent-ink" aria-hidden />
+                          {m.title}
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5 text-fg-subtle" aria-hidden />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="text-[14px] leading-relaxed text-fg-muted">
+              {t.lesson.help}{" "}
+              <a href={`mailto:${site.email}`} className="font-medium text-accent-ink underline-offset-4 hover:underline">
+                {site.email}
+              </a>
+            </p>
+          </aside>
+        </div>
+      </Section>
+    </>
+  );
+}
