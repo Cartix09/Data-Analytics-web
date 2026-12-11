@@ -19,21 +19,24 @@ export function Footer({ dict, locale, site, bookingHref }: Props) {
   const year = new Date().getFullYear();
   const columns = [
     {
+      title: f.consulting,
+      links: [
+        { href: "/consulting#bi-dashboards", label: f.links.dashboards },
+        { href: "/consulting#reporting-automation", label: f.links.reportingAutomation },
+        { href: "/consulting#financial-commercial", label: f.links.financialAnalytics },
+        { href: "/consulting#supply-chain-operations", label: f.links.supplyAnalytics },
+        { href: "/consulting#analytics-advisory", label: f.links.advisory },
+        { href: "/corporate-training", label: f.links.corporateTraining },
+        { href: bookingHref, label: f.links.bookConsultation },
+      ],
+    },
+    {
       title: f.courses,
       links: [
         { href: "/courses", label: f.links.allCourses },
         { href: "/courses/power-bi-pl-300", label: "Power BI Mastery" },
-        { href: "/courses/corporate-analytics-training", label: f.links.corporateTraining },
         { href: "/login", label: f.links.studentHub },
-      ],
-    },
-    {
-      title: f.consulting,
-      links: [
-        { href: "/consulting#dashboard-builds", label: f.links.dashboardBuilds },
-        { href: "/consulting#reporting-automation", label: f.links.reportingAutomation },
-        { href: "/consulting#analytics-audit", label: f.links.analyticsAudit },
-        { href: bookingHref, label: f.links.bookConsultation },
+        { href: "/learn", label: f.links.portal },
       ],
     },
     {
@@ -42,7 +45,6 @@ export function Footer({ dict, locale, site, bookingHref }: Props) {
         { href: "/about", label: f.links.about },
         { href: "/resources", label: f.links.journal },
         { href: "/contact", label: f.links.contact },
-        { href: "/learn", label: f.links.portal },
       ],
     },
   ];

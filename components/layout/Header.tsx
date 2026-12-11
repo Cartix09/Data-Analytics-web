@@ -14,23 +14,27 @@ import { cn } from "@/lib/cn";
 interface Props {
   locale: Locale;
   nav: Dictionary["nav"];
-  bookingHref: string;
+  /** Where the header's call to action leads (the project enquiry). */
+  ctaHref: string;
 }
 
-export function Header({ locale, nav, bookingHref }: Props) {
+export function Header({ locale, nav, ctaHref }: Props) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
 
+  // Business first. Contact sits in the mobile menu; on wider screens the
+  // call to action leads there.
   const links = [
-    { href: "/courses", label: nav.courses },
     { href: "/consulting", label: nav.consulting },
+    { href: "/corporate-training", label: nav.training },
+    { href: "/courses", label: nav.courses },
     { href: "/resources", label: nav.resources },
     { href: "/about", label: nav.about },
-    { href: "/contact", label: nav.contact },
   ];
+  const sheetLinks = [...links, { href: "/contact", label: nav.contact }];
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   // Solid bar once the page moves. One passive listener, state changes only at the threshold.
@@ -148,9 +152,9 @@ export function Header({ locale, nav, bookingHref }: Props) {
             >
               {nav.studentLogin}
             </Link>
-            <Button href={bookingHref} variant="accent" size="sm" className="hidden px-3 min-[360px]:inline-flex">
-              <span className="lg:hidden">{nav.bookShort}</span>
-              <span className="hidden lg:inline">{nav.bookConsultation}</span>
+            <Button href={ctaHref} variant="accent" size="sm" className="hidden px-3 min-[360px]:inline-flex">
+              <span className="xl:hidden">{nav.discussShort}</span>
+              <span className="hidden xl:inline">{nav.discuss}</span>
             </Button>
             <button
               ref={menuButton}
@@ -187,7 +191,7 @@ export function Header({ locale, nav, bookingHref }: Props) {
       >
         <nav aria-label={nav.menu} className="border-t border-white/[0.08] px-5 pb-2 pt-3 sm:px-8">
           <ul>
-            {links.map((l, i) => {
+            {sheetLinks.map((l, i) => {
               const active = isActive(l.href);
               return (
                 <li key={l.href} className="border-b border-white/[0.06]" style={{ transitionDelay: open ? `${60 + i * 35}ms` : "0ms" }}>
@@ -213,8 +217,8 @@ export function Header({ locale, nav, bookingHref }: Props) {
             <span className="text-[13px] text-fg-inverse-muted">{nav.language}</span>
             <LanguageSwitcher locale={locale} label={nav.language} pendingLabel={nav.switchingLanguage} />
           </div>
-          <Button href={bookingHref} variant="accent" size="lg" className="w-full" arrow>
-            {nav.bookConsultation}
+          <Button href={ctaHref} variant="accent" size="lg" className="w-full" arrow>
+            {nav.discuss}
           </Button>
         </div>
       </div>

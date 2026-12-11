@@ -13,7 +13,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <a href="#main" className="skip-link">
         {dict.nav.skipToContent}
       </a>
-      <Header locale={locale} nav={dict.nav} bookingHref={book} />
+      <Header locale={locale} nav={dict.nav} ctaHref="/contact" />
       <main id="main" tabIndex={-1} className="outline-none">
         {children}
       </main>

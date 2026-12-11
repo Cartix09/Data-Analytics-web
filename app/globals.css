@@ -270,6 +270,9 @@
     .subgrid-card {
       display: grid;
       grid-template-rows: subgrid;
+      /* One column that may shrink below its content's no-wrap width, so a
+         truncated line never widens the card past a narrow phone screen. */
+      grid-template-columns: minmax(0, 1fr);
       grid-row: span var(--rows, 5);
       row-gap: 0;
     }
@@ -439,6 +442,56 @@ main {
   transition: opacity 240ms ease;
 }
 
+/* Content swap inside an interactive panel (department explorer). Short,
+   because people switch tabs many times in a row. */
+@keyframes fade-only {
+  from {
+    opacity: 0.001;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fade-swap {
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-swap {
+  animation: fade-swap 280ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Service illustrations move only while a real pointer hovers the card. */
+@keyframes svc-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@keyframes svc-bar {
+  from {
+    transform: scaleY(0.82);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .group:hover .svc-flow {
+    animation: svc-flow 800ms linear infinite;
+  }
+  .group:hover .svc-bar {
+    transform-origin: bottom;
+    animation: svc-bar 520ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 28ms);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -447,6 +500,9 @@ main {
   .enter,
   .enter-panel {
     animation: page-in 1ms linear both;
+  }
+  .fade-swap {
+    animation: fade-only 160ms ease both;
   }
   [data-rv="pending"] {
     transform: none;

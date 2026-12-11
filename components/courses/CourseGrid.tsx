@@ -71,7 +71,7 @@ export function CourseGrid({ courses, t, card, filterLabel, countLabel, bookingH
       </div>
 
       {visible.length ? (
-        <ul className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((c) => (
             <li key={c.slug} className="subgrid-card [--rows:5]">
               <CourseCard course={c} t={card} className="row-span-5 grid-rows-subgrid" />

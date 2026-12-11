@@ -33,7 +33,7 @@ export default async function CoursesPage() {
               <Kicker tone="dark">{t.teams.eyebrow}</Kicker>
               <h2 className="mt-4 max-w-xl text-display-sm">{t.teams.title}</h2>
               <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-fg-inverse-muted">{t.teams.body}</p>
-              <Button href="/courses/corporate-analytics-training" variant="accent" className="mt-8" arrow>
+              <Button href="/corporate-training" variant="accent" className="mt-8" arrow>
                 {t.teams.cta}
               </Button>
             </div>

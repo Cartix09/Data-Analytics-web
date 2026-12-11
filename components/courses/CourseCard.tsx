@@ -34,7 +34,7 @@ export function CourseCard({ course, t, className }: { course: Course; t: Dictio
           <Clock className="h-3.5 w-3.5" aria-hidden />
           {course.durationLabel}
         </span>
-        <span className="truncate">{course.topics.slice(0, 3).join(" · ")}</span>
+        <span className="min-w-0 max-w-full truncate">{course.topics.slice(0, 3).join(" · ")}</span>
       </div>
       <span className="mt-6 inline-flex items-center gap-1.5 text-[14.5px] font-medium text-accent-ink">
         {course.available ? t.viewCourse : t.joinWaitlist}

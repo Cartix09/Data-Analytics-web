@@ -1,6 +1,5 @@
 import { getLocale } from "@/lib/i18n";
-import { getContent, getPageDict, getSiteConfig } from "@/lib/content";
-import { bookingHref } from "@/lib/booking";
+import { getContent, getPageDict } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
@@ -14,9 +13,8 @@ export const generateMetadata = () => pageMetadata("about", "/about");
 
 export default async function AboutPage() {
   const locale = await getLocale();
-  const [dict, content, site] = await Promise.all([getPageDict(locale), getContent(locale), getSiteConfig()]);
+  const [dict, content] = await Promise.all([getPageDict(locale), getContent(locale)]);
   const t = dict.aboutPage;
-  const book = bookingHref(site);
 
   return (
     <>
@@ -28,6 +26,7 @@ export default async function AboutPage() {
           kicker={t.founder.eyebrow}
           title={t.founder.title}
           credentialsLabel={t.founder.credentials}
+          qualificationsLabel={dict.consultingPage.expertise.qualifications}
           linkedinLabel={dict.home.founder.linkedin}
           titleId="founder-title"
           full
@@ -64,7 +63,7 @@ export default async function AboutPage() {
       </Section>
 
       <FinalCta
-        primary={{ title: dict.finalCta.consultingTitle, cta: dict.finalCta.consultingCta, href: book }}
+        primary={{ title: dict.finalCta.consultingTitle, cta: dict.finalCta.consultingCta, href: "/contact" }}
         secondary={{ title: dict.finalCta.coursesTitle, cta: dict.finalCta.coursesCta, href: "/courses" }}
       />
     </>

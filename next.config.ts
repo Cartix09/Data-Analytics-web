@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
     });
     return config;
   },
+  async redirects() {
+    // Corporate training moved from the course catalogue to its own B2B page.
+    return [{ source: "/courses/corporate-analytics-training", destination: "/corporate-training", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
