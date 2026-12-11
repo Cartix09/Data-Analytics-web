@@ -1,133 +1,223 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Menu } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
-import { primaryNav } from "@/content/nav";
-import { site } from "@/content/site";
-import { cn } from "@/lib/cn";
-import { MobileNavDrawer } from "./MobileNavDrawer";
+import { Button } from "@/components/ui/Button";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import type { Dictionary } from "@/content/i18n/en";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/content/types";
+import { cn } from "@/lib/cn";
 
 interface Props {
-  dict: Dictionary;
   locale: Locale;
+  nav: Dictionary["nav"];
+  bookingHref: string;
 }
 
-/**
- * Every public page on this site renders a dark hero at the top
- * (Hero on `/`, PageHero everywhere else). The header therefore starts
- * as dark+transparent over the hero and transitions to a solid white
- * surface once the user scrolls past it.
- */
-export function Header({ dict, locale }: Props) {
-  const t = dict.nav;
+export function Header({ locale, nav, bookingHref }: Props) {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
 
+  const links = [
+    { href: "/courses", label: nav.courses },
+    { href: "/consulting", label: nav.consulting },
+    { href: "/resources", label: nav.resources },
+    { href: "/about", label: nav.about },
+    { href: "/contact", label: nav.contact },
+  ];
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  // Solid bar once the page moves. One passive listener, state changes only at the threshold.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      setScrolled(window.scrollY > 8);
+    };
+    update();
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
-  // "dark" = transparent over the dark hero, white text + light logo.
-  // "light" = solid white surface, black text + dark logo.
-  const isDark = !scrolled;
+  const close = useCallback((restoreFocus = true) => {
+    setOpen(false);
+    if (restoreFocus) menuButton.current?.focus();
+  }, []);
 
-  // Translate the nav labels by mapping href -> dictionary key.
-  const navLabels: Record<string, string> = {
-    "/courses": t.courses,
-    "/consulting": t.consulting,
-    "/resources": t.resources,
-    "/about": t.about,
-    "/contact": t.contact,
-  };
+  useEffect(() => setOpen(false), [pathname]);
+
+  // Scroll lock that also holds on iOS Safari, plus Escape, focus trap and auto-close on desktop widths.
+  useEffect(() => {
+    if (!open) return;
+    const y = window.scrollY;
+    const b = document.body.style;
+    const prev = { position: b.position, top: b.top, left: b.left, right: b.right, width: b.width };
+    Object.assign(b, { position: "fixed", top: `-${y}px`, left: "0", right: "0", width: "100%" });
+
+    const first = sheet.current?.querySelector<HTMLElement>("a,button");
+    first?.focus({ preventScroll: true });
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close();
+      if (e.key !== "Tab" || !sheet.current) return;
+      const items = Array.from(sheet.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled])"));
+      const all = [menuButton.current, ...items].filter(Boolean) as HTMLElement[];
+      const i = all.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey && i <= 0) {
+        e.preventDefault();
+        all[all.length - 1].focus();
+      } else if (!e.shiftKey && i === all.length - 1) {
+        e.preventDefault();
+        all[0].focus();
+      }
+    };
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onMq = () => mq.matches && close(false);
+    document.addEventListener("keydown", onKey);
+    mq.addEventListener("change", onMq);
+    return () => {
+      Object.assign(b, prev);
+      window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+      document.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onMq);
+    };
+  }, [open, close]);
+
+  const solid = scrolled || open;
 
   return (
     <>
-      <a href="#main" className="skip-link">
-        {t.skipToContent}
-      </a>
       <header
         className={cn(
-          "fixed top-0 inset-x-0 z-40 transition-colors duration-200",
-          isDark
-            ? "bg-base/70 backdrop-blur-md border-b border-white/10"
-            : "bg-white/90 backdrop-blur-md border-b border-border-light"
+          "fixed inset-x-0 top-0 z-50 h-[var(--header-h)] border-b transition-[background-color,border-color] duration-300",
+          solid ? "border-white/[0.08] bg-ink/[0.94] supports-[backdrop-filter]:bg-ink/[0.82] supports-[backdrop-filter]:backdrop-blur-md" : "border-transparent bg-transparent"
         )}
       >
-        <div className="mx-auto max-w-[1320px] px-6 md:px-12 lg:px-16">
-          <div className="flex h-16 lg:h-20 items-center justify-between gap-6">
-            <Logo variant={isDark ? "light" : "dark"} />
+        <div className="mx-auto flex h-full w-full max-w-content items-center gap-6 px-5 sm:px-8 lg:px-10">
+          <Logo label={nav.home} />
 
-            <nav
-              aria-label="Primary"
+          <nav aria-label={nav.primary} className="ml-6 hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {links.map((l) => {
+                const active = isActive(l.href);
+                return (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative inline-flex h-9 items-center rounded-md px-3 text-[14px] font-medium transition-colors duration-200",
+                        active ? "text-fg-inverse" : "text-fg-inverse-muted hover:text-fg-inverse"
+                      )}
+                    >
+                      {l.label}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-x-3 -bottom-[1px] h-[2px] origin-left rounded-full bg-accent transition-transform duration-300 ease-out",
+                          active ? "scale-x-100" : "scale-x-0"
+                        )}
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="ml-auto flex items-center gap-3">
+            <LanguageSwitcher locale={locale} label={nav.language} pendingLabel={nav.switchingLanguage} className="hidden sm:grid" />
+            <Link
+              href="/login"
               className={cn(
-                "hidden lg:flex items-center gap-8 text-sm font-medium",
-                isDark ? "text-text-on-dark" : "text-text-on-light"
+                "hidden h-9 items-center rounded-md px-2 text-[14px] font-medium transition-colors xl:inline-flex",
+                isActive("/login") || isActive("/learn") ? "text-fg-inverse" : "text-fg-inverse-muted hover:text-fg-inverse"
               )}
             >
-              {primaryNav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "transition-colors",
-                    isDark ? "hover:text-accent" : "hover:text-accent-strong"
-                  )}
-                >
-                  {navLabels[item.href] ?? item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="flex items-center gap-2 md:gap-3">
-              <div className="hidden md:inline-flex">
-                <LanguageSwitcher current={locale} tone={isDark ? "dark" : "light"} />
-              </div>
-              <Link
-                href="/login"
-                className={cn(
-                  "hidden lg:inline-flex text-sm font-medium transition-colors px-3 py-2",
-                  isDark
-                    ? "text-text-on-dark hover:text-accent"
-                    : "text-text-on-light hover:text-accent-strong"
-                )}
-              >
-                {t.studentLogin}
-              </Link>
-              <Button
-                href={site.bookingUrl || "/contact"}
-                external={!!site.bookingUrl}
-                size="sm"
-                className="hidden md:inline-flex"
-              >
-                {t.bookConsultation}
-              </Button>
-              <button
-                type="button"
-                aria-label="Open menu"
-                onClick={() => setOpen(true)}
-                className={cn(
-                  "lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-md border",
-                  isDark
-                    ? "border-white/20 text-text-on-dark"
-                    : "border-border-light text-text-on-light"
-                )}
-              >
-                <Menu size={20} aria-hidden />
-              </button>
-            </div>
+              {nav.studentLogin}
+            </Link>
+            <Button href={bookingHref} variant="accent" size="sm" className="hidden px-3 min-[360px]:inline-flex">
+              <span className="lg:hidden">{nav.bookShort}</span>
+              <span className="hidden lg:inline">{nav.bookConsultation}</span>
+            </Button>
+            <button
+              ref={menuButton}
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              aria-label={open ? nav.closeMenu : nav.openMenu}
+              className="press -mr-2 inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-inverse lg:hidden"
+            >
+              <span className="relative h-5 w-5">
+                <Menu className={cn("absolute inset-0 h-5 w-5 transition-[opacity,transform] duration-200", open ? "rotate-45 scale-75 opacity-0" : "opacity-100")} aria-hidden />
+                <X className={cn("absolute inset-0 h-5 w-5 transition-[opacity,transform] duration-200", open ? "opacity-100" : "-rotate-45 scale-75 opacity-0")} aria-hidden />
+              </span>
+            </button>
           </div>
         </div>
       </header>
-      <MobileNavDrawer open={open} onClose={() => setOpen(false)} dict={dict} locale={locale} />
+
+      {/* Mobile sheet: always in the DOM for CSS transitions, inert while closed. */}
+      <div
+        className={cn("fixed inset-0 z-40 bg-black/50 transition-opacity duration-300 lg:hidden", open ? "opacity-100" : "pointer-events-none opacity-0")}
+        aria-hidden
+        onClick={() => close(false)}
+      />
+      <div
+        id="mobile-menu"
+        ref={sheet}
+        inert={!open}
+        className={cn(
+          "fixed inset-x-0 top-0 z-40 flex h-[100dvh] flex-col overflow-y-auto overscroll-contain bg-ink pt-[var(--header-h)] text-fg-inverse shadow-panel transition-[transform,opacity] duration-[420ms] ease-drawer lg:hidden",
+          open ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0 pointer-events-none"
+        )}
+      >
+        <nav aria-label={nav.menu} className="border-t border-white/[0.08] px-5 pb-2 pt-3 sm:px-8">
+          <ul>
+            {links.map((l, i) => {
+              const active = isActive(l.href);
+              return (
+                <li key={l.href} className="border-b border-white/[0.06]" style={{ transitionDelay: open ? `${60 + i * 35}ms` : "0ms" }}>
+                  <Link
+                    href={l.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("flex h-14 items-center justify-between text-[22px] font-semibold tracking-[-0.02em]", active ? "text-accent" : "text-fg-inverse")}
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
+              <Link href="/login" className="flex h-14 items-center text-[17px] font-medium text-fg-inverse-muted">
+                {nav.studentLogin}
+              </Link>
+            </li>
+          </ul>
+        </nav>
+        <div className="mt-auto flex flex-col gap-4 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-8">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] text-fg-inverse-muted">{nav.language}</span>
+            <LanguageSwitcher locale={locale} label={nav.language} pendingLabel={nav.switchingLanguage} />
+          </div>
+          <Button href={bookingHref} variant="accent" size="lg" className="w-full" arrow>
+            {nav.bookConsultation}
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

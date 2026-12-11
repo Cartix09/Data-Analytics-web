@@ -1,65 +1,54 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { JsonLd, organizationLd, websiteLd } from "@/lib/jsonld";
 import { site } from "@/content/site";
+import { getDict, getLocale } from "@/lib/i18n";
+import { RevealObserver } from "@/components/motion/RevealObserver";
+import { preloadFonts } from "@/lib/fonts";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
-
-export const metadata: Metadata = {
-  title: {
-    default: `${site.name} - Data analytics & insights for teams and professionals`,
-    template: `%s · ${site.name}`,
-  },
-  description: site.description,
-  metadataBase: new URL(site.url),
-  applicationName: site.name,
-  authors: [{ name: site.founder.name, url: site.founder.linkedin }],
-  creator: site.founder.name,
-  publisher: site.name,
-  openGraph: {
-    title: `${site.name} - Data analytics & insights for teams and professionals`,
-    description: site.description,
-    siteName: site.name,
-    type: "website",
-    locale: "en_US",
-    url: site.url,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: site.name,
-    description: site.description,
-  },
-  icons: {
-    icon: "/favicon.svg",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const d = getDict(locale).meta;
+  return {
+    metadataBase: new URL(site.url),
+    title: { default: d.siteTitle, template: `%s · ${site.name}` },
+    description: d.siteDescription,
+    applicationName: site.name,
+    authors: [{ name: site.founder.name, url: site.founder.linkedin }],
+    creator: site.founder.name,
+    publisher: site.name,
+    openGraph: {
+      title: d.siteTitle,
+      description: d.siteDescription,
+      siteName: site.name,
+      type: "website",
+      locale: d.ogLocale,
+      url: site.url,
+      images: [{ url: "/og/default.svg", width: 1200, height: 630, alt: site.name }],
+    },
+    twitter: { card: "summary_large_image", title: d.siteTitle, description: d.siteDescription },
+    icons: { icon: "/favicon.svg" },
+    formatDetection: { telephone: false, email: false, address: false },
+  };
+}
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0b",
+  themeColor: "#0b0c0e",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "light",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  preloadFonts(locale);
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
+    <html lang={getDict(locale).meta.htmlLang} data-scroll-behavior="smooth">
       <body className="font-sans antialiased">
         <JsonLd data={[organizationLd(), websiteLd()]} />
         {children}
+        <RevealObserver />
       </body>
     </html>
   );

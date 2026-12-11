@@ -2,116 +2,467 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --color-base: #0a0a0b;
-  --color-elevated: #111114;
-  --color-light: #fafaf9;
-  --color-border-light: #e5e5e5;
-  --color-border-dark: #1f1f23;
-  --color-text-on-dark: #fafafa;
-  --color-text-on-light: #0a0a0b;
-  --color-muted-dark: #a1a1aa;
-  --color-muted-light: #52525b;
-  --color-accent: #22d3ee;
-  --color-accent-strong: #0891b2;
-  --color-accent-soft: #cffafe;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+/* ------------------------------------------------------------------ */
+/* Fonts                                                               */
+/* ------------------------------------------------------------------ */
+/* Inter, self-hosted (OFL, public/fonts/LICENSE-Inter.txt). The files and
+   their preloads are listed in lib/fonts.ts; keep the two in step. Each file
+   covers one unicode-range, so a page downloads only what its text uses.
+   "Inter Fallback" is metric-matched Arial, so the swap causes no shift. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-586e57b3.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext-5d8150c9.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
 }
 
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+:root {
+  --font-sans: "Inter", "Inter Fallback";
+
+  /* Surfaces */
+  --ink: #0b0c0e;
+  --ink-rgb: 11 12 14;
+  --ink-2: #111317;
+  --ink-2-rgb: 17 19 23;
+  --ink-3: #181b20;
+  --ink-3-rgb: 24 27 32;
+  --paper: #f6f5f1;
+  --paper-rgb: 246 245 241;
+  --paper-2: #eeece6;
+  --paper-2-rgb: 238 236 230;
+
+  /* Lines */
+  --line: #e2dfd7;
+  --line-rgb: 226 223 215;
+  --line-strong: #cfcbc1;
+  --line-strong-rgb: 207 203 193;
+  --line-dark: rgba(255, 255, 255, 0.09);
+
+  /* Text */
+  --fg: #0b0c0e;
+  --fg-rgb: 11 12 14;
+  --fg-muted: #54585f;
+  --fg-muted-rgb: 84 88 95;
+  --fg-subtle: #7a7e85;
+  --fg-subtle-rgb: 122 126 133;
+  --fg-inverse: #f3f3f1;
+  --fg-inverse-rgb: 243 243 241;
+  --fg-inverse-muted: #9ca1a9;
+  --fg-inverse-muted-rgb: 156 161 169;
+
+  /* Brand */
+  --accent: #3cc8da; /* fills and marks on dark */
+  --accent-rgb: 60 200 218;
+  --accent-ink: #0b6f80; /* text and links on light, 5.9:1 on white */
+  --accent-ink-rgb: 11 111 128;
+  --accent-wash: #e2f4f6;
+  --accent-wash-rgb: 226 244 246;
+
+  /* Validated chart palette (dataviz validator: dark surface #111317) */
+  --data-1: #19abc0;
+  --data-1-rgb: 25 171 192;
+  --data-2: #d08a26;
+  --data-2-rgb: 208 138 38;
+  --data-3: #8682ee;
+  --data-3-rgb: 134 130 238;
+  --data-muted: #4a4f57;
+  --data-muted-rgb: 74 79 87;
+
+  --success: #2f9e5b;
+  --success-rgb: 47 158 91;
+  --warning: #c98a1a;
+  --warning-rgb: 201 138 26;
+  --danger: #d6453d;
+  --danger-rgb: 214 69 61;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --header-h: 64px;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 72px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
 @layer base {
   * {
-    border-color: var(--color-border-light);
+    border-color: var(--line);
   }
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    scroll-padding-top: calc(var(--header-h) + 16px);
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
   html,
   body {
-    background-color: var(--color-light);
-    color: var(--color-text-on-light);
+    background-color: var(--ink);
+    color: var(--fg);
   }
   body {
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "cv11", "ss01", "ss03";
+    overflow-x: clip;
+  }
+  main {
+    background-color: var(--paper);
   }
   ::selection {
-    background-color: var(--color-accent);
-    color: var(--color-text-on-light);
+    background-color: var(--accent);
+    color: var(--ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
     border-radius: 6px;
+  }
+  .surface-light :focus-visible,
+  .surface-white :focus-visible {
+    outline-color: var(--accent-ink);
   }
   h1,
   h2,
   h3,
-  h4,
-  h5,
-  h6 {
-    letter-spacing: -0.01em;
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  img,
+  svg {
+    max-width: 100%;
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Components                                                          */
+/* ------------------------------------------------------------------ */
 @layer components {
   .skip-link {
-    position: absolute;
+    position: fixed;
     left: 1rem;
-    top: -3rem;
+    top: 0.75rem;
     z-index: 100;
-    background: var(--color-base);
-    color: var(--color-text-on-dark);
-    padding: 0.5rem 0.75rem;
+    transform: translateY(-160%);
+    background: var(--ink);
+    color: var(--fg-inverse);
+    padding: 0.625rem 0.875rem;
     border-radius: 8px;
-    transition: top 0.2s ease;
+    font-size: 0.875rem;
+    transition: transform 200ms var(--ease-out);
   }
   .skip-link:focus {
-    top: 1rem;
+    transform: translateY(0);
   }
+
   .surface-dark {
-    background-color: var(--color-base);
-    color: var(--color-text-on-dark);
+    background-color: var(--ink);
+    color: var(--fg-inverse);
   }
   .surface-elevated {
-    background-color: var(--color-elevated);
-    color: var(--color-text-on-dark);
+    background-color: var(--ink-2);
+    color: var(--fg-inverse);
   }
   .surface-light {
-    background-color: var(--color-light);
-    color: var(--color-text-on-light);
+    background-color: var(--paper);
+    color: var(--fg);
   }
   .surface-white {
     background-color: #ffffff;
-    color: var(--color-text-on-light);
+    color: var(--fg);
+  }
+  .surface-dark *,
+  .surface-elevated * {
+    border-color: var(--line-dark);
+  }
+
+  /* Hairline "chart paper" for dark heroes. Static, cheap to paint, faded
+     with a mask instead of large blurred glows (which cost ~5s of paint on
+     a throttled phone in the previous build). */
+  .chart-paper {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(120% 90% at 70% 0%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(120% 90% at 70% 0%, #000 30%, transparent 75%);
+  }
+  .chart-paper-light {
+    background-image:
+      linear-gradient(to right, rgba(11, 12, 14, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 12, 14, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(100% 100% at 50% 0%, #000 20%, transparent 70%);
+    mask-image: radial-gradient(100% 100% at 50% 0%, #000 20%, transparent 70%);
+  }
+
+  /* Section label: small index tick + uppercase label. */
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .kicker::before {
+    content: "";
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.9;
+  }
+
+  /* Cards whose internals align across a row (title, body, meta, footer)
+     via CSS subgrid. The parent grid must declare the row tracks; each card
+     spans them. Falls back to a flex column with a pinned footer. */
+  .card-row-grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .subgrid-card {
+    display: flex;
+    flex-direction: column;
+  }
+  @supports (grid-template-rows: subgrid) {
+    .subgrid-card {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span var(--rows, 5);
+      row-gap: 0;
+    }
+  }
+
+  /* Interactive surface lift. Hover is gated to real pointers so iPhone taps
+     never leave a card stuck in its hover state. */
+  .lift {
+    transition:
+      transform 260ms var(--ease-out),
+      box-shadow 260ms var(--ease-out),
+      border-color 200ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--tw-shadow-lift, 0 1px 0 rgba(11, 12, 14, 0.04), 0 22px 44px -22px rgba(11, 12, 14, 0.32));
+    }
+  }
+  .press {
+    transition: transform 160ms var(--ease-out);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  .nudge-x {
+    transition: transform 220ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .nudge-x {
+      transform: translateX(3px);
+    }
+  }
+
+  /* Accordion panel: animates grid rows, so content height is never
+     measured in JS and SSR/CSR markup is identical. */
+  .acc-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 340ms var(--ease-in-out),
+      visibility 0s linear 340ms;
+  }
+  .acc-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 340ms var(--ease-in-out),
+      visibility 0s linear 0s;
+  }
+  .acc-panel > * {
+    overflow: hidden;
+    min-height: 0;
+  }
+  .acc-panel > * > * {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity 200ms ease,
+      transform 300ms var(--ease-out);
+  }
+  .acc-panel[data-open="true"] > * > * {
+    opacity: 1;
+    transform: none;
+    transition-delay: 80ms;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Dashboard: layout follows the dashboard's own width, not the viewport,
+     so the same component works in the hero column and full width. */
+  .dash {
+    container-type: inline-size;
+    --chart-grid: rgba(255, 255, 255, 0.07);
+    --chart-baseline: rgba(255, 255, 255, 0.18);
+    --chart-axis: #9ca1a9;
+    --chart-crosshair: rgba(255, 255, 255, 0.32);
+    --chart-surface: var(--ink-2);
+  }
+  @container (min-width: 560px) {
+    .dash .dash-kpis {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @container (min-width: 600px) {
+    .dash .dash-charts {
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      column-gap: 2rem;
+    }
   }
 }
 
-@layer utilities {
-  .grid-pattern {
-    background-image: linear-gradient(
-        rgba(255, 255, 255, 0.04) 1px,
-        transparent 1px
-      ),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-    background-size: 48px 48px;
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+
+/* Page entrance (template.tsx). Runs on first paint without JavaScript and
+   never hides content after hydration. */
+@keyframes page-in {
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 10px, 0);
   }
-  .text-balance {
-    text-wrap: balance;
+  to {
+    opacity: 1;
+    transform: none;
   }
+}
+@keyframes enter {
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes enter-panel {
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 28px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-in 420ms var(--ease-out) both;
+}
+.enter {
+  animation: enter 900ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.enter-panel {
+  animation: enter-panel 1100ms var(--ease-out) both;
+  animation-delay: var(--d, 120ms);
+}
+
+/* Scroll reveal. The observer (components/motion/RevealObserver.tsx) only
+   marks elements that start BELOW the viewport as "pending", so nothing
+   already on screen ever disappears, and nothing is hidden without JS. */
+[data-rv="pending"] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+[data-rv="in"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 900ms var(--ease-out);
+  transition-delay: var(--rv-delay, 0ms);
+}
+
+/* Language switch / route refresh: hold the frame at reduced opacity. */
+main[data-pending="true"] {
+  opacity: 0.55;
+  transition: opacity 160ms ease;
+}
+main {
+  transition: opacity 240ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .page-enter,
+  .enter,
+  .enter-panel {
+    animation: page-in 1ms linear both;
+  }
+  [data-rv="pending"] {
+    transform: none;
+  }
+  [data-rv="in"] {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+  .lift,
+  .press,
+  .nudge-x,
+  .acc-panel,
+  .acc-panel > * > * {
+    transition-duration: 1ms !important;
+  }
+  .press:active {
+    transform: none;
   }
 }

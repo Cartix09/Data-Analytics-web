@@ -1,30 +1,34 @@
 import Link from "next/link";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary-dark" | "secondary-light" | "ghost-dark" | "ghost-light";
+/**
+ * primary   ink fill, for light surfaces
+ * accent    brand cyan fill, for dark surfaces
+ * secondary hairline outline on light
+ * outline-dark hairline outline on dark
+ * link      text link with arrow
+ */
+type Variant = "primary" | "accent" | "secondary" | "outline-dark" | "link" | "link-dark";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap rounded-md transition-all duration-200 ease-out-soft active:scale-[0.98] focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed";
+  "group press inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium leading-none transition-[background-color,color,border-color,box-shadow,transform] duration-200 disabled:pointer-events-none disabled:opacity-50";
 
 const sizes: Record<Size, string> = {
-  sm: "text-sm px-4 py-2.5 h-10",
-  md: "text-sm px-6 py-3.5 h-12",
-  lg: "text-base px-8 py-4 h-14",
+  sm: "h-9 rounded-md px-3.5 text-[13px]",
+  md: "h-11 rounded-md px-5 text-[14.5px]",
+  lg: "h-12 rounded-md px-6 text-[15px]",
 };
 
 const variants: Record<Variant, string> = {
-  primary:
-    "bg-accent text-text-on-light hover:bg-accent-strong hover:text-white shadow-[0_4px_24px_-8px_rgba(34,211,238,0.4)]",
-  "secondary-dark":
-    "bg-transparent text-text-on-dark border border-white/30 hover:bg-white hover:text-text-on-light hover:border-white",
-  "secondary-light":
-    "bg-transparent text-text-on-light border border-text-on-light/20 hover:bg-text-on-light hover:text-text-on-dark hover:border-text-on-light",
-  "ghost-dark":
-    "bg-transparent text-text-on-dark hover:text-accent",
-  "ghost-light":
-    "bg-transparent text-text-on-light hover:text-accent-strong",
+  primary: "bg-ink text-fg-inverse hover:bg-ink-3 shadow-[0_1px_0_rgba(255,255,255,0.06)_inset]",
+  accent: "bg-accent text-ink hover:bg-[#62d5e4]",
+  secondary: "border border-line-strong bg-transparent text-fg hover:border-fg/40 hover:bg-white",
+  "outline-dark": "border border-white/20 bg-white/[0.02] text-fg-inverse hover:border-white/40 hover:bg-white/[0.06]",
+  link: "h-auto rounded-sm px-0 text-accent-ink underline-offset-4 hover:underline",
+  "link-dark": "h-auto rounded-sm px-0 text-fg-inverse underline-offset-4 hover:underline",
 };
 
 interface CommonProps {
@@ -32,6 +36,8 @@ interface CommonProps {
   size?: Size;
   className?: string;
   children: ReactNode;
+  /** Trailing arrow; nudges on hover. "external" shows a diagonal arrow. */
+  arrow?: boolean | "external";
 }
 
 interface ButtonProps extends CommonProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
@@ -41,53 +47,49 @@ interface ButtonProps extends CommonProps, Omit<ButtonHTMLAttributes<HTMLButtonE
 interface LinkProps extends CommonProps {
   href: string;
   external?: boolean;
+  "aria-label"?: string;
 }
 
 export type AnyButtonProps = ButtonProps | LinkProps;
 
-export const Button = forwardRef<HTMLButtonElement, AnyButtonProps>(function Button(
-  props,
-  ref
-) {
-  const { variant = "primary", size = "md", className, children } = props;
-  const classes = cn(base, sizes[size], variants[variant], className);
+export const Button = forwardRef<HTMLButtonElement, AnyButtonProps>(function Button(props, ref) {
+  const { variant = "primary", size = "md", className, children, arrow } = props;
+  const isLink = variant === "link" || variant === "link-dark";
+  const classes = cn(base, isLink ? "h-auto px-0 text-[14.5px]" : sizes[size], variants[variant], className);
+  const Icon = arrow === "external" ? ArrowUpRight : ArrowRight;
+  const content = (
+    <>
+      <span>{children}</span>
+      {arrow ? <Icon className="nudge-x h-4 w-4 shrink-0" aria-hidden /> : null}
+    </>
+  );
 
   if ("href" in props && props.href) {
-    const isExternal = props.external || props.href.startsWith("http");
-    if (isExternal) {
+    const isExternal = props.external || /^https?:/.test(props.href);
+    if (isExternal || props.href.startsWith("mailto:")) {
       return (
         <a
           href={props.href}
           className={classes}
-          target="_blank"
-          rel="noopener noreferrer"
+          aria-label={props["aria-label"]}
+          {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         >
-          {children}
+          {content}
         </a>
       );
     }
     return (
-      <Link href={props.href} className={classes}>
-        {children}
+      <Link href={props.href} className={classes} aria-label={props["aria-label"]}>
+        {content}
       </Link>
     );
   }
 
-  // Strip non-DOM props before spreading on <button>. Includes optional
-  // `href` / `external` that may have been passed when callers couldn't
-  // confidently provide a URL - we still render a button in that case.
-  const {
-    variant: _v,
-    size: _s,
-    className: _c,
-    children: _ch,
-    href: _href,
-    external: _ext,
-    ...rest
-  } = props as ButtonProps & { href?: string; external?: boolean };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { variant: _v, size: _s, className: _c, children: _ch, arrow: _a, href: _h, ...rest } = props as ButtonProps;
   return (
     <button ref={ref} className={classes} {...rest}>
-      {children}
+      {content}
     </button>
   );
 });

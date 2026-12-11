@@ -5,31 +5,17 @@ interface Props {
   variant?: "light" | "dark";
   href?: string | null;
   className?: string;
-  showTagline?: boolean;
+  /** Accessible name; must contain the visible word "ANLYTICS". */
+  label?: string;
 }
 
-export function Logo({ variant = "light", href = "/", className, showTagline = false }: Props) {
-  const stroke = variant === "light" ? "#FAFAFA" : "#0A0A0B";
-  const text = variant === "light" ? "text-text-on-dark" : "text-text-on-light";
-  const muted = variant === "light" ? "text-muted-dark" : "text-muted-light";
-
+/** The existing ANLYTICS mark and wordmark, unchanged in design. */
+export function Logo({ variant = "light", href = "/", className, label = "ANLYTICS home" }: Props) {
+  const stroke = variant === "light" ? "#F3F3F1" : "#0B0C0E";
   const inner = (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
-      <span
-        aria-hidden
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md"
-        style={{ background: stroke + "12" }}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={stroke}
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
+    <span className={cn("inline-flex select-none items-center gap-2.5", className)}>
+      <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-md" style={{ background: `${stroke}14` }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="2.5" y="2.5" width="19" height="19" rx="3" />
           <path d="M5 16l4-5 3.2 3.5L18 7" />
           <path d="M14 7h4v4" />
@@ -39,20 +25,12 @@ export function Logo({ variant = "light", href = "/", className, showTagline = f
           <path d="M15 13.5h2v5.5h-2z" fill={stroke} stroke="none" />
         </svg>
       </span>
-      <span className={cn("flex flex-col leading-none", text)}>
-        <span className="text-[15px] font-bold tracking-[0.16em]">ANLYTICS</span>
-        {showTagline ? (
-          <span className={cn("mt-1 text-[9px] font-semibold tracking-[0.22em]", muted)}>
-            DATA ANALYTICS &amp; INSIGHTS
-          </span>
-        ) : null}
-      </span>
+      <span className={cn("text-[14.5px] font-bold leading-none tracking-[0.16em]", variant === "light" ? "text-fg-inverse" : "text-fg")}>ANLYTICS</span>
     </span>
   );
-
   if (href === null) return inner;
   return (
-    <Link href={href} aria-label="ANLYTICS - home" className="inline-flex">
+    <Link href={href} aria-label={label} className="inline-flex rounded-md">
       {inner}
     </Link>
   );
