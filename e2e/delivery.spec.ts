@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { setLocale } from "./helpers";
 
 /**
- * Email delivery, confirmations, the enquiry log and the shared rate limit,
+ * Email delivery, confirmations, the enquiry log and the rate limit,
  * end to end against e2e/mock-services.mjs (nothing is really sent).
  * Skipped unless the mock runs and the app was started against it.
  */
@@ -10,7 +10,7 @@ const MOCK = "http://127.0.0.1:4010";
 type Mail = { to: string[]; subject: string; html: string; text: string; reply_to?: string[]; idempotencyKey?: string; tags?: { name: string; value: string }[] };
 type Hook = Record<string, string>;
 
-async function messages(): Promise<{ emails: Mail[]; hooks: Hook[]; keys: string[] }> {
+async function messages(): Promise<{ emails: Mail[]; hooks: Hook[] }> {
   return (await fetch(`${MOCK}/__messages`)).json();
 }
 const ip = () => `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
@@ -133,7 +133,7 @@ test.describe("delivery", () => {
     await expect(page.getByText("Enquiry received.")).toHaveCount(0);
   });
 
-  test("rate limit is shared and stores no personal data", async ({ request }) => {
+  test("rate limit applies across requests", async ({ request }) => {
     const headers = { "x-forwarded-for": ip() };
     const statuses: number[] = [];
     for (let i = 0; i < 6; i++) {
@@ -142,9 +142,7 @@ test.describe("delivery", () => {
     }
     expect(statuses.slice(0, 5).every((s) => s === 400)).toBeTruthy();
     expect(statuses[5]).toBe(429);
-    const { keys } = await messages();
-    expect(keys.some((k) => k.startsWith("anl:rl:"))).toBeTruthy();
-    expect(keys.join(" ")).not.toMatch(/@|198\.51\.100/);
+    // The stored keys are hashed: checked against D1 in e2e/worker/platform.spec.ts.
   });
 
   test("honeypot submissions are dropped silently", async ({ request }) => {
