@@ -7,6 +7,7 @@ import { LOCALE_COOKIE, LOCALE_MAX_AGE, isLocale } from "@/lib/locale";
  */
 export function middleware(req: NextRequest) {
   const lang = req.nextUrl.searchParams.get("lang");
+  if (lang === null) return NextResponse.next();
   const url = req.nextUrl.clone();
   url.searchParams.delete("lang");
   const res = NextResponse.redirect(url, 307);
