@@ -1,37 +1,35 @@
 import { notFound, redirect } from "next/navigation";
 import { ContactLink } from "@/components/forms/FormStatus";
-import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, ExternalLink } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
 import { getPageDict, getSiteConfig } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
-import { requireStudent } from "@/lib/portal/guard";
-import { studentCourses } from "@/lib/portal/data";
-import { toEmbed } from "@/lib/portal/video";
+import { requirePortalUser } from "@/lib/server/portal-guard";
+import { lessonView } from "@/lib/server/learning";
+import { toEmbed } from "@/lib/video";
 import { PortalHero } from "@/components/learn/PortalHero";
 import { MarkComplete } from "@/components/learn/Progress";
+import { VideoPlayer } from "@/components/learn/VideoPlayer";
+import { Markdown } from "@/components/learn/Markdown";
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
 
 export const generateMetadata = () => pageMetadata("learn", "/learn", { noindex: true });
 
+const sizeLabel = (n: number | null) => (!n ? "" : n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
 export default async function LessonPage({ params }: { params: Promise<{ courseSlug: string; moduleSlug: string; lessonSlug: string }> }) {
-  const email = await requireStudent();
+  const user = await requirePortalUser();
   const { courseSlug, moduleSlug, lessonSlug } = await params;
   const locale = await getLocale();
-  const [dict, site, courses] = await Promise.all([getPageDict(locale), getSiteConfig(), studentCourses(email, locale)]);
-  const course = courses.find((c) => c.slug === courseSlug);
-  const mod = course?.modules.find((m) => m.slug === moduleSlug);
-  if (!course || !mod) notFound();
+  const [dict, site, view] = await Promise.all([getPageDict(locale), getSiteConfig(), lessonView(user, courseSlug, moduleSlug, lessonSlug, locale)]);
   // Locked module: no lesson data is rendered at all.
-  if (!mod.unlocked) redirect(`/learn/${course.slug}/${mod.slug}`);
-  const idx = mod.lessons.findIndex((l) => l.slug === lessonSlug);
-  const lesson = mod.lessons[idx];
-  if (!lesson) notFound();
+  if (view === "locked") redirect(`/learn/${courseSlug}/${moduleSlug}`);
+  if (!view) notFound();
 
   const t = dict.learn;
-  const embed = toEmbed(lesson.videoUrl);
-  const prev = mod.lessons[idx - 1];
-  const next = mod.lessons[idx + 1];
+  const { course, module: mod, lesson, resources, prev, next } = view;
+  const embed = toEmbed(lesson.videoUrl ?? undefined);
   const base = `/learn/${course.slug}/${mod.slug}`;
 
   return (
@@ -43,8 +41,10 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
       />
       <Section tone="paper" spacing="tight">
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            {embed ? (
+          <div className="min-w-0 lg:col-span-8">
+            {lesson.hasPrivateVideo ? (
+              <VideoPlayer lessonId={lesson.id} start={lesson.positionSeconds} title={lesson.title} errorLabel={t.lesson.videoError} />
+            ) : embed ? (
               <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-ink shadow-card">
                 <iframe
                   src={embed}
@@ -58,22 +58,29 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
               </div>
             ) : lesson.videoUrl ? (
               <div className="rounded-xl border border-line bg-white p-6">
-                <p className="text-[15px] text-fg-muted">{t.lesson.externalVideo}</p>
+                <p className="text-[15px] text-fg-muted">{lesson.type === "external" ? lesson.summary || t.lesson.externalVideo : t.lesson.externalVideo}</p>
                 <Button href={lesson.videoUrl} className="mt-4" arrow="external">
-                  {t.lesson.openVideo}
+                  {lesson.type === "external" ? t.lesson.openLink : t.lesson.openVideo}
                 </Button>
               </div>
-            ) : (
+            ) : lesson.type === "video" ? (
               <div className="rounded-xl border border-dashed border-line-strong bg-white p-6 text-[15px] text-fg-muted">{t.lesson.noVideo}</div>
-            )}
-            {lesson.description ? <p className="mt-6 max-w-prose text-[16.5px] leading-relaxed text-fg-muted">{lesson.description}</p> : null}
+            ) : null}
+
+            {lesson.summary && lesson.type !== "external" ? <p className="mt-6 max-w-prose text-[16.5px] leading-relaxed text-fg-muted">{lesson.summary}</p> : null}
+            {lesson.body ? (
+              <div className={lesson.hasPrivateVideo || embed || lesson.videoUrl ? "mt-8" : ""}>
+                <Markdown source={lesson.body} />
+              </div>
+            ) : null}
+
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <MarkComplete id={`${course.slug}/${mod.slug}/${lesson.slug}`} label={t.lesson.markComplete} doneLabel={t.lesson.completed} />
+              <MarkComplete lessonId={lesson.id} done={lesson.completed} label={t.lesson.markComplete} doneLabel={t.lesson.completed} savingLabel={t.lesson.saving} errorLabel={t.lesson.saveError} />
               <span className="text-[13px] text-fg-subtle">{t.lesson.progressNote}</span>
             </div>
             <nav className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-2" aria-label={t.course.modules}>
               {prev ? (
-                <a href={`${base}/${prev.slug}`} className="lift group rounded-lg border border-line bg-white p-4">
+                <a href={prev.href} className="lift group rounded-lg border border-line bg-white p-4">
                   <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-muted">
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {t.lesson.previous}
                   </span>
@@ -83,7 +90,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
                 <span />
               )}
               {next ? (
-                <a href={`${base}/${next.slug}`} className="lift group rounded-lg border border-line bg-white p-4 text-right">
+                <a href={next.href} className="lift group rounded-lg border border-line bg-white p-4 text-right">
                   <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-muted">
                     {t.lesson.next} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                   </span>
@@ -93,18 +100,22 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
             </nav>
           </div>
           <aside className="space-y-4 lg:col-span-4">
-            {lesson.materials.length ? (
+            {resources.length ? (
               <div className="rounded-xl border border-line bg-white p-6">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t.lesson.materials}</p>
                 <ul className="mt-4 space-y-2">
-                  {lesson.materials.map((m) => (
-                    <li key={m.url}>
-                      <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-md border border-line px-3.5 py-3 text-[14.5px] hover:border-line-strong">
-                        <span className="flex items-center gap-2.5">
-                          <FileText className="h-4 w-4 text-accent-ink" aria-hidden />
-                          {m.title}
+                  {resources.map((r) => (
+                    <li key={r.id}>
+                      <a
+                        href={r.kind === "file" ? `/api/learn/file/${r.id}` : (r.url ?? "#")}
+                        {...(r.kind === "link" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                        className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-line px-3.5 py-3 text-[14.5px] hover:border-line-strong"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate">{r.title}</span>
+                          {r.kind === "file" && r.size ? <span className="block text-[12.5px] text-fg-subtle">{sizeLabel(r.size)}</span> : null}
                         </span>
-                        <ExternalLink className="h-3.5 w-3.5 text-fg-subtle" aria-hidden />
+                        {r.kind === "file" ? <Download className="h-4 w-4 shrink-0 text-accent-ink" aria-label={t.lesson.download} /> : <ExternalLink className="h-3.5 w-3.5 shrink-0 text-fg-subtle" aria-hidden />}
                       </a>
                     </li>
                   ))}

@@ -1,9 +1,10 @@
-import { getLocale, getDict } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n";
+import { getUiDict } from "@/lib/content";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 
 export default async function NotFound() {
-  const t = getDict(await getLocale()).notFound;
+  const t = (await getUiDict(await getLocale())).notFound;
   return (
     <main id="main" className="surface-dark relative flex min-h-[100dvh] flex-col overflow-hidden">
       <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />

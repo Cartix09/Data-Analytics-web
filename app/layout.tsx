@@ -3,13 +3,14 @@ import "./globals.css";
 import { JsonLd, organizationLd, websiteLd } from "@/lib/jsonld";
 import { site } from "@/content/site";
 import { getDict, getLocale } from "@/lib/i18n";
+import { getUiDict } from "@/lib/content";
 import { RevealObserver } from "@/components/motion/RevealObserver";
 import { preloadFonts } from "@/lib/fonts";
 import { OG_IMAGE } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  const d = getDict(locale).meta;
+  const d = (await getUiDict(locale)).meta;
   return {
     metadataBase: new URL(site.url),
     title: { default: d.siteTitle, template: `%s · ${site.name}` },

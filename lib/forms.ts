@@ -5,7 +5,10 @@ import type { z } from "zod";
 import { inboxConfigured, sendEmail, senderVerified } from "@/lib/email";
 import { confirmationEmail, internalEmail, type Block, type Row } from "@/lib/email-templates";
 import { logEnquiry, webhookConfigured } from "@/lib/enquiry-log";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { afterResponse, hasDb } from "@/lib/server/db";
+import { storeEnquiry, notifyTeam } from "@/lib/server/enquiries";
+import { authConfigured } from "@/lib/server/auth";
 import { getDict } from "@/lib/i18n";
 import { site } from "@/content/site";
 
@@ -34,10 +37,16 @@ export interface Submission {
   confirm?: { kind: ConfirmKind; topic: string; rows: Row[]; blocks?: Block[] };
 }
 
-/** At least one channel can actually deliver a submission. */
+/**
+ * Someone will actually see a submission: a team inbox, the Sheets mirror,
+ * or the admin panel (database plus working staff sign-in).
+ */
 export function deliveryConfigured(): boolean {
-  return inboxConfigured() || webhookConfigured();
+  return inboxConfigured() || webhookConfigured() || (hasDb() && authConfigured());
 }
+
+/** Form bodies are small; anything larger is refused before parsing. */
+const MAX_BODY = 24_000;
 
 /** Short, readable reference, e.g. ANL-261211-7KQ2. */
 export function makeRef(d = new Date()): string {
@@ -49,25 +58,33 @@ export function makeRef(d = new Date()): string {
 
 /**
  * Shared handler for the public forms:
- *  - 5 submissions per minute per IP (global with the shared store)
+ *  - 5 submissions per minute per IP (persistent, in D1)
+ *  - bodies over 24 KB refused before parsing
  *  - honeypot field "website": bots fill it, humans never see it
  *  - zod validation; the response lists invalid fields
- *  - delivery to the team inbox (Resend) and/or the enquiry log (webhook);
- *    success only when at least one of them confirmed it
+ *  - with the database: stored first (success = committed), then the team
+ *    email and Sheets mirror in the background, outcome recorded for retry;
+ *    a repeated submissionId returns the original reference, no duplicate
+ *  - without it: delivery to the team inbox and/or the enquiry log, success
+ *    only when one of them confirmed it
  *  - an optional confirmation to the sender, never affecting the result
  *
- * With no channel configured, production answers 503 "notConfigured" (and
- * the pages show direct contact options instead of the form). Development
+ * With nothing configured, production answers 503 "notConfigured" (and the
+ * pages show direct contact options instead of the form). Development
  * writes the rendered email to a local outbox folder instead of sending.
  */
 export async function handleForm<T extends z.ZodTypeAny>(req: Request, schema: T, describe: (data: z.infer<T>) => Submission | Promise<Submission>) {
   const kindKey = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "form";
-  if (!(await rateLimit(`${kindKey}:${clientIp(req)}`, 5, 60_000))) {
+  if (!(await rateLimit(`form:${kindKey}:${clientIp(req.headers)}`, 5, 60_000))) {
     return NextResponse.json({ ok: false, error: "rateLimited" }, { status: 429 });
   }
+  const length = Number(req.headers.get("content-length") ?? 0);
+  if (length > MAX_BODY) return NextResponse.json({ ok: false, error: "invalid" }, { status: 413 });
   let body: unknown;
   try {
-    body = await req.json();
+    const text = await req.text();
+    if (text.length > MAX_BODY) return NextResponse.json({ ok: false, error: "invalid" }, { status: 413 });
+    body = JSON.parse(text);
   } catch {
     return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
   }
@@ -78,9 +95,44 @@ export async function handleForm<T extends z.ZodTypeAny>(req: Request, schema: T
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "invalid", issues: parsed.error.flatten().fieldErrors }, { status: 400 });
   }
+  // The browser sends the same id when it retries one submission, so a retry never creates a duplicate.
+  const rawKey = (body as { submissionId?: unknown }).submissionId;
+  const submissionKey = typeof rawKey === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawKey) ? `${kindKey}:${rawKey}` : null;
 
   const s = await describe(parsed.data);
   const ref = makeRef();
+
+  if (hasDb()) {
+    // Durable storage first: success means the enquiry is in the database.
+    let stored: Awaited<ReturnType<typeof storeEnquiry>>;
+    try {
+      stored = await storeEnquiry({
+        ref,
+        submissionKey,
+        kind: s.kind,
+        name: s.contact?.name,
+        email: s.contact?.email,
+        locale: s.locale,
+        page: s.page,
+        fields: s.log ?? {},
+        details: { label: s.label, subject: s.subject, headline: s.headline, rows: s.rows, blocks: s.blocks ?? [] },
+      });
+    } catch (err) {
+      console.error("[forms] Could not store the submission:", (err as Error).message);
+      return NextResponse.json({ ok: false, error: "generic" }, { status: 503 });
+    }
+    if (!stored.duplicate) {
+      afterResponse(
+        (async () => {
+          await notifyTeam(stored.id);
+          if (s.confirm && s.contact?.email && senderVerified()) await sendConfirmation(s, stored.ref);
+        })()
+      );
+    }
+    return NextResponse.json({ ok: true, ref: stored.ref });
+  }
+
+  // Without a database (for example the old Vercel deployment): deliver directly.
   const receivedAt = new Date();
   const internal = internalEmail({
     label: s.label,
@@ -98,7 +150,7 @@ export async function handleForm<T extends z.ZodTypeAny>(req: Request, schema: T
   });
   const subject = `[ANLYTICS] ${s.subject} · ${ref}`;
 
-  if (!deliveryConfigured()) {
+  if (!inboxConfigured() && !webhookConfigured()) {
     if (process.env.NODE_ENV !== "production") {
       await writeDevOutbox(ref, subject, internal.html);
       return NextResponse.json({ ok: true, ref, dev: true });

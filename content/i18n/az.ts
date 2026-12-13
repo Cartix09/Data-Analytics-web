@@ -764,6 +764,7 @@ export const az: Dictionary = {
       used: "Bu giriş linki artıq istifadə olunub. Aşağıdan yenisini istəyin.",
       rateLimited: "Həddindən çox sorğu göndərildi. Bir neçə dəqiqə gözləyib yenidən cəhd edin.",
       invalidEmail: "Zəhmət olmasa, düzgün e-poçt ünvanı daxil edin.",
+      suspended: "Bu hesab dayandırılıb. Zəhmət olmasa, bizimlə əlaqə saxlayın.",
     },
     dashboard: {
       welcome: "Yenidən xoş gəlmisiniz.",
@@ -780,9 +781,11 @@ export const az: Dictionary = {
       notInEnrollment: "Qeydiyyatınıza daxil deyil.",
       requestAccess: "Giriş barədə soruşun",
       accessUntil: "Giriş müddəti:",
+      recent: "Qaldığınız yerdən davam edin",
+      staffNote: "Portala komanda üzvü kimi baxırsınız: bütün dərc olunmuş modullar sizin üçün açıqdır.",
     },
     course: { backToPortal: "Portala qayıdın", modules: "Modullar" },
-    module: { lessons: "{n} dərs", backToCourse: "Kursa qayıdın" },
+    module: { lessons: "{n} dərs", backToCourse: "Kursa qayıdın", empty: "Bu modulun dərsləri hazırlanır.", complete: "{b} dərsdən {a}-i tamamlanıb" },
     lesson: {
       materials: "Materiallar",
       noVideo: "Bu dərsin videosu yoxdur. Aşağıdakı materiallardan istifadə edin.",
@@ -792,8 +795,13 @@ export const az: Dictionary = {
       completed: "Tamamlandı",
       previous: "Əvvəlki dərs",
       next: "Növbəti dərs",
-      progressNote: "İrəliləyiş bu cihazda saxlanılır.",
-      types: { video: "Video", reading: "Oxu", worksheet: "İş vərəqi", quiz: "Test", project: "Layihə" },
+      progressNote: "İrəliləyişiniz hesabınızda saxlanılır və bütün cihazlarda görünür.",
+      types: { video: "Video", text: "Oxu", download: "Yükləmə", external: "Xarici resurs" },
+      download: "Yükləyin",
+      openLink: "Linki açın",
+      videoError: "Video yüklənmədi. İnternet bağlantınızı yoxlayıb səhifəni yeniləyin.",
+      saving: "Saxlanılır...",
+      saveError: "Saxlamaq alınmadı. Yenidən cəhd edin.",
       help: "Dərslə bağlı köməyə ehtiyacınız var? Yazın:",
     },
     verify: {
@@ -808,6 +816,9 @@ export const az: Dictionary = {
       body: "ANLYTICS tədris portalına daxil olmaq üçün aşağıdakı linkdən istifadə edin. Link bir dəfə işləyir və 15 dəqiqə ərzində etibarlıdır.",
       footer: "Bu sorğunu siz göndərməmisinizsə, bu məktuba məhəl qoymaya bilərsiniz.",
       button: "Portala daxil olun",
+      greetingName: "Salam, {name},",
+      inviteSubject: "ANLYTICS kursuna girişiniz",
+      inviteBody: "ANLYTICS tədris portalına girişiniz hazırdır. Daxil olmaq üçün aşağıdakı linkdən istifadə edin. Link bir dəfə işləyir və 7 gün etibarlıdır; sonra portalda istənilən vaxt yeni link istəyə bilərsiniz.",
     },
     denied: {
       title: "Bu modul qeydiyyatınıza daxil deyil.",
@@ -868,7 +879,7 @@ export const az: Dictionary = {
       sections: [
         {
           h: "Nələri toplayırıq",
-          p: "Mesaj göndərdikdə, kursa müraciət etdikdə, gözləmə siyahısına yazıldıqda, uyğun vaxtlarınızı bildirdikdə və ya bülletenə abunə olduqda daxil etdiyiniz məlumatları alırıq: adətən adınız, e-poçt ünvanınız və mesajınız. Tədris portalına daxil olduqda qeydiyyatınızı yoxlamaq üçün e-poçt ünvanınızı emal edirik.",
+          p: "Mesaj göndərdikdə, kursa müraciət etdikdə, gözləmə siyahısına yazıldıqda, uyğun vaxtlarınızı bildirdikdə və ya bülletenə abunə olduqda daxil etdiyiniz məlumatları alır və saxlayırıq: adətən adınız, e-poçt ünvanınız və mesajınız. Kursa qeydiyyatdan keçmisinizsə, hesab məlumatlarınızı, giriş icazəniz olan modulları, bizə edilən ödənişlərin qeydlərini və dərslər üzrə irəliləyişinizi saxlayırıq.",
         },
         {
           h: "Necə istifadə edirik",
@@ -880,7 +891,7 @@ export const az: Dictionary = {
         },
         {
           h: "Xidmət təminatçıları",
-          p: "Sayt Vercel-də yerləşir. Məzmun Sanity vasitəsilə idarə olunur. E-poçtlar e-poçt xidməti vasitəsilə göndərilir. Bu təminatçılar məlumatları bizim adımızdan emal edir.",
+          p: "Sayt, onun verilənlər bazası və kurs faylları Cloudflare-də yerləşir. E-poçtlar Resend vasitəsilə göndərilir. Bu təminatçılar məlumatları bizim adımızdan emal edir. Müraciətlər işgüzar əlaqə üçün faydalı olduğu müddətdə saxlanılır və istək əsasında silinir; kurs qeydləri girişiniz davam etdiyi müddətdə və mühasibat uçotu tələb etdiyi qədər saxlanılır.",
         },
         {
           h: "Hüquqlarınız",

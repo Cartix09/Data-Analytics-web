@@ -89,7 +89,7 @@ const enDict = {
     switchingLanguage: "Switching language",
   },
 
-  /** Only visible to editors previewing unpublished changes from the Studio. */
+  /** Only visible to the team previewing unpublished changes from the admin panel. */
   preview: {
     label: "Preview of unpublished changes",
     exit: "Exit preview",
@@ -763,6 +763,7 @@ const enDict = {
       used: "That sign-in link has already been used. Request a new one below.",
       rateLimited: "Too many requests. Please wait a few minutes and try again.",
       invalidEmail: "Please enter a valid email address.",
+      suspended: "This account is paused. Please contact us.",
     },
     dashboard: {
       welcome: "Welcome back.",
@@ -779,9 +780,11 @@ const enDict = {
       notInEnrollment: "Not included in your enrollment.",
       requestAccess: "Ask about access",
       accessUntil: "Access until",
+      recent: "Pick up where you left off",
+      staffNote: "You are viewing the portal as a member of the team: every published module is open to you.",
     },
     course: { backToPortal: "Back to portal", modules: "Modules" },
-    module: { lessons: "{n} lessons", backToCourse: "Back to course" },
+    module: { lessons: "{n} lessons", backToCourse: "Back to course", empty: "Lessons for this module are being prepared.", complete: "{a} of {b} complete" },
     lesson: {
       materials: "Materials",
       noVideo: "This lesson has no video. Use the materials below.",
@@ -791,8 +794,13 @@ const enDict = {
       completed: "Completed",
       previous: "Previous lesson",
       next: "Next lesson",
-      progressNote: "Progress is saved on this device.",
-      types: { video: "Video", reading: "Reading", worksheet: "Worksheet", quiz: "Quiz", project: "Project" },
+      progressNote: "Your progress is saved to your account, on every device.",
+      types: { video: "Video", text: "Reading", download: "Download", external: "External resource" },
+      download: "Download",
+      openLink: "Open link",
+      videoError: "The video could not be loaded. Check your connection and reload the page.",
+      saving: "Saving...",
+      saveError: "Could not save. Try again.",
       help: "Need help with a lesson? Email",
     },
     verify: {
@@ -807,6 +815,9 @@ const enDict = {
       body: "Use the link below to sign in to the ANLYTICS learning portal. It works once and expires in 15 minutes.",
       footer: "If you did not request this, you can ignore this email.",
       button: "Sign in to the portal",
+      greetingName: "Hello {name},",
+      inviteSubject: "Your ANLYTICS course access",
+      inviteBody: "Your access to the ANLYTICS learning portal is ready. Use the link below to sign in. It works once and is valid for 7 days; after that you can request a new link on the portal at any time.",
     },
     denied: {
       title: "This module is not in your enrollment.",
@@ -867,7 +878,7 @@ const enDict = {
       sections: [
         {
           h: "What we collect",
-          p: "When you send a message, apply for a course, join a waitlist, share your availability or subscribe to the newsletter, we receive the details you enter: usually your name, email address and message. When you sign in to the learning portal, we process your email address to verify your enrollment.",
+          p: "When you send a message, apply for a course, join a waitlist, share your availability or subscribe to the newsletter, we receive and store the details you enter: usually your name, email address and message. If you are enrolled in a course, we keep your account details, the modules you have access to, records of payments made to us and your lesson progress.",
         },
         {
           h: "How we use it",
@@ -879,7 +890,7 @@ const enDict = {
         },
         {
           h: "Service providers",
-          p: "The website is hosted on Vercel. Content is managed in Sanity. Emails are delivered through an email provider. These providers process data on our behalf.",
+          p: "The website, its database and course files are hosted by Cloudflare. Emails are delivered through Resend. These providers process data on our behalf. Enquiries are kept while they are useful for the business relationship and deleted on request; course records are kept for as long as you have access and as required for accounting.",
         },
         {
           h: "Your rights",

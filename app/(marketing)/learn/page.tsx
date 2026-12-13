@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { ContactLink } from "@/components/forms/FormStatus";
-import { Lock, LogOut } from "lucide-react";
+import { Lock, LogOut, PlayCircle } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
 import { getPageDict, getSiteConfig } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { fmt } from "@/lib/locale";
-import { sessionEmail } from "@/lib/auth/session";
-import { portalMode } from "@/lib/portal/config";
-import { studentCourses } from "@/lib/portal/data";
+import { currentUser, signInAvailable } from "@/lib/server/auth";
+import { portalCourses, recentLesson } from "@/lib/server/learning";
 import { signOut } from "@/app/actions/portal";
 import { PortalHero } from "@/components/learn/PortalHero";
 import { SignInForm } from "@/components/learn/SignInForm";
-import { ProgressSummary } from "@/components/learn/Progress";
+import { ProgressBar } from "@/components/learn/Progress";
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -20,20 +19,19 @@ export const generateMetadata = () => pageMetadata("learn", "/learn", { noindex:
 
 export default async function LearnPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const locale = await getLocale();
-  const [{ error }, dict, site] = await Promise.all([searchParams, getPageDict(locale), getSiteConfig()]);
+  const [{ error }, dict, site, user] = await Promise.all([searchParams, getPageDict(locale), getSiteConfig(), currentUser()]);
   const t = dict.learn;
-  const mode = portalMode();
-  const email = mode === "off" ? null : await sessionEmail();
+  const available = signInAvailable();
 
   /* -------- Signed out -------- */
-  if (!email) {
-    const linkError = error === "expired" || error === "invalid" || error === "used" ? t.errors[error] : null;
+  if (!user) {
+    const linkError = error === "expired" || error === "invalid" || error === "used" || error === "suspended" ? t.errors[error] : null;
     return (
       <>
-        <PortalHero kicker={t.eyebrow} title={mode === "off" ? t.signIn.notConfiguredTitle : t.signIn.title} subtitle={mode === "off" ? t.signIn.notConfiguredBody : t.signIn.subtitle} />
+        <PortalHero kicker={t.eyebrow} title={available ? t.signIn.title : t.signIn.notConfiguredTitle} subtitle={available ? t.signIn.subtitle : t.signIn.notConfiguredBody} />
         <Section tone="paper" spacing="tight">
           <div className="mx-auto max-w-[30rem]">
-            {mode === "off" ? (
+            {!available ? (
               <Button href="/login" size="lg" arrow>
                 {t.signIn.hubCta}
               </Button>
@@ -45,7 +43,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                   </p>
                 ) : null}
                 <SignInForm t={t.signIn} errors={t.errors} />
-                {mode === "demo" ? <p className="mt-6 rounded-md bg-paper-2 px-3.5 py-3 text-[13px] text-fg-muted">{t.signIn.devNote}</p> : null}
+                {process.env.NODE_ENV === "development" ? <p className="mt-6 rounded-md bg-paper-2 px-3.5 py-3 text-[13px] text-fg-muted">{t.signIn.devNote}</p> : null}
               </div>
             )}
             <p className="mt-6 text-[14px] leading-relaxed text-fg-muted">
@@ -59,7 +57,9 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   }
 
   /* -------- Signed in -------- */
-  const courses = await studentCourses(email, locale);
+  const courses = await portalCourses(user, locale);
+  const recent = await recentLesson(user, courses);
+  const staff = courses.some((c) => c.staff);
   return (
     <>
       <PortalHero
@@ -67,7 +67,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
         title={t.dashboard.welcome}
         subtitle={
           <p>
-            {t.dashboard.signedInAs} <span className="font-medium text-fg-inverse">{email}</span>
+            {t.dashboard.signedInAs} <span className="font-medium text-fg-inverse">{user.email}</span>
           </p>
         }
         aside={
@@ -92,11 +92,21 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <div className="space-y-6">
-            <p className="max-w-2xl text-[15.5px] text-fg-muted">{t.dashboard.intro}</p>
+            {staff ? <p className="max-w-2xl rounded-md border border-accent/30 bg-accent-wash px-4 py-3 text-[14px] text-accent-ink">{t.dashboard.staffNote}</p> : <p className="max-w-2xl text-[15.5px] text-fg-muted">{t.dashboard.intro}</p>}
+            {recent ? (
+              <Link href={`/learn/${recent.course.slug}/${recent.module.slug}/${recent.lesson.slug}`} className="lift flex items-center gap-4 rounded-xl border border-line bg-white p-5 sm:p-6">
+                <PlayCircle className="h-8 w-8 shrink-0 text-accent-ink" aria-hidden />
+                <span>
+                  <span className="block text-[12.5px] font-medium uppercase tracking-[0.08em] text-fg-subtle">{t.dashboard.recent}</span>
+                  <span className="mt-1 block text-[16px] font-medium">{recent.lesson.title}</span>
+                  <span className="block text-[13.5px] text-fg-muted">
+                    {recent.course.title} · {recent.module.title}
+                  </span>
+                </span>
+              </Link>
+            ) : null}
             {courses.map((c) => {
               const unlocked = c.modules.filter((m) => m.unlocked);
-              const lessonIds = unlocked.flatMap((m) => m.lessons.map((l) => `${c.slug}/${m.slug}/${l.slug}`));
-              const firstModule = unlocked[0];
               return (
                 <article key={c.slug} className="overflow-hidden rounded-xl border border-line bg-white">
                   <div className="grid gap-6 p-6 sm:p-8 md:grid-cols-[1fr_16rem] md:items-end">
@@ -105,12 +115,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                       {c.summary ? <p className="mt-3 text-[15.5px] text-fg-muted">{c.summary}</p> : null}
                       <p className="mt-3 text-[13.5px] text-fg-subtle">
                         {fmt(t.dashboard.modulesUnlocked, { a: unlocked.length, b: c.modules.length })}
-                        {c.accessEnd ? ` · ${t.dashboard.accessUntil} ${c.accessEnd}` : ""}
+                        {c.expiresOn ? ` · ${t.dashboard.accessUntil} ${c.expiresOn}` : ""}
                       </p>
                     </div>
                     <div>
-                      <ProgressSummary ids={lessonIds} template={t.dashboard.progress} />
-                      {firstModule ? (
+                      <ProgressBar value={c.completedCount} total={c.lessonCount} label={fmt(t.dashboard.progress, { a: c.completedCount, b: c.lessonCount })} />
+                      {unlocked.length ? (
                         <Button href={`/learn/${c.slug}`} className="mt-4 w-full" arrow>
                           {t.dashboard.continue}
                         </Button>
@@ -129,7 +139,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                             <span className="text-[13.5px] font-medium text-accent-ink">{t.dashboard.open}</span>
                           </Link>
                         ) : (
-                          <div className="flex items-center justify-between gap-4 px-6 py-4 sm:px-8">
+                          <Link href={`/learn/${c.slug}/${m.slug}`} className="flex items-center justify-between gap-4 px-6 py-4 sm:px-8">
                             <span className="flex items-baseline gap-4 text-fg-subtle">
                               <span className="tabular font-mono text-[12.5px]">{String(i + 1).padStart(2, "0")}</span>
                               <span className="text-[15.5px]">{m.title}</span>
@@ -137,7 +147,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                             <Chip tone="muted">
                               <Lock className="h-3 w-3" aria-hidden /> {t.dashboard.locked}
                             </Chip>
-                          </div>
+                          </Link>
                         )}
                       </li>
                     ))}

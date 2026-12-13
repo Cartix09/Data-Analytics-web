@@ -5,16 +5,19 @@ import "server-only";
  * ENQUIRY_WEBHOOK_URL, for example a Google Apps Script web app that appends
  * a row to a private Google Sheet (see docs/enquiry-sheet.gs). The sheet then
  * works as a free, private pipeline: New, Contacted, Qualified, Proposal
- * sent, Accepted, Closed. Nothing is stored in Sanity or on this server.
+ * sent, Accepted, Closed. Optional: every enquiry is stored in the database
+ * and managed in the admin panel (Enquiries); the sheet is only a mirror.
  *
  * The shared secret travels in the body because Apps Script cannot read
  * request headers. Use HTTPS (or a local http://localhost mock in tests).
  */
-const url = process.env.ENQUIRY_WEBHOOK_URL?.trim() ?? "";
-const secret = process.env.ENQUIRY_WEBHOOK_SECRET?.trim() ?? "";
+// Read per call: on Cloudflare the variables are available per request.
+const url = () => process.env.ENQUIRY_WEBHOOK_URL?.trim() ?? "";
+const secret = () => process.env.ENQUIRY_WEBHOOK_SECRET?.trim() ?? "";
 
 export function webhookConfigured(): boolean {
-  return !!secret && (/^https:\/\//.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url));
+  const u = url();
+  return !!secret() && (/^https:\/\//.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u));
 }
 
 export interface LogEntry {
@@ -40,10 +43,10 @@ export interface LogEntry {
 export async function logEnquiry(entry: LogEntry): Promise<boolean> {
   if (!webhookConfigured()) return false;
   try {
-    const res = await fetch(url, {
+    const res = await fetch(url(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret, ...entry }),
+      body: JSON.stringify({ secret: secret(), ...entry }),
       redirect: "follow",
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
