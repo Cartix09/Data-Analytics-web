@@ -1,0 +1,110 @@
+import "server-only";
+import { all, first } from "./db";
+import type { SessionUser } from "./auth";
+
+export interface CourseRow {
+  id: string;
+  slug: string;
+  status: "draft" | "published" | "archived";
+  position: number;
+  level: string;
+  format: string;
+  audience: string;
+  category: string | null;
+  featured: number;
+  enrolling: number;
+  instructor_id: string | null;
+  image_id: string | null;
+  content: string;
+  created_at: number;
+  updated_at: number;
+  published_at: number | null;
+}
+export interface ModuleRow {
+  id: string;
+  course_id: string;
+  slug: string;
+  position: number;
+  status: "draft" | "published" | "archived";
+  content: string;
+}
+export interface LessonRow {
+  id: string;
+  module_id: string;
+  slug: string;
+  position: number;
+  type: "video" | "text" | "download" | "external";
+  status: "draft" | "published" | "archived";
+  minutes: number | null;
+  video_media_id: string | null;
+  video_url: string | null;
+  content: string;
+  updated_at: number;
+}
+
+export const parseJson = <T = Record<string, unknown>>(s: string | null | undefined): T => {
+  try {
+    return (JSON.parse(s || "{}") ?? {}) as T;
+  } catch {
+    return {} as T;
+  }
+};
+export const enTitle = (content: string) => {
+  const c = parseJson<{ title?: { en?: string; az?: string } }>(content);
+  return c.title?.en?.trim() || c.title?.az?.trim() || "Untitled";
+};
+
+/** Courses this person may see in the admin panel. */
+export async function listCourses(user: SessionUser) {
+  const scope = user.role === "instructor" ? `WHERE c.instructor_id = ?` : "";
+  return all<CourseRow & { modules: number; lessons: number; students: number; instructor: string | null }>(
+    `SELECT c.*,
+       (SELECT COUNT(*) FROM course_modules m WHERE m.course_id = c.id AND m.status <> 'archived') AS modules,
+       (SELECT COUNT(*) FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id = c.id AND l.status <> 'archived') AS lessons,
+       (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id AND e.status = 'active') AS students,
+       (SELECT COALESCE(NULLIF(u.name, ''), u.email) FROM users u WHERE u.id = c.instructor_id) AS instructor
+     FROM courses c ${scope} ORDER BY CASE c.status WHEN 'archived' THEN 1 ELSE 0 END, c.position, c.created_at`,
+    ...(user.role === "instructor" ? [user.id] : [])
+  );
+}
+
+export const getCourse = (id: string) => first<CourseRow>(`SELECT * FROM courses WHERE id = ?`, id);
+export const getModule = (id: string) => first<ModuleRow>(`SELECT id, course_id, slug, position, status, content FROM course_modules WHERE id = ?`, id);
+export const getLesson = (id: string) =>
+  first<LessonRow & { course_id: string }>(
+    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.content, l.updated_at, m.course_id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
+    id
+  );
+
+export async function curriculum(courseId: string) {
+  const modules = await all<ModuleRow & { grants: number }>(
+    `SELECT m.id, m.course_id, m.slug, m.position, m.status, m.content, (SELECT COUNT(*) FROM enrollment_modules g WHERE g.module_id = m.id) AS grants FROM course_modules m WHERE m.course_id = ? ORDER BY m.position`,
+    courseId
+  );
+  const lessons = modules.length
+    ? await all<LessonRow & { resources: number }>(
+        `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.content, l.updated_at, (SELECT COUNT(*) FROM lesson_resources r WHERE r.lesson_id = l.id) AS resources
+           FROM lessons l WHERE l.module_id IN (SELECT id FROM course_modules WHERE course_id = ?) ORDER BY l.position`,
+        courseId
+      )
+    : [];
+  return modules.map((m) => ({ ...m, lessons: lessons.filter((l) => l.module_id === m.id) }));
+}
+
+export async function instructorOptions() {
+  const rows = await all<{ id: string; name: string; email: string; role: string }>(`SELECT id, name, email, role FROM users WHERE role IN ('owner', 'admin', 'instructor') AND status <> 'suspended' ORDER BY name, email`);
+  return rows.map((r) => ({ value: r.id, label: r.name ? `${r.name} (${r.email})` : r.email }));
+}
+
+export async function lessonResources(lessonId: string) {
+  return all<{ id: string; kind: "file" | "link"; title_en: string; title_az: string | null; url: string | null; media_id: string | null; filename: string | null; size: number | null; position: number }>(
+    `SELECT r.id, r.kind, r.title_en, r.title_az, r.url, r.media_id, m.filename, m.size, r.position FROM lesson_resources r LEFT JOIN media m ON m.id = r.media_id WHERE r.lesson_id = ? ORDER BY r.position`,
+    lessonId
+  );
+}
+
+export async function privateFiles(kind?: "video") {
+  return all<{ id: string; filename: string; size: number; kind: string; created_at: number }>(
+    `SELECT id, filename, size, kind, created_at FROM media WHERE bucket = 'private' AND status = 'ready' ${kind ? "AND kind = 'video'" : "AND kind <> 'video'"} ORDER BY created_at DESC LIMIT 300`
+  );
+}
