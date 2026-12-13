@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { site } from "@/content/site";
-import { getDict, getLocale } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n";
+import { getUiDict } from "@/lib/content";
 import type { Dictionary } from "@/content/i18n/en";
 
 type PageKey = keyof Dictionary["meta"]["pages"];
@@ -19,7 +20,7 @@ export async function pageMetadata(
   opts: { noindex?: boolean } = {}
 ): Promise<Metadata> {
   const locale = await getLocale();
-  const d = getDict(locale);
+  const d = await getUiDict(locale);
   const m = typeof page === "string" ? d.meta.pages[page] : page;
   const url = `${site.url}${path === "/" ? "" : path}`;
   const isHome = path === "/";

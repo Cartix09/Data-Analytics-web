@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -15,7 +16,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  images: { formats: ["image/avif", "image/webp"] },
+  // Images are served from R2 (/media/*) or /public at their uploaded size: no
+  // runtime optimizer on Workers, which also removes the Image API attack surface.
+  images: { unoptimized: true },
   webpack(config) {
     // Backport of a React hydration fix (see scripts/react-hydration-replay-fix.cjs).
     config.module.rules.push({
@@ -26,7 +29,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Corporate training moved from the course catalogue to its own B2B page.
-    return [{ source: "/courses/corporate-analytics-training", destination: "/corporate-training", permanent: true }];
+    return [
+      { source: "/courses/corporate-analytics-training", destination: "/corporate-training", permanent: true },
+      // The Sanity Studio was replaced by the admin panel.
+      { source: "/studio", destination: "/admin/login", permanent: false },
+      { source: "/studio/:path*", destination: "/admin/login", permanent: false },
+    ];
   },
   async headers() {
     return [
@@ -41,8 +49,19 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/learn", headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Private areas: never stored by shared caches, never indexed.
+      ...["/admin", "/admin/:path*", "/api/admin/:path*", "/api/learn/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      })),
     ];
   },
 };
 
 export default nextConfig;
+
+// Local Cloudflare bindings (D1, R2 in .wrangler/state) for `next dev`, read from wrangler.jsonc.
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();

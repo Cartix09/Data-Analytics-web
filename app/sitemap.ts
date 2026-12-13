@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { site } from "@/content/site";
 import { getAllCourseSlugs } from "@/lib/content";
 
+// Built per request from the published courses, so a newly published course is listed at once.
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const slugs = await getAllCourseSlugs();
   const routes = ["/", "/courses", ...slugs.map((s) => `/courses/${s}`), "/consulting", "/corporate-training", "/about", "/resources", "/contact", "/legal/privacy", "/legal/terms"];

@@ -1,5 +1,5 @@
 {
-  "name": "anlytics-web",
+  "name": "anlytics-pl",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,32 +8,55 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "node scripts/check-deploy-env.mjs && wrangler d1 migrations apply DB --remote && opennextjs-cloudflare deploy",
+    "deploy:preview": "node scripts/check-deploy-env.mjs && wrangler d1 migrations apply DB --remote --env preview && opennextjs-cloudflare deploy --env preview",
+    "upload": "node scripts/check-deploy-env.mjs && wrangler d1 migrations apply DB --remote && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts --env-file .dev.vars.example && node -e \"const f='cloudflare-env.d.ts',fs=require('fs');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/Service<typeof import\\(\\\"\\.\\/\\.open-next\\/worker\\\"\\)\\.default>/g,'Fetcher /* anlytics-pl */'))\"",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts seed",
+    "db:backup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts backup",
+    "db:restore": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts restore",
+    "admin:create-owner": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts create-owner",
     "test:e2e": "playwright test",
-    "cms:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/sanity-seed.ts"
+    "test:worker": "node scripts/e2e-worker.mjs"
   },
   "dependencies": {
-    "@sanity/vision": "^3.99.0",
     "lucide-react": "^0.460.0",
-    "next": "^15.0.3",
-    "next-sanity": "^9.12.3",
+    "next": "15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "sanity": "^3.99.0",
     "server-only": "0.0.1",
-    "styled-components": "^6.4.2",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.0",
     "@playwright/test": "1.65.2",
     "@types/node": "^22.9.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.1",
-    "eslint-config-next": "^15.0.3",
-    "groq-js": "1.30.2",
+    "eslint-config-next": "15.5.29",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "wrangler": "4.173.1"
+  },
+  "packageManager": "pnpm@10.11.1",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "workerd",
+      "unrs-resolver"
+    ],
+    "overrides": {
+      "next>postcss": "^8.5.23"
+    }
+  },
+  "engines": {
+    "node": ">=20.11"
   }
 }

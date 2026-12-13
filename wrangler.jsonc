@@ -1,0 +1,54 @@
+/**
+ * Cloudflare Worker for https://anlytics.pl, built with OpenNext.
+ * Version controlled so builds never depend on generated configuration.
+ *
+ *   pnpm run build:worker   Next.js build + OpenNext bundle (.open-next/)
+ *   pnpm run deploy         apply D1 migrations, then deploy to production
+ *                           (`pnpm deploy` without `run` is a different, built-in pnpm command)
+ *   pnpm preview            run the built Worker locally (workerd) with local D1/R2
+ *
+ * Resources (create once, see docs/CLOUDFLARE.md):
+ *   D1  anlytics          application data
+ *   R2  anlytics-media    public website images (served through /media/*)
+ *   R2  anlytics-private  course videos and resources (entitlement-checked)
+ * IDs are not secrets. Secrets are set with `wrangler secret put`, never here.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "anlytics-pl",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "anlytics-pl" }],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  "vars": {
+    "SITE_URL": "https://anlytics.pl"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "anlytics",
+      // Filled in by `wrangler d1 create anlytics` (or automatic provisioning on first deploy).
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "anlytics-media" },
+    { "binding": "PRIVATE_MEDIA", "bucket_name": "anlytics-private" }
+  ],
+  "env": {
+    /* A separate Worker with its own database and buckets, so preview builds never touch production data. */
+    "preview": {
+      "name": "anlytics-pl-preview",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "anlytics-pl-preview" }],
+      "vars": { "SITE_URL": "https://anlytics-pl-preview.SET-ME.workers.dev" },
+      "d1_databases": [{ "binding": "DB", "database_name": "anlytics-preview", "migrations_dir": "migrations" }],
+      "r2_buckets": [
+        { "binding": "MEDIA", "bucket_name": "anlytics-media-preview" },
+        { "binding": "PRIVATE_MEDIA", "bucket_name": "anlytics-private-preview" }
+      ]
+    }
+  }
+}

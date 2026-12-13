@@ -3,12 +3,18 @@ import { headers } from "next/headers";
 
 /**
  * Whether the current request arrived over HTTPS. Cookies are marked Secure
- * only then, so a plain-http preview (e.g. `pnpm start` opened from a phone
- * on the LAN) can still store the language and session cookies. On Vercel
- * every request is HTTPS (and HSTS is sent), so production cookies stay Secure.
+ * (and session cookies get the __Host- prefix) only then, so a plain-http
+ * preview (a local Worker preview, or `pnpm dev` opened from a phone on the
+ * LAN) can still keep the language and session cookies. On Cloudflare every
+ * production request is HTTPS (cf-visitor says so) and HSTS is sent.
  */
 export async function isSecureRequest(): Promise<boolean> {
-  const proto = (await headers()).get("x-forwarded-proto");
+  const h = await headers();
+  const visitor = h.get("cf-visitor");
+  if (visitor) return visitor.includes('"https"');
+  const proto = h.get("x-forwarded-proto");
   if (proto) return proto.split(",")[0].trim() === "https";
-  return process.env.NODE_ENV === "production";
+  const host = (h.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
+  const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local") || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host);
+  return !local;
 }
