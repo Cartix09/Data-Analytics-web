@@ -1,6 +1,6 @@
 /**
  * Shared content types. Both locales (content/data/en.ts, content/data/az.ts)
- * and the Sanity mappers (lib/content.ts) produce these shapes, so pages never
+ * and the database mappers (lib/content-merge.ts) produce these shapes, so pages never
  * need to know where the content came from.
  */
 

@@ -2,8 +2,9 @@ import type { ContentBundle } from "@/content/types";
 import { LINKS, STUDENT_HUB_LINKS } from "./shared";
 
 /**
- * English content collections. These are the fallback when Sanity has no
- * published document for a type, and the source used to seed Sanity.
+ * English content collections. These are the fallback when the database has
+ * no published section for a type, and the source used to seed the database
+ * (pnpm db:seed).
  */
 export const enContent: ContentBundle = {
   courses: [

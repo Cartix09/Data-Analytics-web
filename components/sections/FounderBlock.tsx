@@ -3,7 +3,7 @@ import type { Founder } from "@/content/types";
 import { Button } from "@/components/ui/Button";
 import { Kicker } from "@/components/ui/Kicker";
 import { Reveal } from "@/components/motion/Reveal";
-import { SanityImage } from "@/components/ui/SanityImage";
+import { MediaImage } from "@/components/ui/MediaImage";
 
 interface Props {
   founder: Founder;
@@ -36,7 +36,7 @@ export function FounderBlock({ founder, kicker, title, linkedinLabel, credential
           <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />
           <div className="relative">
             {founder.photo ? (
-              <SanityImage image={founder.photo} sizes="(min-width: 1024px) 420px, 100vw" className="aspect-[4/5] rounded-md object-cover" />
+              <MediaImage image={founder.photo} sizes="(min-width: 1024px) 420px, 100vw" className="aspect-[4/5] rounded-md object-cover" />
             ) : (
               <span aria-hidden className="block text-[88px] font-semibold leading-none tracking-[-0.06em] text-fg-inverse sm:text-[112px]">
                 {initials}

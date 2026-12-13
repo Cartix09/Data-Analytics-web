@@ -1,8 +1,8 @@
 /**
- * The pure half of the content layer: the one GROQ query the site runs and
- * the mapping from Sanity documents to page content, with the TypeScript
- * content as fallback for anything an editor has not filled in. No server
- * APIs here, so scripts/sanity-seed.ts can prove a seed reproduces the site.
+ * The pure half of the content layer: the mapping from stored website
+ * sections to page content, with the TypeScript content as fallback for
+ * anything an editor has not filled in. No server APIs here, so the seed
+ * (lib/cms/seed.ts) can prove it reproduces the site.
  */
 import { enContent } from "@/content/data/en";
 import { azContent } from "@/content/data/az";
@@ -51,7 +51,7 @@ const pickEnum = <T extends string>(v: unknown, allowed: T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 
 /* ---------------------------------------------------------------- */
-/* Raw Sanity shapes                                                 */
+/* Raw stored shapes                                                 */
 /* ---------------------------------------------------------------- */
 
 interface RawCourse {
@@ -144,31 +144,6 @@ export interface RawBundle {
     materials?: { title?: L<string>; description?: L<string>; url?: string; tag?: L<string> }[];
   } | null;
 }
-
-export const QUERY = /* groq */ `{
-  "settings": *[_id == "siteSettings"][0]{ email, bookingUrl, founderLinkedin, social },
-  "home": *[_id == "homepage"][0]{ eyebrow, h1, subhead, microTrust },
-  "courses": *[_type == "course" && published != false && defined(slug.current)] | order(order asc){
-    ..., "slug": slug.current
-  },
-  "services": *[_type == "service" && defined(slug.current)] | order(order asc){ ..., "slug": slug.current },
-  "functions": *[_type == "businessFunction" && defined(key)] | order(order asc){ ..., "services": services[]->slug.current },
-  "consulting": *[_id == "consultingPage"][0]{ hero, problems, engagementModels },
-  "training": *[_id == "trainingPage"][0]{ hero, benefits, topics, formats, steps },
-  "caseStudies": *[_type == "caseStudy" && approved == true && defined(slug.current)] | order(order asc){
-    ..., "slug": slug.current,
-    "images": images[]{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height }
-  },
-  "testimonials": *[_type == "testimonial" && approved == true] | order(order asc){ quote, name, role, company },
-  "faq": *[_type == "faqGroup"]{ slot, items },
-  "founder": *[_id == "founder"][0]{
-    ...,
-    "photo": photo{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height }
-  },
-  "posts": *[_type == "resourcePost"] | order(order asc),
-  "hub": *[_id == "studentHub"][0]
-}`;
-
 
 /* ---------------------------------------------------------------- */
 /* Mappers                                                           */

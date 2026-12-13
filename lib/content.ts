@@ -1,27 +1,28 @@
 import "server-only";
 import { cache } from "react";
-import { sanityFetch } from "@/lib/sanity/client";
 import { LINKS } from "@/content/data/shared";
 import { site } from "@/content/site";
 import type { ContentBundle, Course, Locale } from "@/content/types";
-import { getDict } from "@/lib/i18n";
+import { getDict, type Dictionary } from "@/lib/i18n";
 import { deliveryConfigured } from "@/lib/forms";
+import { loadContent } from "@/lib/cms/store";
+import { applyUiOverrides } from "@/lib/cms/ui-text";
+import { merge, tr, type RawHero } from "@/lib/content-merge";
 
 /**
  * Single entry point for page content.
  *
- * One GROQ request per render (deduplicated with React `cache`) returns
- * every published editorial document. For each collection:
- *   - Sanity has documents  -> use them, field by field in the visitor's
- *     language, falling back to the English value of the same field.
- *   - Sanity has none       -> use the typed files in content/data/<locale>.ts.
- * So the site renders fully before anything is published, and an editor's
- * first published course replaces the fallback list immediately.
+ * Published sections come from the database (lib/cms/store.ts), edited in
+ * the admin panel. For each collection:
+ *   - the database has entries  -> use them, field by field in the visitor's
+ *     language, falling back to the English value of the same field;
+ *   - it has none (or cannot be read) -> use the typed files in
+ *     content/data/<locale>.ts.
+ * So the site always renders fully, and a published change shows on the
+ * next page view.
  */
 
-import { QUERY, merge, tr, type RawBundle, type RawHero } from "@/lib/content-merge";
-
-const fetchRaw = cache(async (): Promise<RawBundle | null> => sanityFetch<RawBundle>(QUERY, {}, ["content"]));
+const fetchRaw = cache(async () => (await loadContent())?.raw ?? null);
 
 /* ---------------------------------------------------------------- */
 /* Public API                                                        */
@@ -100,9 +101,12 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
   };
 });
 
-/** Dictionary for a locale, with the editable page headers (homepage, consulting, corporate training) applied. */
+/** Interface text for a locale with the admin's text edits (Translations) applied. */
+export const getUiDict = cache(async (locale: Locale): Promise<Dictionary> => applyUiOverrides(getDict(locale), (await loadContent())?.ui, locale));
+
+/** Dictionary for a locale, with text edits and the editable page headers (homepage, consulting, corporate training) applied. */
 export const getPageDict = cache(async (locale: Locale) => {
-  const dict = getDict(locale);
+  const dict = await getUiDict(locale);
   const raw = await fetchRaw();
   if (!raw) return dict;
   const home = raw.home;

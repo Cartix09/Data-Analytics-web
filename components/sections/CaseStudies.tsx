@@ -1,6 +1,6 @@
 import type { CaseStudy } from "@/content/types";
 import { Reveal } from "@/components/motion/Reveal";
-import { SanityImage } from "@/components/ui/SanityImage";
+import { MediaImage } from "@/components/ui/MediaImage";
 
 interface Labels {
   challenge: string;
@@ -44,7 +44,7 @@ export function CaseStudies({ items, labels }: { items: CaseStudy[]; labels: Lab
               </p>
               <h3 className="mt-3 text-title-lg">{c.title}</h3>
               <p className="mt-2 text-[14.5px] text-fg-muted">{c.client || labels.anonymised}</p>
-              {lead ? <SanityImage image={lead} sizes="(min-width: 1024px) 420px, 100vw" className="mt-6 rounded-md border border-line" /> : null}
+              {lead ? <MediaImage image={lead} sizes="(min-width: 1024px) 420px, 100vw" className="mt-6 rounded-md border border-line" /> : null}
               {c.technologies.length ? (
                 <div className="mt-6">
                   <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{labels.technologies}</p>
@@ -87,7 +87,7 @@ export function CaseStudies({ items, labels }: { items: CaseStudy[]; labels: Lab
                   <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{labels.screenshots}</p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {more.map((img) => (
-                      <SanityImage key={img.url} image={img} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" className="rounded-md border border-line" />
+                      <MediaImage key={img.url} image={img} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" className="rounded-md border border-line" />
                     ))}
                   </div>
                 </div>
