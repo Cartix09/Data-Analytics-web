@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { recordPayment } from "@/app/admin/actions/students";
 import { ActionForm, SubmitButton, TextInput } from "../client";
-import { btn, FieldRow, inputCls } from "../ui";
+import { btn, FieldRow, inputBase, inputCls } from "../ui";
 import { cn } from "@/lib/cn";
 
 export const CURRENCIES = ["PLN", "EUR", "USD", "AZN", "GBP"];
@@ -29,7 +29,7 @@ export function PaymentForm({ userId, courses }: { userId?: string; courses: { v
         <FieldRow label="Amount" htmlFor="amount" required>
           <div className="flex gap-2">
             <TextInput name="amount" inputMode="decimal" placeholder="1200.00" required className="flex-1" />
-            <select name="currency" defaultValue="PLN" aria-label="Currency" className={cn(inputCls, "h-10 w-24")}>
+            <select name="currency" defaultValue="PLN" aria-label="Currency" className={cn(inputBase, "block h-10 w-24 px-3 text-[14.5px]")}>
               {CURRENCIES.map((c) => (
                 <option key={c}>{c}</option>
               ))}

@@ -6,7 +6,7 @@ import { changeRole, inviteStaff, resendStaffInvite } from "@/app/admin/actions/
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { ActionButton, ActionForm, CopyButton, SubmitButton, TextInput } from "./client";
 import { useToast } from "./toast";
-import { FieldRow, inputCls } from "./ui";
+import { FieldRow, inputBase, inputCls } from "./ui";
 import { cn } from "@/lib/cn";
 
 const ROLE_HELP: Record<string, string> = {
@@ -80,7 +80,7 @@ export function RoleSelect({ id, role, roles }: { id: string; role: Role; roles:
           } else toast("error", r.error);
         });
       }}
-      className={cn(inputCls, "h-8 w-auto py-0 text-[13px]")}
+      className={cn(inputBase, "h-8 w-auto px-2 text-[13px]")}
     >
       {roles.map((r) => (
         <option key={r} value={r}>

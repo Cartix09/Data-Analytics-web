@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { publishSection, saveDraft } from "@/app/admin/actions/content";
 import { useToast } from "../toast";
 import { UnsavedGuard } from "../client";
-import { Badge, btn, inputCls } from "../ui";
+import { Badge, btn, inputBase } from "../ui";
 
 type Row = { path: string; en: string; az: string };
 type Edits = { en: Record<string, string>; az: Record<string, string> };
@@ -92,9 +92,9 @@ export function UiTextEditor({ rows, initial, since, canPublish }: { rows: Row[]
       <UnsavedGuard dirty={dirty} />
       <div className="sticky top-14 z-20 -mx-4 mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10">
         <div className="flex flex-wrap items-center gap-2">
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all text" className={cn(inputCls, "h-9 w-56")} aria-label="Search all text" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all text" className={cn(inputBase, "block h-9 w-56 px-3 text-[14.5px]")} aria-label="Search all text" />
           {!q && !onlyChanged ? (
-            <select value={group} onChange={(e) => setGroup(e.target.value)} className={cn(inputCls, "h-9 w-auto")} aria-label="Area">
+            <select value={group} onChange={(e) => setGroup(e.target.value)} className={cn(inputBase, "block h-9 w-auto px-3 text-[14.5px]")} aria-label="Area">
               {groups.map((g) => (
                 <option key={g} value={g}>
                   {GROUP_LABELS[g] ?? g}
@@ -148,7 +148,7 @@ export function UiTextEditor({ rows, initial, since, canPublish }: { rows: Row[]
                       value={value}
                       rows={long ? Math.min(6, Math.ceil(base.length / 60)) : undefined}
                       onChange={(e: { target: { value: string } }) => set(lang, r.path, e.target.value, base)}
-                      className={cn(inputCls, "text-[13.5px]", changed && "border-accent-ink bg-accent-wash/40", changed && "pr-9")}
+                      className={cn(inputBase, "block w-full py-2 pl-3 text-[13.5px]", changed ? "border-accent-ink bg-accent-wash/40 pr-9" : "pr-3")}
                       aria-label={`${label(r.path)} (${lang === "en" ? "English" : "Azerbaijani"})`}
                     />
                     {changed ? (

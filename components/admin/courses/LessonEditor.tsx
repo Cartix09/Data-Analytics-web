@@ -11,7 +11,7 @@ import { LanguageSwitch, SchemaForm, type LanguageMode } from "../content/Sectio
 import { ActionButton, ActionForm, SubmitButton, UnsavedGuard, type ActionResult } from "../client";
 import { Uploader } from "../Uploader";
 import { useToast } from "../toast";
-import { Badge, btn, Card, fmtBytes, inputCls } from "../ui";
+import { Badge, btn, Card, fmtBytes, inputBase, inputCls } from "../ui";
 
 interface Resource {
   id: string;
@@ -184,7 +184,7 @@ export function LessonEditor({
                 <label htmlFor="pick-video" className="mb-1.5 block text-[13px] font-medium">
                   Or use a video already in the library
                 </label>
-                <select id="pick-video" value="" onChange={(e) => e.target.value && call(() => setLessonVideo(lesson.id, e.target.value))} className={cn(inputCls, "h-9 text-[13.5px]")}>
+                <select id="pick-video" value="" onChange={(e) => e.target.value && call(() => setLessonVideo(lesson.id, e.target.value))} className={cn(inputBase, "block h-9 w-full px-3 text-[13.5px]")}>
                   <option value="">Choose a video...</option>
                   {privateVideos.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -209,7 +209,7 @@ export function LessonEditor({
           )}
           <Uploader bucket="private" accept={accept.files} compact label="Upload PDF, Excel, Power BI, datasets or ZIP" onUploaded={(m) => call(() => addLessonFile(lesson.id, m.id, m.filename.replace(/\.[^.]+$/, ""), ""))} />
           {privateFiles.length ? (
-            <select aria-label="Attach a file already in the library" value="" onChange={(e) => e.target.value && call(() => addLessonFile(lesson.id, e.target.value, privateFiles.find((f) => f.id === e.target.value)?.filename.replace(/\.[^.]+$/, "") ?? "", ""))} className={cn(inputCls, "mt-3 h-9 text-[13.5px]")}>
+            <select aria-label="Attach a file already in the library" value="" onChange={(e) => e.target.value && call(() => addLessonFile(lesson.id, e.target.value, privateFiles.find((f) => f.id === e.target.value)?.filename.replace(/\.[^.]+$/, "") ?? "", ""))} className={cn(inputBase, "mt-3 block h-9 w-full px-3 text-[13.5px]")}>
               <option value="">Or attach a file from the library...</option>
               {privateFiles.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -221,9 +221,9 @@ export function LessonEditor({
           <details className="mt-4 rounded-md border border-line">
             <summary className="cursor-pointer px-3 py-2 text-[13.5px] font-medium">Add a link</summary>
             <ActionForm action={(fd) => addLessonLink(lesson.id, fd)} resetOnSuccess guard={false} className="space-y-2 border-t border-line p-3">
-              <input name="title_en" placeholder="Title (English)" className={cn(inputCls, "h-9 text-[13.5px]")} aria-label="Title in English" required />
-              <input name="title_az" placeholder="Title (Azerbaijani)" className={cn(inputCls, "h-9 text-[13.5px]")} aria-label="Title in Azerbaijani" />
-              <input name="url" type="url" placeholder="https://" className={cn(inputCls, "h-9 text-[13.5px]")} aria-label="Link" required />
+              <input name="title_en" placeholder="Title (English)" className={cn(inputBase, "block h-9 w-full px-3 text-[13.5px]")} aria-label="Title in English" required />
+              <input name="title_az" placeholder="Title (Azerbaijani)" className={cn(inputBase, "block h-9 w-full px-3 text-[13.5px]")} aria-label="Title in Azerbaijani" />
+              <input name="url" type="url" placeholder="https://" className={cn(inputBase, "block h-9 w-full px-3 text-[13.5px]")} aria-label="Link" required />
               <SubmitButton size="sm" pendingLabel="Adding...">
                 Add link
               </SubmitButton>
@@ -259,8 +259,8 @@ function ResourceRow({ r, first, last, call }: { r: Resource; first: boolean; la
       <p className="mt-0.5 truncate pl-6 text-[12px] text-fg-subtle">{r.kind === "file" ? `${r.filename ?? ""}${r.size ? ` · ${fmtBytes(r.size)}` : ""}` : r.url}</p>
       {editing ? (
         <div className="mt-2 space-y-2 pl-6">
-          <input value={en} onChange={(e) => setEn(e.target.value)} className={cn(inputCls, "h-8 text-[13px]")} aria-label="Title in English" />
-          <input value={az} onChange={(e) => setAz(e.target.value)} placeholder="Azerbaijani title" className={cn(inputCls, "h-8 text-[13px]")} aria-label="Title in Azerbaijani" />
+          <input value={en} onChange={(e) => setEn(e.target.value)} className={cn(inputBase, "block h-8 w-full px-2 text-[13px]")} aria-label="Title in English" />
+          <input value={az} onChange={(e) => setAz(e.target.value)} placeholder="Azerbaijani title" className={cn(inputBase, "block h-8 w-full px-2 text-[13px]")} aria-label="Title in Azerbaijani" />
           <button type="button" className={btn("secondary", "sm")} onClick={() => (call(() => renameResource(r.id, en, az)), setEditing(false))}>
             Save title
           </button>

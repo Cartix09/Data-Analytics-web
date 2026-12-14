@@ -10,7 +10,7 @@ import { createLesson, deleteModule, moveLesson, moveLessonToModule, moveModule,
 import { LanguageSwitch, SchemaForm, type LanguageMode } from "../content/SectionEditor";
 import { useToast } from "../toast";
 import { ActionButton, ActionForm, SubmitButton, type ActionResult } from "../client";
-import { Badge, btn, inputCls, statusTone } from "../ui";
+import { Badge, btn, inputBase, inputCls, statusTone } from "../ui";
 
 export interface CurriculumModule {
   id: string;
@@ -73,7 +73,6 @@ export function CurriculumEditor({ courseId, courseSlug, modules }: { courseId: 
                 ) : null}
               </p>
             </div>
-            <Badge tone={statusTone(m.status)}>{m.status === "published" ? "Published" : m.status === "archived" ? "Archived" : "Draft"}</Badge>
             <div className="flex items-center">
               <IconBtn label="Move module up" disabled={i === 0 || pending} onClick={() => call(() => moveModule(m.id, -1))}>
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -88,7 +87,7 @@ export function CurriculumEditor({ courseId, courseSlug, modules }: { courseId: 
               value={m.status}
               disabled={pending}
               onChange={(e) => call(() => setModuleStatus(m.id, e.target.value as "draft" | "published" | "archived"))}
-              className={cn(inputCls, "h-8 w-auto py-0 text-[13px]")}
+              className={cn(inputBase, "h-8 w-auto px-2 text-[13px]")}
             >
               <option value="draft">Draft</option>
               <option value="published">Published</option>
@@ -121,7 +120,7 @@ export function CurriculumEditor({ courseId, courseSlug, modules }: { courseId: 
                       value=""
                       disabled={pending}
                       onChange={(e) => e.target.value && call(() => moveLessonToModule(l.id, e.target.value))}
-                      className={cn(inputCls, "ml-1 h-8 w-32 py-0 text-[12.5px]")}
+                      className={cn(inputBase, "ml-1 h-8 w-32 px-2 text-[12.5px]")}
                     >
                       <option value="">Move to...</option>
                       {modules.filter((x) => x.id !== m.id).map((x) => (
@@ -172,8 +171,8 @@ function NewLesson({ moduleId }: { moduleId: string }) {
     );
   return (
     <ActionForm action={(fd) => createLesson(moduleId, fd)} className="flex flex-wrap items-center gap-2" guard={false}>
-      <input name="title" required placeholder="Lesson title (English)" className={cn(inputCls, "h-8 w-56 text-[13.5px]")} autoFocus aria-label="Lesson title" />
-      <select name="type" defaultValue="video" className={cn(inputCls, "h-8 w-auto py-0 text-[13px]")} aria-label="Lesson type">
+      <input name="title" required placeholder="Lesson title (English)" className={cn(inputBase, "h-8 w-56 px-3 text-[13.5px]")} autoFocus aria-label="Lesson title" />
+      <select name="type" defaultValue="video" className={cn(inputBase, "h-8 w-auto px-2 text-[13px]")} aria-label="Lesson type">
         <option value="video">Video</option>
         <option value="text">Written</option>
         <option value="download">Download</option>

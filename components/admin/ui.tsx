@@ -216,8 +216,17 @@ export function LinkButton({ href, children, variant = "secondary", size = "md",
   );
 }
 
-export const inputCls =
-  "block w-full rounded-md border border-line-strong bg-white px-3 py-2 text-[14.5px] text-fg shadow-[0_1px_0_rgba(11,12,14,0.02)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-fg-subtle focus:border-ink focus:ring-2 focus:ring-accent/40 disabled:bg-paper aria-[invalid=true]:border-danger";
+/**
+ * Field look without size, spacing or display. `cn` only concatenates, so a
+ * control that needs another width, height or font size starts from this
+ * and states them all, instead of overriding inputCls (whichever rule
+ * Tailwind emits later would win).
+ */
+export const inputBase =
+  "rounded-md border border-line-strong bg-white text-fg shadow-[0_1px_0_rgba(11,12,14,0.02)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-fg-subtle focus:border-ink focus:ring-2 focus:ring-accent/40 disabled:bg-paper aria-[invalid=true]:border-danger";
+
+/** The standard full-width field. Add only classes it does not set (height, margins, min-height). */
+export const inputCls = `block w-full px-3 py-2 text-[14.5px] ${inputBase}`;
 
 export function FieldRow({ label, htmlFor, help, error, children, required, aside }: { label: ReactNode; htmlFor?: string; help?: ReactNode; error?: string; children: ReactNode; required?: boolean; aside?: ReactNode }) {
   return (

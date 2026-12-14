@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useToast } from "./toast";
-import { btn, inputCls } from "./ui";
+import { btn, inputBase, inputCls } from "./ui";
 
 export type ActionResult<T = unknown> = { ok: true; message?: string; data?: T } | { ok: false; error: string; fields?: Record<string, string> };
 
@@ -198,7 +198,7 @@ export function SearchBox({ placeholder = "Search", param = "q" }: { placeholder
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => push(e.target.value.trim()), 300);
         }}
-        className={cn(inputCls, "h-10 pl-9")}
+        className={cn(inputBase, "block h-10 w-full pl-9 pr-3 text-[14.5px]")}
       />
     </label>
   );
@@ -221,7 +221,7 @@ export function FilterSelect({ param, options, label }: { param: string; options
           q.delete("page");
           router.replace(`${pathname}?${q}`);
         }}
-        className={cn(inputCls, "h-10 w-full pr-8 sm:w-auto")}
+        className={cn(inputBase, "block h-10 w-full pl-3 pr-8 text-[14.5px] sm:w-auto")}
       >
         <option value="">{label}</option>
         {options.map((o) => (
