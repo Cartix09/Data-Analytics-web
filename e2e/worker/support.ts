@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 export const MAIL = process.env.E2E_MAIL_URL ?? "http://127.0.0.1:4010";
@@ -29,10 +30,13 @@ export async function linkFor(to: string, area: "admin" | "learn", after: number
   throw new Error(`No ${area} link emailed to ${to}`);
 }
 
+/** The local explorer addresses a database by its id (the binding name when wrangler.jsonc gives none). */
+const DB_ID = /"database_name":\s*"anlytics",\s*"database_id":\s*"([^"]+)"/.exec(readFileSync("wrangler.jsonc", "utf8"))?.[1] ?? "DB";
+
 /** Runs SQL in the running local D1 through wrangler's local explorer (test servers only). */
 export async function sql(query: string): Promise<Record<string, unknown>[]> {
   const send = () =>
-    fetch(`${BASE.replace("localhost", "127.0.0.1")}/cdn-cgi/local/explorer/api/d1/database/DB/raw`, {
+    fetch(`${BASE.replace("localhost", "127.0.0.1")}/cdn-cgi/local/explorer/api/d1/database/${encodeURIComponent(DB_ID)}/raw`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sql: query }),

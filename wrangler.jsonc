@@ -30,7 +30,9 @@
     {
       "binding": "DB",
       "database_name": "anlytics",
-      // Filled in by `wrangler d1 create anlytics` (or automatic provisioning on first deploy).
+      "database_id": "SET-ME-wrangler-d1-create-anlytics",
+      // Replace with the id printed by `npx wrangler d1 create anlytics --jurisdiction eu`.
+      // Deliberately not empty: without an id, a deploy would create a new, empty database.
       "migrations_dir": "migrations"
     }
   ],
@@ -46,7 +48,7 @@
       "name": "anlytics-pl-preview",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "anlytics-pl-preview" }],
       "vars": { "SITE_URL": "https://anlytics-pl-preview.SET-ME.workers.dev" },
-      "d1_databases": [{ "binding": "DB", "database_name": "anlytics-preview", "migrations_dir": "migrations" }],
+      "d1_databases": [{ "binding": "DB", "database_name": "anlytics-preview", "database_id": "SET-ME-wrangler-d1-create-anlytics-preview", "migrations_dir": "migrations" }],
       "r2_buckets": [
         { "binding": "MEDIA", "bucket_name": "anlytics-media-preview", "jurisdiction": "eu" },
         { "binding": "PRIVATE_MEDIA", "bucket_name": "anlytics-private-preview", "jurisdiction": "eu" }

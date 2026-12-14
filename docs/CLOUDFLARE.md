@@ -61,14 +61,17 @@ the `"jurisdiction": "eu"` lines in `wrangler.jsonc`.
 npx wrangler d1 create anlytics --jurisdiction eu
 ```
 
-Copy the `database_id` it prints into `wrangler.jsonc`, in the
-`d1_databases` entry (next to `"database_name": "anlytics"`):
+Copy the `database_id` it prints into `wrangler.jsonc`, replacing the
+placeholder `SET-ME-wrangler-d1-create-anlytics`:
 
 ```jsonc
 { "binding": "DB", "database_name": "anlytics", "database_id": "<paste here>", "migrations_dir": "migrations" }
 ```
 
-Commit that change. Then create the tables and the starting content:
+Commit that change. The placeholder is deliberate: a Worker deployed with a
+D1 binding that has no id makes Cloudflare create a new, empty database
+automatically (also when the deploy is started from GitHub). With the
+placeholder, any deploy stops with a clear error until the real id is in. Then create the tables and the starting content:
 
 ```bash
 npx wrangler d1 migrations apply DB --remote     # creates the tables
@@ -145,13 +148,20 @@ Workers & Pages > `anlytics-pl` > Settings > Build:
 Remove the old temporary build command that renamed the package: the
 repository now names it `anlytics-pl` itself.
 
+**Order matters.** Change these settings and finish steps 1A to 1D *before*
+merging this branch into `main`. Until then, keep `main` as it is: the
+current site keeps running unchanged. If "Builds for non-production
+branches" is on, pushing the branch may start a build; with the placeholder
+database id that build fails at its upload step rather than creating a
+database. A failed branch build does not affect the live site.
+
 `pnpm run deploy` (not `pnpm deploy`, which is a different, built-in pnpm
 command) does three things in order:
 
-1. `scripts/check-deploy-env.mjs` refuses to continue if `.env`, `.env.local`
-   or `.env.production` on the build machine contain secret-looking values,
-   because OpenNext would copy them into the Worker bundle. It prints names
-   only.
+1. `scripts/check-deploy-env.mjs` stops if the D1 id in `wrangler.jsonc` is
+   still the placeholder, or if `.env`, `.env.local` or `.env.production` on
+   the build machine contain secret-looking values, because OpenNext would
+   copy them into the Worker bundle. It prints names only.
 2. `wrangler d1 migrations apply DB --remote` applies any new migration.
    Applied migrations are recorded in D1 and never run twice.
 3. `opennextjs-cloudflare deploy` uploads and activates the Worker.
@@ -171,7 +181,7 @@ A second Worker, `anlytics-pl-preview`, with its own database and buckets,
 so testing never touches production data:
 
 ```bash
-npx wrangler d1 create anlytics-preview --jurisdiction eu    # paste its id into env.preview in wrangler.jsonc
+npx wrangler d1 create anlytics-preview --jurisdiction eu    # replace SET-ME-wrangler-d1-create-anlytics-preview in wrangler.jsonc
 npx wrangler r2 bucket create anlytics-media-preview --jurisdiction eu
 npx wrangler r2 bucket create anlytics-private-preview --jurisdiction eu
 openssl rand -base64 48 | npx wrangler secret put AUTH_SECRET --env preview
