@@ -47,10 +47,18 @@ npx wrangler login                     # opens the browser; choose the account t
 npx wrangler whoami                    # confirm the account
 ```
 
+**Decide first: data location.** The commands below create the database and
+buckets in Cloudflare's **EU jurisdiction** (`--jurisdiction eu`), so student
+and enquiry data is stored and processed in the EU. This cannot be changed
+after a bucket or database is created. Cloudflare's pricing lists no surcharge
+for it, but does not say so explicitly; check the R2 pricing page if in doubt.
+To use the default location instead, leave out `--jurisdiction eu` and delete
+the `"jurisdiction": "eu"` lines in `wrangler.jsonc`.
+
 ### 1A. D1 database (free plan: 5 GB, 5 million reads a day)
 
 ```bash
-npx wrangler d1 create anlytics
+npx wrangler d1 create anlytics --jurisdiction eu
 ```
 
 Copy the `database_id` it prints into `wrangler.jsonc`, in the
@@ -80,8 +88,8 @@ free allowance (10 GB stored, 1 million writes and 10 million reads a month)
 is not charged. **Do this only after you have approved it.**
 
 ```bash
-npx wrangler r2 bucket create anlytics-media
-npx wrangler r2 bucket create anlytics-private
+npx wrangler r2 bucket create anlytics-media --jurisdiction eu
+npx wrangler r2 bucket create anlytics-private --jurisdiction eu
 ```
 
 Leave both buckets **private** (no public bucket URL, no r2.dev access). The
@@ -163,9 +171,9 @@ A second Worker, `anlytics-pl-preview`, with its own database and buckets,
 so testing never touches production data:
 
 ```bash
-npx wrangler d1 create anlytics-preview      # paste its id into env.preview in wrangler.jsonc
-npx wrangler r2 bucket create anlytics-media-preview
-npx wrangler r2 bucket create anlytics-private-preview
+npx wrangler d1 create anlytics-preview --jurisdiction eu    # paste its id into env.preview in wrangler.jsonc
+npx wrangler r2 bucket create anlytics-media-preview --jurisdiction eu
+npx wrangler r2 bucket create anlytics-private-preview --jurisdiction eu
 openssl rand -base64 48 | npx wrangler secret put AUTH_SECRET --env preview
 npx wrangler secret put RESEND_API_KEY --env preview   # and RESEND_FROM, CONTACT_TO_EMAIL
 pnpm run build:worker && pnpm run deploy:preview

@@ -125,7 +125,9 @@ No paid video service is used. Course videos stream from R2.
 ## 6. Information and decisions needed from Alish
 
 1. Approval to enable R2 (adds a payment method to the Cloudflare account; no
-   charge within the free allowance).
+   charge within the free allowance), and confirmation that data should be
+   kept in the EU jurisdiction (cannot be changed later; see
+   `docs/CLOUDFLARE.md`).
 2. The email address for the first owner account, and the inbox for
    enquiries.
 3. Verify `anlytics.pl` in Resend (step 1B), or approve adding the DNS records.
