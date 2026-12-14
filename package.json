@@ -12,7 +12,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "node scripts/check-deploy-env.mjs && wrangler d1 migrations apply DB --remote && opennextjs-cloudflare deploy",
     "deploy:preview": "node scripts/check-deploy-env.mjs --env preview && wrangler d1 migrations apply DB --remote --env preview && opennextjs-cloudflare deploy --env preview",
-    "upload": "node scripts/check-deploy-env.mjs && wrangler d1 migrations apply DB --remote && opennextjs-cloudflare upload",
+    "upload": "node scripts/check-deploy-env.mjs && opennextjs-cloudflare upload",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts --env-file .dev.vars.example && node -e \"const f='cloudflare-env.d.ts',fs=require('fs');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/Service<typeof import\\(\\\"\\.\\/\\.open-next\\/worker\\\"\\)\\.default>/g,'Fetcher /* anlytics-pl */'))\"",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts seed",

@@ -141,12 +141,21 @@ Workers & Pages > `anlytics-pl` > Settings > Build:
 | --- | --- |
 | Build command | `pnpm run build:worker` |
 | Deploy command | `pnpm run deploy` |
-| Non-production branch deploy command | `pnpm run upload` (uploads a version without making it live) |
+| Non-production branch deploy command | `pnpm run upload` (uploads a version without making it live; applies no migrations) |
 | Root directory | `/` |
 | Build variables | `PNPM_VERSION=10.11.1` (keep; harmless and explicit) |
 
 Remove the old temporary build command that renamed the package: the
 repository now names it `anlytics-pl` itself.
+
+**Branch versions use production data.** A version uploaded from a branch
+runs with this Worker's bindings: the production database and buckets.
+Anything done on its version URL (signing in, editing, uploading) changes
+real data. That is why `pnpm run upload` applies no migrations: a branch
+must never change the production schema before it is merged. If a branch
+adds a migration, its version URL errors on the new tables until the merge,
+which is expected. Test larger changes in the preview environment
+(section 2), or turn "Builds for non-production branches" off.
 
 **Order matters.** Change these settings and finish steps 1A to 1D *before*
 merging this branch into `main`. Until then, keep `main` as it is: the
