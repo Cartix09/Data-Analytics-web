@@ -30,7 +30,8 @@ const projects = (["chromium", "webkit"] as const).flatMap((browserName) =>
     const tablet = w === 768;
     return {
       name,
-      testIgnore: FLOW_PROJECTS.has(name) ? undefined : /(flows|delivery)\.spec\.ts/,
+      // e2e/worker runs only through `pnpm test:worker` (it needs the Worker test harness).
+      testIgnore: FLOW_PROJECTS.has(name) ? /[\\/]worker[\\/]/ : [/(flows|delivery)\.spec\.ts/, /[\\/]worker[\\/]/],
       use: {
         ...(phone && browserName === "webkit" ? devices["iPhone 13"] : {}),
         browserName,
@@ -48,7 +49,9 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  reporter: [["list"], ["html", { open: "never" }]],
+  // Its own report folder: the HTML reporter empties the folder it writes to,
+  // and playwright-report/ also holds the Worker suite's reports.
+  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report/site" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3100",
     trace: "retain-on-failure",

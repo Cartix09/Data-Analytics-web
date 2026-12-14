@@ -134,7 +134,14 @@ export async function confirmAction(page: Page, button: string | RegExp, confirm
   await page.locator("dialog[open]").getByRole("button", { name: confirmLabel }).click();
 }
 
-export const shot = (page: Page, info: TestInfo, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: false, animations: "disabled" }).then((b) => info.attach(name, { body: b, contentType: "image/png" }));
+/**
+ * Screenshots go to screenshots/worker/<project>/ (git-ignored), which no
+ * Playwright run clears, and are also attached to the HTML report.
+ */
+export const shot = (page: Page, info: TestInfo, name: string) =>
+  page
+    .screenshot({ path: `screenshots/worker/${info.project.name}/${name}.png`, fullPage: false, animations: "disabled" })
+    .then((b) => info.attach(name, { body: b, contentType: "image/png" }));
 
 /* Small valid files (synthetic). */
 export const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a2dd8a3a0000000049454e44ae426082", "hex");
