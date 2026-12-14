@@ -14,15 +14,18 @@ const projects = [
   { name: "webkit-ipad", use: { ...devices["iPad (gen 7)"] }, ip: "203.0.113.14" },
 ];
 
+const restart = process.env.E2E_PHASE === "restart";
+
 export default defineConfig({
   testDir: "./e2e/worker",
-  outputDir: "test-results/worker",
+  // Separate folders per phase, so phase 2 does not wipe phase 1's screenshots and report.
+  outputDir: restart ? "test-results/worker-restart" : "test-results/worker",
   timeout: 120_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report/worker" }]],
+  reporter: [["list"], ["html", { open: "never", outputFolder: restart ? "playwright-report/worker-restart" : "playwright-report/worker" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8799",
     trace: "retain-on-failure",
@@ -31,8 +34,8 @@ export default defineConfig({
   projects: projects.map(({ name, use, ip }) => ({
     name,
     // Phase 2 (after the Worker restarts) runs once.
-    grep: process.env.E2E_PHASE === "restart" ? /@restart/ : undefined,
-    grepInvert: process.env.E2E_PHASE === "restart" ? undefined : /@restart/,
+    grep: restart ? /@restart/ : undefined,
+    grepInvert: restart ? undefined : /@restart/,
     use: { ...use, extraHTTPHeaders: { "cf-connecting-ip": ip } },
   })),
 });
