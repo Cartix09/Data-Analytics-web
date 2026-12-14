@@ -47,6 +47,7 @@
     "preview": {
       "name": "anlytics-pl-preview",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "anlytics-pl-preview" }],
+      // Replace SET-ME with the account's workers.dev subdomain (Workers & Pages > Overview).
       "vars": { "SITE_URL": "https://anlytics-pl-preview.SET-ME.workers.dev" },
       "d1_databases": [{ "binding": "DB", "database_name": "anlytics-preview", "database_id": "SET-ME-wrangler-d1-create-anlytics-preview", "migrations_dir": "migrations" }],
       "r2_buckets": [

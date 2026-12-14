@@ -20,7 +20,12 @@ import { existsSync, readFileSync } from "node:fs";
 
 const env = process.argv.includes("--env") ? process.argv[process.argv.indexOf("--env") + 1] : "production";
 const placeholder = env === "preview" ? "SET-ME-wrangler-d1-create-anlytics-preview" : "SET-ME-wrangler-d1-create-anlytics";
-if (readFileSync("wrangler.jsonc", "utf8").includes(`"${placeholder}"`)) {
+const config = readFileSync("wrangler.jsonc", "utf8");
+if (env === "preview" && config.includes("anlytics-pl-preview.SET-ME.workers.dev")) {
+  console.error("\nDeploy stopped: the preview SITE_URL in wrangler.jsonc still contains SET-ME. Put the account's workers.dev subdomain there.\n");
+  process.exit(1);
+}
+if (config.includes(`"${placeholder}"`)) {
   console.error(`\nDeploy stopped: the ${env} D1 database id in wrangler.jsonc is still the placeholder "${placeholder}".`);
   console.error(`Create the database (docs/CLOUDFLARE.md, step 1A for production, section 2 for preview), put its id in wrangler.jsonc and commit it.\n`);
   process.exit(1);

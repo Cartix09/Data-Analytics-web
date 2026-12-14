@@ -187,7 +187,10 @@ that adds one.)
 ## 2. Preview environment (optional, recommended before big changes)
 
 A second Worker, `anlytics-pl-preview`, with its own database and buckets,
-so testing never touches production data:
+so testing never touches production data. First replace `SET-ME` in the
+preview `SITE_URL` in `wrangler.jsonc` with the account's workers.dev
+subdomain (shown under Workers & Pages > Overview); the deploy stops until
+you do. Then:
 
 ```bash
 npx wrangler d1 create anlytics-preview --jurisdiction eu    # replace SET-ME-wrangler-d1-create-anlytics-preview in wrangler.jsonc
@@ -200,7 +203,7 @@ pnpm db:seed --remote --env preview
 pnpm admin:create-owner you@example.com --name "Your name" --remote --env preview
 ```
 
-It runs at https://anlytics-pl-preview.SET-ME.workers.dev and tells
+It runs at `https://anlytics-pl-preview.<subdomain>.workers.dev` and tells
 search engines not to index it.
 
 ## 3. Working locally
