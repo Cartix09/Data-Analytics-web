@@ -106,7 +106,9 @@ how the team handles data.
 | Who | Data | Why |
 | --- | --- | --- |
 | Enquirers | name, email, company (optional), message, chosen topic, page, language, time; team notes and status | to answer the enquiry and track the conversation |
+| Course applicants | as enquirers, plus the course, optional WhatsApp or phone number, experience level, preferred format and the application stage | to answer the application and enroll them |
 | Students | email, name, optional company and phone, language; enrollments and module access; lesson progress; internal notes; payments recorded by the team | to provide the course they bought |
+| Students with Drive videos | the Google account their videos are shared with (and any account they asked to switch to), and per video whether it is shared or to be removed | to share course videos in Google Drive with the right person, and remove the access when it ends |
 | Team | email, name, role | access control |
 | Everyone signed in | session: hashed token, times, browser user agent (no IP address) | keep people signed in, let them sign out other devices |
 | Audit log | who changed what and when | accountability for access and payment changes |
@@ -142,7 +144,9 @@ administrator, typing the email to confirm):
   by law. Decision: the payer label is the minimum needed for bookkeeping. If
   the accountant agrees it is not needed, edit the payment's payer label.
 
-Enquiries are deleted from the enquiry's page (Delete).
+Enquiries are deleted from the enquiry's page (Delete), course applications from the application's page.
+
+If the student had Google Drive videos, deleting the account leaves a task under **Video sharing > To remove in Drive** with their Google account email: remove the access in Drive (or let automatic sharing do it), then **Mark as removed**, which deletes the record.
 
 ### Retention (decision needed from Alish)
 
@@ -161,7 +165,8 @@ sign-in links and rate-limit counters. Suggested policy, to be confirmed:
   data is stored and processed in the EU.
 - **Resend** (email delivery): receives the recipient address and the email
   content.
-- **Google** only if the optional enquiry Sheet is enabled.
+- **Google** if the optional enquiry Sheet is enabled, and when course videos are in Google Drive: the video files, and the Google accounts they are shared with, are in Alish's Google account. With automatic sharing connected, the website sends Google the file id and the student's Google account email for each share or removal (`docs/GOOGLE-DRIVE.md`).
+- **WhatsApp (Meta)** only when a visitor chooses to message on WhatsApp: the website opens WhatsApp with a message typed in; it sends nothing itself.
 
 The privacy policy page should name these processors; review it with the
 final setup.

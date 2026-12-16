@@ -7,7 +7,9 @@ Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 3, deployed as a Clo
 - **Public website**: English by default, Azerbaijani complete across every page, form, error message and metadata. Business first: `/consulting` is the main conversion page, `/corporate-training` the B2B training offer, `/courses` serves individual professionals.
 - **Admin panel** at `/admin`: website content (draft, preview, publish, history), translations, media library, enquiries, courses with modules and lessons, students, enrollments and module access, manual payments, team roles and an activity log. Invitation-only, passwordless sign-in.
 - **Learning portal** at `/learn`: students sign in with an emailed link and see the modules they have access to; videos and files stream from private storage only after an access check; progress is saved to their account.
-- **Enquiries** from every form are stored in D1 before the visitor sees "sent", then emailed to the team.
+- **Enquiries** from every form are stored in D1 before the visitor sees "sent", then emailed to the team. **Course applications** have their own list with stages, CSV export and one-step conversion into a student.
+- **WhatsApp** buttons with a message per page and language (contact, courses, consulting, corporate training, footer, mobile menu, portal), managed in the admin panel. **Booking** buttons open Alish's Google Calendar booking page once its link is set, and fall back to WhatsApp and the enquiry form until then.
+- **Lesson videos** from Google Drive (shared per student as Viewer, by hand or through the Drive API), YouTube, a private upload or another player. Third-party players load only when the student presses play.
 
 Documentation:
 
@@ -18,6 +20,8 @@ Documentation:
 | [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) | D1, R2, secrets, Workers Builds, deploying, costs and limits |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | backups, restores, incidents, personal data |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | how it is built, data model, auth, access, security, Sanity removal |
+| [`docs/GOOGLE-DRIVE.md`](docs/GOOGLE-DRIVE.md) | course videos in Google Drive: sharing, the optional Drive API setup, limits, hosting options |
+| [`docs/GOOGLE-CALENDAR.md`](docs/GOOGLE-CALENDAR.md) | Alish's steps for the Google Calendar booking page |
 
 ---
 
@@ -69,6 +73,8 @@ Names and explanations are in `.env.example`. In production, secrets are Worker 
 | `CONTACT_TO_EMAIL` | enquiry notifications | the team inbox |
 | `ENQUIRY_WEBHOOK_URL`, `ENQUIRY_WEBHOOK_SECRET` | optional Google Sheet copy | see `docs/enquiry-sheet.gs` |
 | `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_BOOKING_URL` | fallbacks only | edited in Admin > Website content > Contact details and links |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional automatic Drive sharing | OAuth client in Google Cloud, secret; see `docs/GOOGLE-DRIVE.md` |
+| `GOOGLE_PICKER_API_KEY`, `GOOGLE_PROJECT_NUMBER` | optional: choosing videos from Drive in the lesson editor | public by design; restrict the key to anlytics.pl |
 
 OpenNext copies `.env*` files from the build machine into the Worker bundle, so `pnpm run deploy` refuses to run while `.env`, `.env.local` or `.env.production` hold secret values (`scripts/check-deploy-env.mjs`, which prints names only). Keep local secrets in `.dev.vars`.
 
@@ -106,7 +112,7 @@ pnpm test:worker -- --project=chromium-desktop -g "enquiry"
 KEEP=1 pnpm test:worker    # leave the test server on http://localhost:8799 for manual checks
 ```
 
-`scripts/e2e-worker.mjs` builds a throwaway database in `.wrangler/e2e-state` (migrations, seed, a synthetic owner), starts a mock of the Resend API on port 4010 and the built Worker in `workerd` on port 8799, and runs `e2e/worker/` in Chromium and WebKit at desktop, iPhone, Android and iPad sizes. Nothing is sent and no Cloudflare account is used. It covers: owner sign-in by emailed link, refused and rate-limited sign-in without account enumeration, a student kept out of `/admin`, building a course with five modules and lessons of every type (video upload in 10 MiB parts, PDF, text, reuse from the library), publishing and seeing it on the public site, editing English and Azerbaijani text, inviting a student, granting three of five modules, locked modules and direct URLs refused, video byte ranges and private files only with access, granting and revoking access, progress across devices, session expiry and idle timeout, single-use links, enquiries stored once despite retries and worked in the admin, CSV exports, every admin page rendering, then a restart of the Worker (data still there) and a backup restored into a separate database. Screenshots are saved per device in `screenshots/worker/<device>/` and attached to the HTML report in `playwright-report/worker` (the restart phase reports to `playwright-report/worker-restart`).
+`scripts/e2e-worker.mjs` builds a throwaway database in `.wrangler/e2e-state` (migrations, seed, a synthetic owner), starts a mock of the Resend API on port 4010 and the built Worker in `workerd` on port 8799, and runs `e2e/worker/` in Chromium and WebKit at desktop, iPhone, Android and iPad sizes. Nothing is sent and no Cloudflare account is used. It covers: owner sign-in by emailed link, refused and rate-limited sign-in without account enumeration, a student kept out of `/admin`, building a course with five modules and lessons of every type (video upload in 10 MiB parts, PDF, text, reuse from the library), publishing and seeing it on the public site, editing English and Azerbaijani text, inviting a student, granting three of five modules, locked modules and direct URLs refused, video byte ranges and private files only with access, granting and revoking access, progress across devices, session expiry and idle timeout, single-use links, enquiries stored once despite retries and worked in the admin, CSV exports, every admin page rendering. `e2e/worker/business.spec.ts` covers the client feedback features: WhatsApp links and messages per page and language (and the floating button, the mobile menu, the admin switch and number), the booking fallback, course applications and the waiting list (EN and AZ) stored before success, stages, filters and CSV export, conversion into a student without duplicates, Drive links checked in the lesson editor, Drive sharing tasks, a student's Google account request and approval, access another enrollment still needs never removed, and automatic sharing against a local stand-in for Google's OAuth and Drive endpoints (connect, share without email, remove, folder access and unknown files left for the team, disconnect; tokens never in the browser). It shows the website's side only; it does not prove a real Google account accepts it. Then a restart of the Worker (data still there) and a backup restored into a separate database. Screenshots are saved per device in `screenshots/worker/<device>/` and attached to the HTML report in `playwright-report/worker` (the restart phase reports to `playwright-report/worker-restart`).
 
 **Public site tests** (layout, interactions, SEO, forms), against `pnpm dev` or `pnpm start`:
 

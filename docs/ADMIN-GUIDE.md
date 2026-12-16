@@ -65,7 +65,22 @@ both languages side by side. Placeholders such as `{count}` must stay exactly
 as they are.
 
 **Contact details and links** (in Website content) holds the public email
-address, the booking page link and social links.
+address, the booking page link, WhatsApp, the course application form and
+social links:
+
+- **Google Calendar booking page**: the link of your booking page (steps in
+  [`GOOGLE-CALENDAR.md`](GOOGLE-CALENDAR.md)). Empty: booking buttons are
+  replaced by WhatsApp and the enquiry form.
+- **WhatsApp**: the number (+48 502 909 557 when empty), a switch to turn every
+  WhatsApp button off, a switch for the small floating button only, and the
+  pre-filled messages per page in both languages (empty means the standard
+  message). Visitors still press Send themselves; nothing is sent for them.
+- **Course applications**: the built-in form (recommended: applications arrive
+  in **Course applications**), or a link to a Google Form instead (its answers
+  then stay in Google Forms).
+
+**Founder** has an **Experience** list (role, organisation, period, summary)
+shown on the About page. It stays hidden while empty: add only real roles.
 
 ## Media library
 
@@ -95,6 +110,25 @@ Open an enquiry to:
 The default list ("Open") hides archived enquiries; choose "All" to see them.
 **Export CSV** downloads the current list for Excel.
 
+Course applications have their own list (next section).
+
+## Course applications
+
+Applications and waiting-list sign-ups from the course pages (name, email,
+optional WhatsApp or phone, course, experience, preferred format, questions).
+Stored before the visitor sees "received"; you also get an email.
+
+- Stages: **New application**, **Contacted**, **Accepted**, **Awaiting
+  payment**, **Enrolled**, **Closed**. The tabs and filters (course, application
+  or waiting list, search) narrow the list; **Export CSV** exports what is shown.
+- **WhatsApp** on an application opens a chat with the applicant's number, when they gave one.
+- **Convert to student**: creates the student account (or reuses the one with
+  that email), enrolls them in the course with full access or the modules you
+  tick, optionally records payment and an end date, emails the sign-in
+  invitation and sets the stage to Enrolled. Converting a second application
+  from the same person adds access to the existing account and enrollment; it
+  never creates a duplicate and never removes access they already have.
+
 ## Courses
 
 **Courses > Create draft** with the English (and optionally Azerbaijani) title.
@@ -113,7 +147,7 @@ Lessons: **Add lesson** in a module, choose its type, then **Add and edit**.
 
 | Type | What to add |
 | --- | --- |
-| Video | upload the video file (MP4 recommended), or pick one already uploaded |
+| Video | choose where it plays from in the **Video** panel (below) |
 | Text | write in the editor: `## Heading`, `**bold**`, `- list item`, `[link text](https://...)` |
 | Download | upload the files (PDF, Excel, Power BI, datasets, ZIP) |
 | External | a link to an outside resource |
@@ -122,6 +156,21 @@ Any lesson can also have downloadable materials. Uploads show progress;
 large videos are uploaded in parts, so a dropped connection does not mean
 starting from zero.
 Click **Publish lesson** when it is ready.
+
+The **Video** panel of a lesson offers:
+
+- **Google Drive** (recommended): paste the video's Drive link. The panel
+  checks it (a folder, a Docs link or another site is refused with the
+  reason), shows the file id, **Preview** and **Open in Drive**, and how many
+  students it is shared with. Keep the file's General access on Restricted.
+- **YouTube**: only for free material. An unlisted video can be watched by
+  anyone with the link.
+- **Private upload**: the file is stored by ANLYTICS (Cloudflare R2, paid
+  beyond the free allowance).
+- **Other player**: a Vimeo, Bunny Stream, Mux or other https player link.
+
+How Drive videos are shared with students:
+[`GOOGLE-DRIVE.md`](GOOGLE-DRIVE.md).
 
 When the course is ready, click **Publish** at the top. It then appears on
 /courses. **Duplicate** copies a course with all its modules and lessons as a
@@ -153,6 +202,20 @@ cannot be opened, even with a direct link.
 including access expiring soon.
 
 **Suspend** on a student's page blocks them completely and signs them out.
+
+**Google account for course videos** (on a student's page): Drive videos are
+shared with their sign-in email unless you enter another Google account here.
+When a student asks for a different account in the portal, it appears here
+(and on Video sharing) to **Approve** or **Decline**.
+
+## Video sharing (Google Drive)
+
+Owners and admins only. Lists the Drive videos to share with each student's
+Google account, and the access to remove when it has ended. Do it in Drive,
+then record it with **Mark as shared** or **Mark as removed**. With automatic
+sharing connected (**Connect Google Drive**), the website does this itself and
+lists only what it could not do, with the reason. Details and setup:
+[`GOOGLE-DRIVE.md`](GOOGLE-DRIVE.md).
 
 ## Payments
 

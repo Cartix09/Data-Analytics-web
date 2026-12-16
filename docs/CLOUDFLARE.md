@@ -37,6 +37,12 @@ committed and never placed in `wrangler.jsonc`.
   versions that satisfy each other's peer ranges; `"name": "anlytics-pl"`;
   `"packageManager": "pnpm@10.11.1"`.
 - `migrations/0001_initial.sql`: the whole schema (see `docs/ARCHITECTURE.md`).
+- `migrations/0002_applications_video_providers_drive.sql`: course applications,
+  the video source of each lesson (Google Drive, YouTube, private upload, other
+  player) and Google Drive sharing records. It only adds tables and columns and
+  copies existing data into them (applications from earlier course enquiries,
+  the video source of existing lessons); nothing is deleted or changed.
+  `pnpm run deploy` applies it with the first deploy that includes it.
 
 ## 1. One-time setup (about 20 minutes)
 
@@ -113,6 +119,11 @@ npx wrangler secret put CONTACT_TO_EMAIL      # where enquiry notifications go
 # optional, Google Sheet copy of enquiries:
 npx wrangler secret put ENQUIRY_WEBHOOK_URL
 npx wrangler secret put ENQUIRY_WEBHOOK_SECRET
+# optional, automatic Google Drive sharing of course videos (docs/GOOGLE-DRIVE.md):
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put GOOGLE_PICKER_API_KEY
+npx wrangler secret put GOOGLE_PROJECT_NUMBER
 ```
 
 Sign-in (admin and student portal) stays switched off until `AUTH_SECRET`,

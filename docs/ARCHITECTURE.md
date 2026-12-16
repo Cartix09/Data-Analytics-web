@@ -47,7 +47,7 @@ e2e/worker/               platform tests run against the built Worker
 4. Signed-in and admin responses carry `Cache-Control: private, no-store`, so
    no shared cache ever holds personal pages.
 
-## Data model (D1, `migrations/0001_initial.sql`)
+## Data model (D1, `migrations/`)
 
 | Table | Holds |
 | --- | --- |
@@ -66,6 +66,14 @@ e2e/worker/               platform tests run against the built Worker
 | `payments` | manually recorded payments (never decide access) |
 | `lesson_progress` | completion and video position per student and lesson |
 | `enquiries`, `enquiry_activity` | form submissions, status, assignment, notes, notification state |
+| `course_applications` (0002) | what only course applications have: course, phone, experience, format, stage, and the student and enrollment it became |
+| `drive_grants` (0002) | per student, Drive file and Google account: pending, granted or to be removed; manual or API; the Drive permission id and the last error |
+
+Migration 0002 also adds `lessons.video_provider` and `video_ref` (where a
+lesson's video plays from) and `users.google_email` and
+`google_email_requested`. The Drive API connection is one row in `app_meta`
+(`google_drive_connection`, with the refresh token encrypted by AES-GCM under
+a key derived from `AUTH_SECRET`).
 
 All queries are parameterised (`lib/server/db.ts`: `first`, `all`, `run`,
 `batch`, `stmt`). Changes that belong together (a change and its audit entry)
@@ -146,6 +154,23 @@ content. Video and file routes (`/api/learn/video/<lesson>`,
 access; video supports HTTP Range requests (206) for seeking and iOS playback.
 Owners, administrators and a course's instructor can preview everything.
 
+Lesson videos come from one provider per lesson: `r2` (the private bucket,
+streamed by the route above), `gdrive`, `youtube` or `external`. Third-party
+players are rendered only on the lesson page, after the access check, and
+load only when the student presses play (`components/learn/EmbedPlayer.tsx`).
+
+Google Drive access (`lib/server/drive.ts`) is reconciled, not event-driven:
+`syncDriveAccess()` computes who should be able to open which Drive file
+(the same rules as above, through each student's Google account) and
+compares it with `drive_grants`. New needs become `pending`; ended ones
+become `revoke_pending`, unless another user with the same Google account
+still needs the file. It runs after every change that can affect access
+(enrollments, modules, statuses, lesson videos, Google accounts) and, for
+expiry dates, from admin pages at most every 10 minutes. With the Drive API
+connected (`lib/server/drive-api.ts`, scope `drive.file`), pending work is
+then carried out one call at a time; otherwise it is listed on the Video
+sharing page for the team. See `docs/GOOGLE-DRIVE.md`.
+
 ## Media
 
 - Public bucket (`MEDIA`): website images and public PDFs, served at
@@ -165,6 +190,11 @@ The submission id sent by the browser is unique in the table, so a retry
 returns the original reference instead of a duplicate. The team notification
 email is sent afterwards in the background (`waitUntil`), with an idempotency
 key; its status is shown in the admin panel and can be retried.
+
+Course applications (`/api/applications`) are enquiries of kind
+`application` or `waitlist` (the server decides which from the course's
+"taking applications" setting) with a `course_applications` row written in
+the same batch. They are listed under Course applications, not Enquiries.
 
 ## Security summary
 
