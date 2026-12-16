@@ -209,6 +209,13 @@ export const btn = (variant: BtnVariant = "secondary", size: "sm" | "md" = "md")
   );
 
 export function LinkButton({ href, children, variant = "secondary", size = "md", className, external }: { href: string; children: ReactNode; variant?: BtnVariant; size?: "sm" | "md"; className?: string; external?: boolean }) {
+  // API routes (downloads, the Google sign-in) are plain links: a Next link would prefetch them in the background.
+  if (href.startsWith("/api/"))
+    return (
+      <a href={href} className={cn(btn(variant, size), className)}>
+        {children}
+      </a>
+    );
   return (
     <Link href={href} className={cn(btn(variant, size), className)} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
       {children}
