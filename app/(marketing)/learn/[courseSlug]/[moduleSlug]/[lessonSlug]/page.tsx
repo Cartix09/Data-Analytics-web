@@ -6,7 +6,11 @@ import { getPageDict, getSiteConfig } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { requirePortalUser } from "@/lib/server/portal-guard";
 import { lessonView } from "@/lib/server/learning";
-import { toEmbed } from "@/lib/video";
+import { drivePreviewUrl, driveViewUrl, youTubeEmbedUrl, youTubeWatchUrl } from "@/lib/video";
+import { fmt } from "@/lib/locale";
+import { EmbedPlayer } from "@/components/learn/EmbedPlayer";
+import { GoogleAccountForm } from "@/components/learn/GoogleAccountForm";
+import { WhatsAppButton } from "@/components/contact/WhatsAppButton";
 import { PortalHero } from "@/components/learn/PortalHero";
 import { MarkComplete } from "@/components/learn/Progress";
 import { VideoPlayer } from "@/components/learn/VideoPlayer";
@@ -29,7 +33,9 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
 
   const t = dict.learn;
   const { course, module: mod, lesson, resources, prev, next } = view;
-  const embed = toEmbed(lesson.videoUrl ?? undefined);
+  const v = lesson.video;
+  const pl = t.lesson.player;
+  const hasVideo = v.kind !== "none";
   const base = `/learn/${course.slug}/${mod.slug}`;
 
   return (
@@ -42,34 +48,63 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
       <Section tone="paper" spacing="tight">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8">
-            {lesson.hasPrivateVideo ? (
-              <VideoPlayer lessonId={lesson.id} start={lesson.positionSeconds} title={lesson.title} errorLabel={t.lesson.videoError} />
-            ) : embed ? (
-              <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-ink shadow-card">
-                <iframe
-                  src={embed}
-                  title={lesson.title}
-                  className="absolute inset-0 h-full w-full"
-                  allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
+            {v.kind === "gdrive" && v.shareState === "pending" ? (
+              <div role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent-wash px-4 py-3 text-[14px]">
+                <p className="font-medium text-accent-ink">{pl.pendingTitle}</p>
+                <p className="mt-1 text-fg-muted">{fmt(pl.pendingBody, { email: v.googleEmail ?? "" })}</p>
               </div>
-            ) : lesson.videoUrl ? (
+            ) : null}
+            {v.kind === "r2" ? (
+              <VideoPlayer lessonId={lesson.id} start={lesson.positionSeconds} title={lesson.title} errorLabel={t.lesson.videoError} />
+            ) : v.kind === "gdrive" ? (
+              <EmbedPlayer src={drivePreviewUrl(v.fileId)} title={lesson.title} playLabel={pl.play} note={pl.loadNote} />
+            ) : v.kind === "youtube" ? (
+              <EmbedPlayer src={youTubeEmbedUrl(v.id)} title={lesson.title} playLabel={pl.play} note={pl.loadNote} />
+            ) : v.kind === "external" && v.embed ? (
+              <EmbedPlayer src={v.embed} title={lesson.title} playLabel={pl.play} note={pl.loadNote} />
+            ) : v.kind === "external" || (lesson.type === "external" && lesson.videoUrl) ? (
               <div className="rounded-xl border border-line bg-white p-6">
                 <p className="text-[15px] text-fg-muted">{lesson.type === "external" ? lesson.summary || t.lesson.externalVideo : t.lesson.externalVideo}</p>
-                <Button href={lesson.videoUrl} className="mt-4" arrow="external">
+                <Button href={v.kind === "external" ? v.url : lesson.videoUrl!} className="mt-4" arrow="external">
                   {lesson.type === "external" ? t.lesson.openLink : t.lesson.openVideo}
                 </Button>
               </div>
             ) : lesson.type === "video" ? (
               <div className="rounded-xl border border-dashed border-line-strong bg-white p-6 text-[15px] text-fg-muted">{t.lesson.noVideo}</div>
             ) : null}
+            {v.kind === "gdrive" || v.kind === "youtube" ? (
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a
+                  href={v.kind === "gdrive" ? driveViewUrl(v.fileId) : youTubeWatchUrl(v.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-accent-ink underline-offset-4 hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden /> {v.kind === "gdrive" ? pl.openDrive : pl.openYouTube}
+                </a>
+              </div>
+            ) : null}
+            {v.kind === "gdrive" ? (
+              <details className="mt-2 rounded-lg border border-line bg-white">
+                <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[14px] font-medium">{pl.helpTitle}</summary>
+                <ul className="list-disc space-y-1.5 border-t border-line px-4 py-3 pl-8 text-[14px] leading-relaxed text-fg-muted">
+                  {v.googleEmail ? <li>{fmt(pl.helpSignIn, { email: v.googleEmail })}</li> : null}
+                  {v.googleEmail ? <li>{fmt(pl.helpSwitch, { email: v.googleEmail })}</li> : null}
+                  <li>{pl.helpCookies}</li>
+                  <li>{pl.helpProcessing}</li>
+                  <li>{pl.helpLimit}</li>
+                </ul>
+                {v.googleEmail ? (
+                  <div className="border-t border-line px-4 py-4">
+                    <GoogleAccountForm t={pl} current={v.googleEmail} requested={v.requested} />
+                  </div>
+                ) : null}
+              </details>
+            ) : null}
 
             {lesson.summary && lesson.type !== "external" ? <p className="mt-6 max-w-prose text-[16.5px] leading-relaxed text-fg-muted">{lesson.summary}</p> : null}
             {lesson.body ? (
-              <div className={lesson.hasPrivateVideo || embed || lesson.videoUrl ? "mt-8" : ""}>
+              <div className={hasVideo || lesson.videoUrl ? "mt-8" : ""}>
                 <Markdown source={lesson.body} />
               </div>
             ) : null}
@@ -126,6 +161,11 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
               {t.lesson.help}{" "}
               <ContactLink contact={site.contact} t={dict.forms.direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
             </p>
+            {site.whatsapp ? (
+              <WhatsAppButton config={site.whatsapp} context="portal" locale={locale} course={course.title} size="md" className="w-full">
+                {t.lesson.instructor}
+              </WhatsAppButton>
+            ) : null}
           </aside>
         </div>
       </Section>

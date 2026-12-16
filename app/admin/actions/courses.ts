@@ -11,6 +11,8 @@ import { courseDef, lessonDef, moduleDef, SLUG } from "@/lib/cms/course-schema";
 import { validateSection } from "@/lib/cms/validate";
 import { slugify } from "@/lib/cms/seed";
 import { getMedia } from "@/lib/server/media";
+import { resyncDrive } from "@/lib/server/drive";
+import { parseDriveFileId, parseYouTubeId, VIDEO_PROVIDERS, type VideoProvider } from "@/lib/video";
 
 /**
  * Courses, modules, lessons and lesson files.
@@ -142,6 +144,7 @@ export async function setCourseStatus(courseId: string, status: "draft" | "publi
       bump(),
       auditStmt(user, { action: `course.${status}`, entityType: "course", entityId: courseId, summary: `${status === "published" ? "Published" : status === "archived" ? "Archived" : "Unpublished"} course "${enTitle(course.content)}"` }),
     ]);
+    await resyncDrive();
     return { ok: true, message: status === "published" ? "Published. The course is now on the website." : status === "archived" ? "Archived. Students keep any access they already have." : "Unpublished. The course is no longer on the website; enrolled students cannot open it." };
   });
 }
@@ -180,13 +183,13 @@ export async function duplicateCourse(courseId: string): Promise<ActionResult> {
     for (const m of modules) {
       const mid = newId();
       statements.push(stmt(`INSERT INTO course_modules (id, course_id, slug, position, status, content, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)`, mid, id, m.slug, m.position, m.content, now, now));
-      const lessons = await all<{ id: string; slug: string; position: number; type: string; minutes: number | null; video_media_id: string | null; video_url: string | null; content: string }>(
-        `SELECT id, slug, position, type, minutes, video_media_id, video_url, content FROM lessons WHERE module_id = ? AND status <> 'archived'`,
+      const lessons = await all<{ id: string; slug: string; position: number; type: string; minutes: number | null; video_media_id: string | null; video_url: string | null; video_provider: string; video_ref: string | null; content: string }>(
+        `SELECT id, slug, position, type, minutes, video_media_id, video_url, video_provider, video_ref, content FROM lessons WHERE module_id = ? AND status <> 'archived'`,
         m.id
       );
       for (const l of lessons) {
         const lid = newId();
-        statements.push(stmt(`INSERT INTO lessons (id, module_id, slug, position, type, status, minutes, video_media_id, video_url, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`, lid, mid, l.slug, l.position, l.type, l.minutes, l.video_media_id, l.video_url, l.content, now, now));
+        statements.push(stmt(`INSERT INTO lessons (id, module_id, slug, position, type, status, minutes, video_media_id, video_url, video_provider, video_ref, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)`, lid, mid, l.slug, l.position, l.type, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, now, now));
         statements.push(stmt(`INSERT INTO lesson_resources (id, lesson_id, position, kind, media_id, url, title_en, title_az, created_at) SELECT lower(hex(randomblob(16))), ?, position, kind, media_id, url, title_en, title_az, ? FROM lesson_resources WHERE lesson_id = ?`, lid, now, l.id));
       }
     }
@@ -264,6 +267,7 @@ export async function setModuleStatus(moduleId: string, status: "draft" | "publi
       bump(),
       auditStmt(user, { action: `module.${status}`, entityType: "module", entityId: moduleId, summary: `${status === "published" ? "Published" : status === "archived" ? "Archived" : "Unpublished"} module "${enTitle(m.content)}"` }),
     ]);
+    await resyncDrive();
     return { ok: true, message: status === "published" ? "Module published: students with access can open it." : status === "archived" ? "Module archived: hidden from students and the curriculum." : "Module unpublished: hidden from students and the curriculum." };
   });
 }
@@ -348,7 +352,8 @@ export async function saveLesson(lessonId: string, json: string, meta: { slug: s
     if (meta.type === "external" && !url) throw new ActionError("An external lesson needs a link.");
     const now = Date.now();
     await batch([
-      stmt(`UPDATE lessons SET content = ?, slug = ?, type = ?, minutes = ?, video_url = ?, updated_at = ? WHERE id = ?`, JSON.stringify(data), slug, meta.type, minutes, url || null, now, lessonId),
+      // The link field belongs to external lessons; a video lesson's source is set in the Video panel (setLessonVideoSource).
+      stmt(`UPDATE lessons SET content = ?, slug = ?, type = ?, minutes = ?, video_url = CASE WHEN ? = 'external' THEN ? ELSE video_url END, updated_at = ? WHERE id = ?`, JSON.stringify(data), slug, meta.type, minutes, meta.type, url || null, now, lessonId),
       auditStmt(user, { action: "lesson.saved", entityType: "lesson", entityId: lessonId, summary: `Saved lesson "${enTitle(JSON.stringify(data))}"` }),
     ]);
     return { ok: true, message: "Lesson saved.", data: { savedAt: now } };
@@ -361,7 +366,11 @@ export async function setLessonStatus(lessonId: string, status: "draft" | "publi
     if (status === "published") {
       const c = parseJson<{ title?: { en?: string }; body?: { en?: string } }>(lesson.content);
       if (!c.title?.en?.trim()) throw new ActionError("Add an English title before publishing.");
-      if (lesson.type === "video" && !lesson.video_media_id && !lesson.video_url) throw new ActionError("Upload a video or add a video link before publishing this video lesson.");
+      if (lesson.type === "video") {
+        const ready =
+          (lesson.video_provider === "gdrive" || lesson.video_provider === "youtube") ? !!lesson.video_ref : lesson.video_provider === "r2" ? !!lesson.video_media_id : lesson.video_provider === "external" ? !!lesson.video_url : false;
+        if (!ready) throw new ActionError("Choose the video in the Video panel (Google Drive, YouTube, an upload or a player link) before publishing this video lesson.");
+      }
       if (lesson.type === "external" && !lesson.video_url) throw new ActionError("Add the external link before publishing.");
       if (lesson.type === "text" && !c.body?.en?.trim()) throw new ActionError("Write the lesson text before publishing.");
       if (lesson.type === "download" && !(await first(`SELECT 1 FROM lesson_resources WHERE lesson_id = ?`, lessonId))) throw new ActionError("Attach at least one file before publishing this download lesson.");
@@ -370,6 +379,7 @@ export async function setLessonStatus(lessonId: string, status: "draft" | "publi
       stmt(`UPDATE lessons SET status = ? WHERE id = ?`, status, lessonId),
       auditStmt(user, { action: `lesson.${status}`, entityType: "lesson", entityId: lessonId, summary: `${status === "published" ? "Published" : status === "archived" ? "Archived" : "Unpublished"} lesson "${enTitle(lesson.content)}"` }),
     ]);
+    if (lesson.video_provider === "gdrive") await resyncDrive();
     return { ok: true, message: status === "published" ? "Lesson published." : status === "archived" ? "Lesson archived." : "Lesson unpublished." };
   });
 }
@@ -397,6 +407,7 @@ export async function moveLessonToModule(lessonId: string, moduleId: string): Pr
       stmt(`UPDATE lessons SET module_id = ?, slug = ?, position = ? WHERE id = ?`, moduleId, slug, await nextPos(`SELECT MAX(position) AS n FROM lessons WHERE module_id = ?`, moduleId), lessonId),
       auditStmt(user, { action: "lesson.moved", entityType: "lesson", entityId: lessonId, summary: `Moved lesson "${enTitle(lesson.content)}" to module "${enTitle(target.content)}"` }),
     ]);
+    if (lesson.video_provider === "gdrive") await resyncDrive();
     return { ok: true, message: `Moved to "${enTitle(target.content)}".` };
   });
 }
@@ -418,10 +429,48 @@ export async function setLessonVideo(lessonId: string, mediaId: string | null): 
       if (!m || m.bucket !== "private" || m.kind !== "video" || m.status !== "ready") throw new ActionError("Choose a finished video upload from the private library.");
     }
     await batch([
-      stmt(`UPDATE lessons SET video_media_id = ? WHERE id = ?`, mediaId, lessonId),
+      // Attaching an upload makes it the lesson's video; removing it leaves no video (other sources are kept).
+      stmt(`UPDATE lessons SET video_media_id = ?, video_provider = CASE WHEN ? IS NOT NULL THEN 'r2' WHEN video_provider = 'r2' THEN 'none' ELSE video_provider END WHERE id = ?`, mediaId, mediaId, lessonId),
       auditStmt(user, { action: mediaId ? "lesson.video_set" : "lesson.video_removed", entityType: "lesson", entityId: lessonId, summary: `${mediaId ? "Attached a video to" : "Removed the video from"} "${enTitle(lesson.content)}"` }),
     ]);
+    if (lesson.video_provider === "gdrive") await resyncDrive();
     return { ok: true, message: mediaId ? "Video attached." : "Video removed from the lesson (the file stays in the library)." };
+  });
+}
+
+const PROVIDER_LABELS: Record<VideoProvider, string> = { none: "no video", gdrive: "Google Drive", youtube: "YouTube", r2: "private upload", external: "player link" };
+
+/**
+ * Chooses where a video lesson plays from. Google Drive and YouTube links
+ * are reduced to their file or video id; other players keep the https link.
+ * Sources not chosen are kept, so switching back needs no new upload.
+ */
+export async function setLessonVideoSource(lessonId: string, provider: VideoProvider, input: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const { user, lesson } = await forLesson(lessonId);
+    if (!VIDEO_PROVIDERS.includes(provider)) throw new ActionError("Choose where the video is stored.");
+    let update: D1PreparedStatement;
+    if (provider === "gdrive" || provider === "youtube") {
+      const parsed = provider === "gdrive" ? parseDriveFileId(input) : parseYouTubeId(input);
+      if (!parsed.ok) throw new ActionError(parsed.error, { video: parsed.error });
+      update = stmt(`UPDATE lessons SET video_provider = ?, video_ref = ? WHERE id = ?`, provider, parsed.id, lessonId);
+    } else if (provider === "external") {
+      const url = input.trim();
+      if (!/^https:\/\/[^\s]+$/.test(url) || url.length > 1000) throw new ActionError("Player links must start with https://", { video: "Must start with https://" });
+      update = stmt(`UPDATE lessons SET video_provider = 'external', video_url = ? WHERE id = ?`, url, lessonId);
+    } else if (provider === "r2") {
+      if (!lesson.video_media_id) throw new ActionError("Upload the video first, or choose one from the library.");
+      update = stmt(`UPDATE lessons SET video_provider = 'r2' WHERE id = ?`, lessonId);
+    } else {
+      if (lesson.status === "published" && lesson.type === "video") throw new ActionError("Unpublish the lesson before removing its video.");
+      update = stmt(`UPDATE lessons SET video_provider = 'none' WHERE id = ?`, lessonId);
+    }
+    await batch([
+      update,
+      auditStmt(user, { action: "lesson.video_source", entityType: "lesson", entityId: lessonId, summary: `Set the video of "${enTitle(lesson.content)}" to ${PROVIDER_LABELS[provider]}` }),
+    ]);
+    if (provider === "gdrive" || lesson.video_provider === "gdrive") await resyncDrive();
+    return { ok: true, message: provider === "none" ? "Video removed from the lesson." : `Video saved (${PROVIDER_LABELS[provider]}).` };
   });
 }
 

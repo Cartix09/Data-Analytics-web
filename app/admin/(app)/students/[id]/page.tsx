@@ -12,6 +12,9 @@ import { PaymentForm } from "@/components/admin/students/PaymentForm";
 import { ActionButton, ActionForm, SubmitButton, TextInput } from "@/components/admin/client";
 import { Badge, Card, FieldRow, LinkButton, PageHeader, fmtDate, fmtMoney, inputCls, relTime, statusTone } from "@/components/admin/ui";
 import { cn } from "@/lib/cn";
+import { studentGrants } from "@/lib/server/drive";
+import { approveGoogleEmail, declineGoogleEmail, setGoogleEmail } from "@/app/admin/actions/drive";
+import { driveViewUrl } from "@/lib/video";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: "Student" };
@@ -35,6 +38,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
     payView ? studentPayments(id) : Promise.resolve([]),
     manage ? activeSessions(id) : Promise.resolve([]),
   ]);
+  const grants = manage ? await studentGrants(id) : [];
   const enrolledIds = new Set(enrollments.map((e) => e.course_id));
   const today = new Date().toISOString().slice(0, 10);
   return (
@@ -218,6 +222,51 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                 </FieldRow>
                 <SubmitButton size="sm">Save profile</SubmitButton>
               </ActionForm>
+            </Card>
+          ) : null}
+
+          {manage ? (
+            <Card title="Google account for course videos" description="Drive videos are shared with this Google account. Students who sign in with a different email can give their Google account in the portal; you confirm it here.">
+              {s.google_email_requested ? (
+                <div className="mb-4 rounded-md border border-accent/30 bg-accent-wash px-3 py-2.5 text-[13px]">
+                  <p>
+                    Asked to use <span className="font-medium">{s.google_email_requested}</span>.
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <ActionButton action={approveGoogleEmail.bind(null, id)} variant="primary">
+                      Approve
+                    </ActionButton>
+                    <ActionButton action={declineGoogleEmail.bind(null, id)} variant="ghost">
+                      Decline
+                    </ActionButton>
+                  </div>
+                </div>
+              ) : null}
+              <ActionForm action={setGoogleEmail.bind(null, id)} className="space-y-3">
+                <FieldRow label="Google account" htmlFor="google_email" help={`Leave empty to use the sign-in email (${s.email}).`}>
+                  <TextInput name="google_email" type="email" defaultValue={s.google_email ?? ""} placeholder={s.email} />
+                </FieldRow>
+                <SubmitButton size="sm" variant="secondary">
+                  Save Google account
+                </SubmitButton>
+              </ActionForm>
+              {grants.length ? (
+                <ul className="mt-4 space-y-1.5 border-t border-line pt-3">
+                  {grants.map((g) => (
+                    <li key={g.id} className="flex items-start justify-between gap-2 text-[13px]">
+                      <a href={driveViewUrl(g.file_id)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate hover:underline">
+                        {g.lesson_titles || g.file_id}
+                      </a>
+                      <Badge tone={g.state === "granted" ? "success" : g.state === "pending" ? "warning" : "danger"}>{g.state === "granted" ? "Shared" : g.state === "pending" ? "To share" : "To remove"}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-fg-subtle">No Drive videos in their access yet.</p>
+              )}
+              <Link href="/admin/drive" className="mt-3 inline-block text-[13px] font-medium text-accent-ink hover:underline">
+                Open Video sharing
+              </Link>
             </Card>
           ) : null}
 

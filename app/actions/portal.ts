@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { consumeLinkAndSignIn, requestSignInLink as request, signOutCurrent } from "@/lib/server/auth";
+import { consumeLinkAndSignIn, currentUser, requestSignInLink as request, signOutCurrent } from "@/lib/server/auth";
+import { run } from "@/lib/server/db";
+import { audit } from "@/lib/server/audit";
 import { getLocale } from "@/lib/i18n";
 
 export type LinkState = { status: "idle" } | { status: "sent" } | { status: "error"; error: "invalidEmail" | "rateLimited" | "notConfigured" };
@@ -32,4 +34,25 @@ export async function confirmSignIn(formData: FormData): Promise<void> {
 export async function signOut(): Promise<void> {
   await signOutCurrent();
   redirect("/learn");
+}
+
+export type GoogleAccountState = { status: "idle" | "saved" | "cleared" } | { status: "error"; error: "invalidEmail" | "signedOut" };
+
+/**
+ * A student proposes the Google account their course videos should be
+ * shared with. Staff confirm it in the admin panel before anything is
+ * shared: a student can never redirect access to paid videos by themselves.
+ */
+export async function requestGoogleAccount(_prev: GoogleAccountState, formData: FormData): Promise<GoogleAccountState> {
+  const user = await currentUser();
+  if (!user || user.role !== "student") return { status: "error", error: "signedOut" };
+  const email = String(formData.get("google_email") ?? "").trim().toLowerCase();
+  if (!email) {
+    await run(`UPDATE users SET google_email_requested = NULL, updated_at = ? WHERE id = ?`, Date.now(), user.id);
+    return { status: "cleared" };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) return { status: "error", error: "invalidEmail" };
+  await run(`UPDATE users SET google_email_requested = ?, updated_at = ? WHERE id = ?`, email, Date.now(), user.id);
+  await audit(user, { action: "student.google_email_requested", entityType: "student", entityId: user.id, summary: `Asked for course videos to be shared with ${email}` });
+  return { status: "saved" };
 }

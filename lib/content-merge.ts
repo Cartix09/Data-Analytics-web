@@ -84,7 +84,14 @@ interface RawCourse {
 }
 
 export interface RawBundle {
-  settings: { email?: string; bookingUrl?: string; founderLinkedin?: string; social?: { linkedin?: string; youtube?: string; instagram?: string } } | null;
+  settings: {
+    email?: string;
+    bookingUrl?: string;
+    founderLinkedin?: string;
+    social?: { linkedin?: string; youtube?: string; instagram?: string };
+    whatsapp?: { number?: string; off?: boolean; hideFloating?: boolean; messages?: Record<string, { en?: string; az?: string } | undefined> };
+    applications?: { mode?: string; googleFormUrl?: string };
+  } | null;
   home: { eyebrow?: L<string>; h1?: L<string>; subhead?: L<string>; microTrust?: L<string> } | null;
   courses: RawCourse[];
   services: {
@@ -132,6 +139,7 @@ export interface RawBundle {
     bio?: L<string>[];
     credentials?: L<string[]>;
     qualifications?: L<string[]>;
+    experience?: { role?: L<string>; organisation?: string; period?: L<string>; summary?: L<string> }[];
     photo?: RawImage;
     beliefs?: { title?: L<string>; body?: L<string> }[];
     quote?: L<string>;
@@ -260,6 +268,11 @@ export function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
   const trainingFaq = faqFor("training");
 
   const f = raw.founder;
+  const roles = (f?.experience ?? [])
+    .map((x) => ({ role: tr(x.role, locale), organisation: x.organisation?.trim() ?? "", period: tr(x.period, locale), summary: tr(x.summary, locale) }))
+    .filter((x) => x.role);
+  // Absent when there is nothing to show, like the built-in content (no invented entries).
+  const experience = roles.length ? roles : undefined;
   const founder =
     f?.name && f.bio?.length
       ? {
@@ -269,6 +282,7 @@ export function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
           bioParagraphs: f.bio.map((p) => tr(p, locale)).filter(Boolean),
           credentials: trList(f.credentials, locale),
           qualifications: trList(f.qualifications, locale),
+          experience,
           photo: mapImage(f.photo, locale, f.name),
           beliefs: (f.beliefs ?? []).map((b) => ({ title: tr(b.title, locale), body: tr(b.body, locale) })).filter((b) => b.title),
           quote: tr(f.quote, locale),
@@ -276,6 +290,7 @@ export function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
       : {
           ...fb.founder,
           qualifications: trList(f?.qualifications, locale),
+          experience,
           photo: mapImage(f?.photo, locale, fb.founder.name),
         };
 

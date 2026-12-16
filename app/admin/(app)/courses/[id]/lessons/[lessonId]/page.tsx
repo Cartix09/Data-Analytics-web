@@ -6,6 +6,9 @@ import { enTitle, getCourse, getLesson, getModule, lessonResources, parseJson, p
 import { acceptFor, getMedia } from "@/lib/server/media";
 import { deleteLesson, setLessonStatus } from "@/app/admin/actions/courses";
 import { LessonEditor } from "@/components/admin/courses/LessonEditor";
+import { can } from "@/lib/auth/roles";
+import { fileSharing } from "@/lib/server/drive";
+import { driveApiStatus } from "@/lib/server/drive-api";
 import { ActionButton } from "@/components/admin/client";
 import { Badge, LinkButton, PageHeader, statusTone } from "@/components/admin/ui";
 
@@ -28,6 +31,9 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     privateFiles(),
   ]);
   if (!course || !mod) notFound();
+  // The Picker belongs to the person who connected Drive: owners and administrators.
+  const canPick = can(user.role, "students.manage");
+  const api = await driveApiStatus();
   const title = enTitle(lesson.content);
   const videoExt = ".mp4,.m4v,.mov,.webm";
   return (
@@ -73,10 +79,20 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         lesson={{ id: lesson.id, slug: lesson.slug, type: lesson.type, minutes: lesson.minutes, videoUrl: lesson.video_url, updatedAt: lesson.updated_at }}
         initial={parseJson(lesson.content)}
         resources={resources}
-        video={video && video.status === "ready" ? { id: video.id, filename: video.filename, size: video.size } : null}
-        privateVideos={videos}
+        videoSource={{
+          lessonId: lesson.id,
+          provider: lesson.video_provider,
+          videoRef: lesson.video_ref,
+          videoUrl: lesson.video_url,
+          upload: video && video.status === "ready" ? { id: video.id, filename: video.filename, size: video.size } : null,
+          privateVideos: videos,
+          accept: videoExt,
+          sharing: lesson.video_provider === "gdrive" && lesson.video_ref ? await fileSharing(lesson.video_ref) : null,
+          picker: canPick ? api.picker : null,
+          published: lesson.status === "published",
+        }}
         privateFiles={files}
-        accept={{ video: videoExt, files: acceptFor("private").split(",").filter((e) => !videoExt.includes(e)).join(",") }}
+        accept={{ files: acceptFor("private").split(",").filter((e) => !videoExt.includes(e)).join(",") }}
       />
     </>
   );

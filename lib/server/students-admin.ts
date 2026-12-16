@@ -81,6 +81,10 @@ export interface StudentRow {
   locale: "en" | "az";
   phone: string | null;
   company: string | null;
+  /** Google account the student's Drive videos are shared with; null: the sign-in email. */
+  google_email: string | null;
+  /** Proposed by the student in the portal, waiting for staff to confirm. */
+  google_email_requested: string | null;
   created_at: number;
   updated_at: number;
   last_login_at: number | null;
@@ -88,7 +92,7 @@ export interface StudentRow {
 
 export async function getStudent(user: SessionUser, id: string) {
   const s = studentScope(user);
-  return first<StudentRow>(`SELECT u.id, u.email, u.name, u.role, u.status, u.locale, u.phone, u.company, u.created_at, u.updated_at, u.last_login_at FROM users u WHERE u.id = ? AND u.role = 'student'${s.sql}`, id, ...s.params);
+  return first<StudentRow>(`SELECT u.id, u.email, u.name, u.role, u.status, u.locale, u.phone, u.company, u.google_email, u.google_email_requested, u.created_at, u.updated_at, u.last_login_at FROM users u WHERE u.id = ? AND u.role = 'student'${s.sql}`, id, ...s.params);
 }
 
 export interface EnrollmentView {

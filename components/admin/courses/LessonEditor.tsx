@@ -2,14 +2,15 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, ExternalLink, FileDown, Link2, Loader2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileDown, Link2, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { lessonDef } from "@/lib/cms/course-schema";
 import { validateSection } from "@/lib/cms/validate";
-import { addLessonFile, addLessonLink, moveResource, removeResource, renameResource, saveLesson, setLessonVideo } from "@/app/admin/actions/courses";
+import { addLessonFile, addLessonLink, moveResource, removeResource, renameResource, saveLesson } from "@/app/admin/actions/courses";
 import { LanguageSwitch, SchemaForm, type LanguageMode } from "../content/SectionEditor";
-import { ActionButton, ActionForm, SubmitButton, UnsavedGuard, type ActionResult } from "../client";
+import { ActionForm, SubmitButton, UnsavedGuard, type ActionResult } from "../client";
 import { Uploader } from "../Uploader";
+import { VideoSource, type VideoSourceProps } from "./VideoSource";
 import { useToast } from "../toast";
 import { Badge, btn, Card, fmtBytes, inputBase, inputCls } from "../ui";
 
@@ -28,18 +29,16 @@ export function LessonEditor({
   lesson,
   initial,
   resources,
-  video,
-  privateVideos,
+  videoSource,
   privateFiles,
   accept,
 }: {
   lesson: { id: string; slug: string; type: string; minutes: number | null; videoUrl: string | null; updatedAt: number };
   initial: Record<string, unknown>;
   resources: Resource[];
-  video: { id: string; filename: string; size: number } | null;
-  privateVideos: { id: string; filename: string; size: number }[];
+  videoSource: VideoSourceProps;
   privateFiles: { id: string; filename: string; size: number }[];
-  accept: { video: string; files: string };
+  accept: { files: string };
 }) {
   const toast = useToast();
   const router = useRouter();
@@ -124,18 +123,16 @@ export function LessonEditor({
                 <input id="lesson-slug" value={meta.slug} onChange={(e) => setM("slug", e.target.value.toLowerCase())} className={inputCls} />
               </div>
             </div>
-            {meta.type === "video" || meta.type === "external" ? (
+            {meta.type === "external" ? (
               <div className="mt-4">
                 <label htmlFor="lesson-url" className="mb-1.5 block text-[13.5px] font-medium">
-                  {meta.type === "external" ? "Link to open" : "Video link (YouTube, Vimeo, Google Drive, Bunny or Mux)"}
+                  Link to open
                 </label>
                 <input id="lesson-url" type="url" value={meta.videoUrl} onChange={(e) => setM("videoUrl", e.target.value.trim())} placeholder="https://" className={inputCls} />
-                <p className="mt-1.5 text-[12.5px] text-fg-subtle">
-                  {meta.type === "external"
-                    ? "Opens in a new tab. Use for tools, articles or recordings hosted elsewhere."
-                    : "Optional. An uploaded video below takes priority and is only playable by students with access; a link to another service follows that service's privacy settings."}
-                </p>
+                <p className="mt-1.5 text-[12.5px] text-fg-subtle">Opens in a new tab. Use for tools, articles or recordings hosted elsewhere.</p>
               </div>
+            ) : meta.type === "video" ? (
+              <p className="mt-4 text-[12.5px] text-fg-subtle">Choose the video in the Video panel{dirty ? " (save the lesson first if you just changed its type)" : ""}.</p>
             ) : null}
           </Card>
 
@@ -158,44 +155,7 @@ export function LessonEditor({
       </div>
 
       <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
-        {meta.type === "video" ? (
-          <Card title="Video" description="Stored privately. Only students with access to this module can play it.">
-            {video ? (
-              <div className="rounded-md border border-line bg-paper/50 p-3">
-                <p className="truncate text-[14px] font-medium">{video.filename}</p>
-                <p className="text-[12.5px] text-fg-subtle">{fmtBytes(video.size)}</p>
-                <div className="mt-3 flex gap-2">
-                  <a href={`/api/admin/media/${video.id}`} target="_blank" rel="noopener noreferrer" className={btn("secondary", "sm")}>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Watch
-                  </a>
-                  <ActionButton action={() => setLessonVideo(lesson.id, null)} variant="ghost" confirm={{ title: "Remove the video from this lesson?", body: "The file stays in the media library and can be attached again.", confirmLabel: "Remove" }}>
-                    Remove
-                  </ActionButton>
-                </div>
-              </div>
-            ) : (
-              <p className="mb-3 text-[13.5px] text-fg-muted">No uploaded video yet.</p>
-            )}
-            <div className="mt-4">
-              <Uploader bucket="private" accept={accept.video} multiple={false} compact label={video ? "Replace with a new upload (MP4 recommended)" : "Upload the lesson video (MP4 recommended)"} onUploaded={(m) => call(() => setLessonVideo(lesson.id, m.id))} />
-            </div>
-            {privateVideos.length ? (
-              <div className="mt-4">
-                <label htmlFor="pick-video" className="mb-1.5 block text-[13px] font-medium">
-                  Or use a video already in the library
-                </label>
-                <select id="pick-video" value="" onChange={(e) => e.target.value && call(() => setLessonVideo(lesson.id, e.target.value))} className={cn(inputBase, "block h-9 w-full px-3 text-[13.5px]")}>
-                  <option value="">Choose a video...</option>
-                  {privateVideos.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.filename} ({fmtBytes(v.size)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-          </Card>
-        ) : null}
+        {meta.type === "video" ? <VideoSource {...videoSource} /> : null}
 
         <Card title="Materials" description="Files and links students can download or open from this lesson.">
           {resources.length ? (

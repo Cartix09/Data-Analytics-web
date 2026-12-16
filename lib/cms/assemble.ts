@@ -127,6 +127,7 @@ export function assemble(entries: Entries, courses: CourseRecord[], media: Media
           ...founder,
           bio: items(founder.bio).map((p) => p.text as L<string>),
           beliefs: items(founder.beliefs),
+          experience: items(founder.experience),
           photo: image(founder.photo, media),
         } as RawBundle["founder"])
       : null,

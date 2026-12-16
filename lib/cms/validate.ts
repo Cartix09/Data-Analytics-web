@@ -23,6 +23,24 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.i
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const loc = (v: unknown, lang: "en" | "az") => (isObj(v) ? v[lang] : undefined);
 
+/** An https link whose host is one of the given hosts or a subdomain of one. */
+export function hostAllowed(url: string, hosts: string[]): boolean {
+  try {
+    const u = new URL(url);
+    const h = u.hostname.toLowerCase();
+    return u.protocol === "https:" && hosts.some((x) => h === x || h.endsWith(`.${x}`));
+  } catch {
+    return false;
+  }
+}
+
+/** International phone number: optional +, digits and the usual separators, 8 to 15 digits. */
+export function isPhone(s: string): boolean {
+  if (!/^\+?[\d\s().-]+$/.test(s)) return false;
+  const digits = s.replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15 && !digits.startsWith("0");
+}
+
 export function validateSection(def: SectionDef, data: Obj, opts: { dashes?: boolean } = {}): { errors: Issue[]; missingAz: Issue[]; translated: number; translatable: number } {
   // Long dashes are checked in public copy only (not in private lesson text).
   const DASH = opts.dashes === false ? /(?!)/ : DASH_RE;
@@ -75,6 +93,12 @@ export function validateSection(def: SectionDef, data: Obj, opts: { dashes?: boo
         case "url": {
           const s = str(v).trim();
           if (s && !/^(https?:\/\/[^\s]+|\/[^\s]*|mailto:[^\s]+)$/.test(s)) errors.push({ path: p, label, message: "Use a full link starting with https://" });
+          else if (s && f.hosts && !hostAllowed(s, f.hosts)) errors.push({ path: p, label, message: f.hostsMessage ?? `Use a link on ${f.hosts.join(" or ")}.` });
+          break;
+        }
+        case "phone": {
+          const s = str(v).trim();
+          if (s && !isPhone(s)) errors.push({ path: p, label, message: "Use the full international number with the country code, for example +48 123 456 789." });
           break;
         }
         case "email": {

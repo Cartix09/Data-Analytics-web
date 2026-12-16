@@ -23,7 +23,10 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   },
   {
     group: "Business",
-    items: [{ href: "/admin/enquiries", label: "Enquiries", icon: "inbox", permission: "enquiries.view" }],
+    items: [
+      { href: "/admin/enquiries", label: "Enquiries", icon: "inbox", permission: "enquiries.view" },
+      { href: "/admin/applications", label: "Course applications", icon: "clipboard", permission: "enquiries.view" },
+    ],
   },
   {
     group: "Learning",
@@ -31,6 +34,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/courses", label: "Courses", icon: "book", permission: "courses.view" },
       { href: "/admin/students", label: "Students", icon: "users", permission: "students.view" },
       { href: "/admin/access", label: "Enrollments and access", icon: "key", permission: "access.manage" },
+      { href: "/admin/drive", label: "Video sharing", icon: "folder", permission: "students.manage" },
       { href: "/admin/payments", label: "Payments", icon: "wallet", permission: "payments.view" },
     ],
   },

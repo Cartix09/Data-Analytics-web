@@ -27,7 +27,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
       <FlashToast message={sp.flash === "deleted" ? "Enquiry deleted." : undefined} />
       <PageHeader
         title="Enquiries"
-        description="Every form sent from the website: project enquiries, training requests, messages, course applications and waitlists. Each is stored before the visitor sees a confirmation."
+        description="Project enquiries, corporate training requests and messages sent from the website. Each is stored before the visitor sees a confirmation. Course applications are under Applications."
         actions={
           can(user.role, "enquiries.export") ? (
             <LinkButton href={`/api/admin/enquiries/export${exportQs ? `?${exportQs}` : ""}`} size="sm">
@@ -49,7 +49,9 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
       </nav>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <SearchBox placeholder="Search name, email, company, reference" />
-        <FilterSelect param="kind" label="Any type" options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))} />
+        <FilterSelect param="kind" label="Any type" options={Object.entries(KIND_LABELS)
+            .filter(([value]) => value !== "application" && value !== "waitlist")
+            .map(([value, label]) => ({ value, label }))} />
         <FilterSelect param="assigned" label="Anyone" options={[{ value: "none", label: "Not assigned" }, ...assignees]} />
       </div>
       <Card padded={false}>

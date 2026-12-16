@@ -106,7 +106,7 @@ export default async function CorporateTrainingPage() {
 
       <FaqSection kicker={t.faq.eyebrow} title={t.faq.title} items={content.faq.training} tone="white" />
 
-      <EnquirySection dict={dict} locale={locale} copy={t.enquiry} areas={areas} initialArea={trainingArea} site={site} />
+      <EnquirySection dict={dict} locale={locale} copy={t.enquiry} areas={areas} initialArea={trainingArea} site={site} topic="training" />
 
       <section className="border-t border-line bg-paper-2">
         <div className="mx-auto flex max-w-content flex-col gap-4 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">

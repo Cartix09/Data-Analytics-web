@@ -7,6 +7,7 @@ import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
 import { ActionError, bool, guarded, optional, str, type ActionResult } from "@/lib/server/actions";
 import { enTitle } from "@/lib/server/courses-admin";
+import { resyncDrive } from "@/lib/server/drive";
 
 /**
  * Students, enrollments and manual payments.
@@ -65,6 +66,7 @@ export async function createStudent(fd: FormData): Promise<ActionResult<Created>
       );
     }
     await batch(statements);
+    if (courseId) await resyncDrive();
     let devUrl: string | undefined;
     let invited = false;
     if (bool(fd, "invite")) {
@@ -89,6 +91,8 @@ export async function updateStudent(id: string, fd: FormData): Promise<ActionRes
       ...(p.email !== s.email ? [stmt(`UPDATE auth_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL`, Date.now(), id)] : []),
       auditStmt(user, { action: "student.updated", entityType: "student", entityId: id, summary: `Updated the profile of ${label(p)}`, detail: p.email !== s.email ? { emailChanged: true } : undefined }),
     ]);
+    // Drive videos are shared with the sign-in email unless another Google account is set.
+    if (p.email !== s.email) await resyncDrive();
     return { ok: true, message: "Profile saved." };
   });
 }
@@ -103,6 +107,7 @@ export async function setStudentStatus(id: string, status: "active" | "suspended
       ...(status === "suspended" ? [revokeSessionsStmt(id), stmt(`UPDATE auth_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL`, Date.now(), id)] : []),
       auditStmt(user, { action: status === "suspended" ? "student.suspended" : "student.restored", entityType: "student", entityId: id, summary: `${status === "suspended" ? "Suspended" : "Restored"} ${label(s)}` }),
     ]);
+    await resyncDrive();
     return { ok: true, message: status === "suspended" ? "Suspended and signed out everywhere. Their enrollments are kept." : "Account restored." };
   });
 }
@@ -165,6 +170,8 @@ export async function deleteStudent(id: string, fd: FormData): Promise<ActionRes
       stmt(`DELETE FROM users WHERE id = ?`, id),
       auditStmt(user, { action: "student.deleted", entityType: "student", entityId: id, summary: "Deleted a student account and its personal data" }),
     ]);
+    // Their Drive access stays listed (without the person) until it is removed in Drive.
+    await resyncDrive();
     redirect("/admin/students?flash=deleted");
   });
 }
@@ -209,6 +216,7 @@ export async function enrollStudent(userId: string, fd: FormData): Promise<Actio
       eventStmt(id, user, "enrolled", full ? "Enrolled with full course access" : "Enrolled. No modules granted yet"),
       auditStmt(user, { action: "enrollment.created", entityType: "student", entityId: userId, summary: `Enrolled ${label(s)} in "${enTitle(course.content)}"${full ? " with full access" : ""}` }),
     ]);
+    await resyncDrive();
     return { ok: true, message: full ? "Enrolled with full access." : "Enrolled. Now choose the modules they can open." };
   });
 }
@@ -244,6 +252,7 @@ export async function saveEnrollment(enrollmentId: string, fd: FormData): Promis
       auditStmt(user, { action: "enrollment.access", entityType: "student", entityId: e.user_id, summary: `${label(e)}, "${enTitle(e.course)}": ${changes.join(". ")}` }),
     ];
     await batch(statements);
+    await resyncDrive();
     return { ok: true, message: "Access saved. It applies on their next page load." };
   });
 }
@@ -258,6 +267,7 @@ export async function setEnrollmentStatus(enrollmentId: string, status: "active"
       eventStmt(enrollmentId, user, status, `${word} access`),
       auditStmt(user, { action: `enrollment.${status}`, entityType: "student", entityId: e.user_id, summary: `${word} access of ${label(e)} to "${enTitle(e.course)}"` }),
     ]);
+    await resyncDrive();
     return { ok: true, message: status === "active" ? "Access restored." : status === "suspended" ? "Access paused. Module choices are kept." : "Access revoked. Progress is kept in case you restore it." };
   });
 }

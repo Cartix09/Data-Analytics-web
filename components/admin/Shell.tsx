@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  BookOpen, Briefcase, ExternalLink, History, Home, Image as ImageIcon, Inbox, KeyRound, Languages, LayoutTemplate, LogOut, Menu, Presentation, Search, Settings, ShieldCheck, Users, Wallet, X,
+  BookOpen, Briefcase, ClipboardList, ExternalLink, FolderLock, History, Home, Image as ImageIcon, Inbox, KeyRound, Languages, LayoutTemplate, LogOut, Menu, Presentation, Search, Settings, ShieldCheck, Users, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/ui/Logo";
 import type { NavItem } from "./nav";
 
 const ICONS: Record<string, typeof Home> = {
-  home: Home, layout: LayoutTemplate, briefcase: Briefcase, presentation: Presentation, languages: Languages, image: ImageIcon, inbox: Inbox,
+  home: Home, layout: LayoutTemplate, briefcase: Briefcase, presentation: Presentation, languages: Languages, image: ImageIcon, inbox: Inbox, clipboard: ClipboardList, folder: FolderLock,
   book: BookOpen, users: Users, key: KeyRound, wallet: Wallet, shield: ShieldCheck, history: History, settings: Settings,
 };
 

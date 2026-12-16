@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Button } from "@/components/ui/Button";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { Dictionary } from "@/content/i18n/en";
 import type { Locale } from "@/content/types";
 import { cn } from "@/lib/cn";
@@ -16,9 +17,11 @@ interface Props {
   nav: Dictionary["nav"];
   /** Where the header's call to action leads (the project enquiry). */
   ctaHref: string;
+  /** WhatsApp contact for the mobile menu, when turned on. */
+  whatsapp?: { href: string; label: string; number: string } | null;
 }
 
-export function Header({ locale, nav, ctaHref }: Props) {
+export function Header({ locale, nav, ctaHref, whatsapp }: Props) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -220,6 +223,11 @@ export function Header({ locale, nav, ctaHref }: Props) {
           <Button href={ctaHref} variant="accent" size="lg" className="w-full" arrow>
             {nav.discuss}
           </Button>
+          {whatsapp ? (
+            <Button href={whatsapp.href} variant="outline-dark" size="lg" className="w-full" icon={<WhatsAppIcon className="h-4 w-4 shrink-0 text-accent" />} external>
+              {whatsapp.label}
+            </Button>
+          ) : null}
         </div>
       </div>
     </>

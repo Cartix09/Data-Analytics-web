@@ -14,6 +14,7 @@ import { ProgressBar } from "@/components/learn/Progress";
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { WhatsAppButton } from "@/components/contact/WhatsAppButton";
 
 export const generateMetadata = () => pageMetadata("learn", "/learn", { noindex: true });
 
@@ -50,6 +51,9 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
               {t.signIn.help}{" "}
               <ContactLink contact={site.contact} t={dict.forms.direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
             </p>
+            <WhatsAppButton config={site.whatsapp} context="general" locale={locale} variant="link" size="md" className="mt-3">
+              {dict.whatsapp.contact}
+            </WhatsAppButton>
           </div>
         </Section>
       </>
@@ -89,6 +93,9 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
               {t.dashboard.noAccessBody}{" "}
               <ContactLink contact={site.contact} t={dict.forms.direct} className="font-medium text-accent-ink underline-offset-4 hover:underline" />
             </p>
+            <WhatsAppButton config={site.whatsapp} context="general" locale={locale} size="md" className="mt-6">
+              {dict.whatsapp.contact}
+            </WhatsAppButton>
           </div>
         ) : (
           <div className="space-y-6">
@@ -155,6 +162,14 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                 </article>
               );
             })}
+            {site.whatsapp ? (
+              <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                <p className="text-[15px] text-fg-muted">{t.dashboard.questions}</p>
+                <WhatsAppButton config={site.whatsapp} context="portal" locale={locale} course={courses.length === 1 ? courses[0].title : undefined} size="md">
+                  {dict.whatsapp.portal}
+                </WhatsAppButton>
+              </div>
+            ) : null}
           </div>
         )}
       </Section>

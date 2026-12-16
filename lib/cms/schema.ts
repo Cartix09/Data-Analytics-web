@@ -18,6 +18,11 @@
  *   items              [{ _key, _hidden?, ...fields }]
  */
 
+import { WA_DEFAULTS, WHATSAPP_DEFAULT } from "@/lib/whatsapp";
+
+const WA_HELP = Object.fromEntries(Object.entries(WA_DEFAULTS).map(([k, v]) => [k, v.en])) as Record<keyof typeof WA_DEFAULTS, string>;
+const WHATSAPP_DEFAULT_LABEL = WHATSAPP_DEFAULT;
+
 export type Field =
   | { kind: "text"; name: string; label: string; help?: string; localized?: boolean; multiline?: boolean; required?: boolean; max?: number }
   | { kind: "list"; name: string; label: string; help?: string }
@@ -25,7 +30,8 @@ export type Field =
   | { kind: "toggle"; name: string; label: string; help?: string }
   | { kind: "select"; name: string; label: string; help?: string; options: { value: string; label: string }[]; required?: boolean }
   | { kind: "multiselect"; name: string; label: string; help?: string; source: "services" }
-  | { kind: "url"; name: string; label: string; help?: string; placeholder?: string }
+  | { kind: "url"; name: string; label: string; help?: string; placeholder?: string; hosts?: string[]; hostsMessage?: string }
+  | { kind: "phone"; name: string; label: string; help?: string; placeholder?: string }
   | { kind: "email"; name: string; label: string; help?: string }
   | { kind: "image"; name: string; label: string; help?: string }
   | { kind: "images"; name: string; label: string; help?: string }
@@ -295,6 +301,21 @@ export const SECTIONS: SectionDef[] = [
       },
       { kind: "list", name: "credentials", label: "Credentials", help: "One per line." },
       { kind: "list", name: "qualifications", label: "Professional qualifications", help: "Certifications and degrees, one per line." },
+      {
+        kind: "items",
+        name: "experience",
+        label: "Experience",
+        help: "Roles shown on the About page, most recent first. The section appears once at least one role is added.",
+        itemLabel: "Role",
+        titleField: "role",
+        hideable: true,
+        fields: [
+          { kind: "text", name: "role", label: "Role", required: true, max: 120 },
+          { kind: "text", name: "organisation", label: "Organisation", localized: false, max: 120 },
+          { kind: "text", name: "period", label: "Period", help: "For example 2019 to 2023, or Since 2021.", max: 60 },
+          { kind: "text", name: "summary", label: "What the role involved", multiline: true, max: 600 },
+        ],
+      },
       titled("beliefs", "Principles", "Principle"),
       { kind: "text", name: "quote", label: "Quote", multiline: true, max: 400 },
     ],
@@ -379,8 +400,66 @@ export const SECTIONS: SectionDef[] = [
     path: "/contact",
     fields: [
       { kind: "email", name: "email", label: "Public email address", help: "Only an address that receives mail. When empty, visitors are offered LinkedIn." },
-      { kind: "url", name: "bookingUrl", label: "Booking page (Cal.com or Calendly)", help: "When empty, booking buttons open the contact page." },
+      {
+        kind: "url",
+        name: "bookingUrl",
+        label: "Google Calendar booking page",
+        help: "The link of your appointment schedule's booking page (Google Calendar, Booking pages, Copy link). Booking buttons on the consulting, corporate training and contact pages open it in a new tab. When empty, visitors are offered WhatsApp and the enquiry form instead.",
+        placeholder: "https://calendar.app.google/...",
+        hosts: ["calendar.app.google", "calendar.google.com", "cal.com", "calendly.com"],
+        hostsMessage: "Use the booking page link from Google Calendar (it starts with https://calendar.app.google/ or https://calendar.google.com/).",
+      },
       { kind: "url", name: "founderLinkedin", label: "Alish's LinkedIn (direct contact)" },
+      {
+        kind: "group",
+        name: "whatsapp",
+        label: "WhatsApp",
+        help: "Visitors can message you on WhatsApp from the contact, course, consulting and corporate training pages, the footer, the mobile menu and the student portal. The message is typed in for them; they still press Send themselves.",
+        fields: [
+          { kind: "phone", name: "number", label: "WhatsApp number", help: `International format with the country code. When empty, ${WHATSAPP_DEFAULT_LABEL} is used.`, placeholder: "+48 ..." },
+          { kind: "toggle", name: "off", label: "Turn WhatsApp contact off", help: "Hides every WhatsApp button on the website and in the portal." },
+          { kind: "toggle", name: "hideFloating", label: "Hide the small floating WhatsApp button", help: "The other WhatsApp buttons stay." },
+          {
+            kind: "group",
+            name: "messages",
+            label: "Pre-filled messages",
+            help: "Leave a language empty to use the standard message shown under each field. {course} is replaced with the course name.",
+            fields: [
+              { kind: "text", name: "course", label: "Course pages", multiline: true, max: 400, help: `Standard: "${WA_HELP.course}"` },
+              { kind: "text", name: "consulting", label: "Consulting", multiline: true, max: 400, help: `Standard: "${WA_HELP.consulting}"` },
+              { kind: "text", name: "training", label: "Corporate training", multiline: true, max: 400, help: `Standard: "${WA_HELP.training}"` },
+              { kind: "text", name: "general", label: "Other pages", multiline: true, max: 400, help: `Standard: "${WA_HELP.general}"` },
+              { kind: "text", name: "portal", label: "Student portal", multiline: true, max: 400, help: `Standard: "${WA_HELP.portal}"` },
+            ],
+          },
+        ],
+      },
+      {
+        kind: "group",
+        name: "applications",
+        label: "Course applications",
+        help: "Applications sent through the website are stored in Applications in this admin panel and, when email is set up, also emailed to you.",
+        fields: [
+          {
+            kind: "select",
+            name: "mode",
+            label: "Application form on course pages",
+            options: [
+              { value: "builtin", label: "Built-in form (recommended): applications arrive in this admin panel" },
+              { value: "google", label: "Link to a Google Form instead" },
+            ],
+          },
+          {
+            kind: "url",
+            name: "googleFormUrl",
+            label: "Google Form link (optional)",
+            help: "Used when the option above is set to Google Form. Answers then stay in Google Forms and do not appear in Applications.",
+            placeholder: "https://forms.gle/...",
+            hosts: ["docs.google.com", "forms.gle"],
+            hostsMessage: "Use the link from Google Forms (Send, link icon). It starts with https://forms.gle/ or https://docs.google.com/forms/.",
+          },
+        ],
+      },
       {
         kind: "group",
         name: "social",

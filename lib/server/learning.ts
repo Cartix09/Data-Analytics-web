@@ -3,6 +3,8 @@ import { all, first, placeholders } from "./db";
 import type { SessionUser } from "./auth";
 import { tr, type L } from "@/lib/content-merge";
 import type { Locale } from "@/content/types";
+import { toEmbed, type VideoProvider } from "@/lib/video";
+import { grantStateFor } from "./drive";
 
 /**
  * Who may open what in the learning portal. Every portal page, video,
@@ -45,6 +47,8 @@ interface LessonRow {
   minutes: number | null;
   video_media_id: string | null;
   video_url: string | null;
+  video_provider: VideoProvider;
+  video_ref: string | null;
   content: string;
 }
 
@@ -250,10 +254,21 @@ export interface LessonResource {
   size: number | null;
 }
 
+/**
+ * What the lesson plays. A Drive file id or YouTube id is only ever sent to
+ * people who passed the access check above (lessonView runs it first).
+ */
+export type LessonVideo =
+  | { kind: "none" }
+  | { kind: "r2" }
+  | { kind: "gdrive"; fileId: string; googleEmail: string | null; requested: string | null; shareState: "pending" | "granted" | "revoke_pending" | null }
+  | { kind: "youtube"; id: string }
+  | { kind: "external"; url: string; embed: string | null };
+
 export interface LessonView {
   course: PortalCourse;
   module: PortalModule;
-  lesson: PortalLesson & { body: string; summary: string; videoUrl: string | null; hasPrivateVideo: boolean; positionSeconds: number };
+  lesson: PortalLesson & { body: string; summary: string; videoUrl: string | null; hasPrivateVideo: boolean; positionSeconds: number; video: LessonVideo };
   resources: LessonResource[];
   prev: { href: string; title: string } | null;
   next: { href: string; title: string } | null;
@@ -267,7 +282,7 @@ export async function lessonView(user: SessionUser, courseSlug: string, moduleSl
   if (!mod.unlocked) return "locked";
   const summary = mod.lessons.find((l) => l.slug === lessonSlug);
   if (!summary) return null;
-  const row = await first<LessonRow>(`SELECT id, module_id, slug, position, type, status, minutes, video_media_id, video_url, content FROM lessons WHERE id = ?`, summary.id);
+  const row = await first<LessonRow>(`SELECT id, module_id, slug, position, type, status, minutes, video_media_id, video_url, video_provider, video_ref, content FROM lessons WHERE id = ?`, summary.id);
   if (!row) return null;
   const content = parse<LessonContent>(row.content);
   const resources = await all<{ id: string; kind: "file" | "link"; title_en: string; title_az: string | null; url: string | null; filename: string | null; size: number | null }>(
@@ -288,11 +303,34 @@ export async function lessonView(user: SessionUser, courseSlug: string, moduleSl
       videoUrl: row.video_url,
       hasPrivateVideo: !!row.video_media_id,
       positionSeconds: progress?.position_seconds ?? 0,
+      video: row.type === "video" ? await videoFor(user, row, course.staff) : { kind: "none" },
     },
     resources: resources.map((r) => ({ id: r.id, kind: r.kind, title: (locale === "az" && r.title_az) || r.title_en, url: r.kind === "link" ? r.url : null, filename: r.filename, size: r.size })),
     prev: link(flat[i - 1]),
     next: link(flat[i + 1]),
   };
+}
+
+async function videoFor(user: SessionUser, row: LessonRow, staff: boolean): Promise<LessonVideo> {
+  switch (row.video_provider) {
+    case "r2":
+      return row.video_media_id ? { kind: "r2" } : { kind: "none" };
+    case "gdrive": {
+      if (!row.video_ref) return { kind: "none" };
+      if (staff) return { kind: "gdrive", fileId: row.video_ref, googleEmail: null, requested: null, shareState: null };
+      const u = await first<{ email: string; google_email: string | null; google_email_requested: string | null }>(`SELECT email, google_email, google_email_requested FROM users WHERE id = ?`, user.id);
+      return { kind: "gdrive", fileId: row.video_ref, googleEmail: u?.google_email || u?.email || null, requested: u?.google_email_requested ?? null, shareState: await grantStateFor(user.id, row.video_ref) };
+    }
+    case "youtube":
+      return row.video_ref ? { kind: "youtube", id: row.video_ref } : { kind: "none" };
+    case "external":
+      return row.video_url ? { kind: "external", url: row.video_url, embed: toEmbed(row.video_url) } : { kind: "none" };
+    default:
+      // Lessons saved before video sources existed.
+      if (row.video_media_id) return { kind: "r2" };
+      if (row.video_url) return { kind: "external", url: row.video_url, embed: toEmbed(row.video_url) };
+      return { kind: "none" };
+  }
 }
 
 /**
@@ -301,7 +339,7 @@ export async function lessonView(user: SessionUser, courseSlug: string, moduleSl
  */
 export async function lessonAccess(user: SessionUser, lessonId: string): Promise<LessonRow | null> {
   const lesson = await first<LessonRow & { course_id: string }>(
-    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.content, m.course_id
+    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, m.course_id
        FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
     lessonId
   );

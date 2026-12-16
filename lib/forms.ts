@@ -7,7 +7,7 @@ import { confirmationEmail, internalEmail, type Block, type Row } from "@/lib/em
 import { logEnquiry, webhookConfigured } from "@/lib/enquiry-log";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { afterResponse, hasDb } from "@/lib/server/db";
-import { storeEnquiry, notifyTeam } from "@/lib/server/enquiries";
+import { storeEnquiry, notifyTeam, type ApplicationFields } from "@/lib/server/enquiries";
 import { authConfigured } from "@/lib/server/auth";
 import { getDict } from "@/lib/i18n";
 import { site } from "@/content/site";
@@ -35,6 +35,8 @@ export interface Submission {
   log?: { company?: string; position?: string; service?: string; size?: string; timeline?: string; tools?: string; message?: string };
   /** Confirmation in the visitor's language: summary rows and blocks in that language. */
   confirm?: { kind: ConfirmKind; topic: string; rows: Row[]; blocks?: Block[] };
+  /** Course applications: stored with the enquiry, in the same transaction. */
+  application?: ApplicationFields;
 }
 
 /**
@@ -116,6 +118,7 @@ export async function handleForm<T extends z.ZodTypeAny>(req: Request, schema: T
         page: s.page,
         fields: s.log ?? {},
         details: { label: s.label, subject: s.subject, headline: s.headline, rows: s.rows, blocks: s.blocks ?? [] },
+        application: s.application,
       });
     } catch (err) {
       console.error("[forms] Could not store the submission:", (err as Error).message);

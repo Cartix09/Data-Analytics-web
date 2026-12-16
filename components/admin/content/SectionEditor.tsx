@@ -42,6 +42,7 @@ function blank(fields: Field[]): Obj {
     else if (f.kind === "list") o[f.name] = { en: [], az: [] };
     else if (f.kind === "tags" || f.kind === "multiselect" || f.kind === "images" || f.kind === "items") o[f.name] = [];
     else if (f.kind === "toggle") o[f.name] = false;
+    else if (f.kind === "phone") o[f.name] = "";
     else if (f.kind === "group") o[f.name] = blank(f.fields);
     else o[f.name] = "";
   }
@@ -416,6 +417,15 @@ function FieldView({ field: f, value, path, ctx }: { field: Field; value: unknow
         <div>
           <Label field={f} htmlFor={id} />
           <input id={id} type={f.kind === "email" ? "email" : "url"} inputMode={f.kind === "email" ? "email" : "url"} value={typeof value === "string" ? value : ""} placeholder={f.kind === "url" ? (f.placeholder ?? "https://") : "name@company.com"} onChange={(e) => ctx.set(path, e.target.value.trim())} className={inputCls} aria-invalid={!!ctx.errors[p] || undefined} />
+          <Err msg={ctx.errors[p]} />
+          <Help text={f.help} />
+        </div>
+      );
+    case "phone":
+      return (
+        <div>
+          <Label field={f} htmlFor={id} />
+          <input id={id} type="tel" inputMode="tel" autoComplete="off" value={typeof value === "string" ? value : ""} placeholder={f.placeholder} onChange={(e) => ctx.set(path, e.target.value)} className={inputCls} aria-invalid={!!ctx.errors[p] || undefined} />
           <Err msg={ctx.errors[p]} />
           <Help text={f.help} />
         </div>

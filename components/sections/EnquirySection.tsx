@@ -9,6 +9,8 @@ import { ProjectEnquiryForm } from "@/components/forms/ProjectEnquiryForm";
 import { DirectContactPanel } from "@/components/forms/FormStatus";
 import { bookingHref } from "@/lib/booking";
 import type { SiteConfig } from "@/lib/content";
+import { waHref } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 interface Props {
   dict: Dictionary;
@@ -18,6 +20,8 @@ interface Props {
   initialArea?: string;
   site: SiteConfig;
   id?: string;
+  /** Which WhatsApp message and booking label fit the page. */
+  topic?: "consulting" | "training";
 }
 
 /**
@@ -26,12 +30,14 @@ interface Props {
  * email card only when a public mailbox is confirmed (LinkedIn otherwise),
  * and the form only when a delivery channel is configured.
  */
-export function EnquirySection({ dict, locale, copy, areas, initialArea, site, id = "enquiry" }: Props) {
+export function EnquirySection({ dict, locale, copy, areas, initialArea, site, id = "enquiry", topic = "consulting" }: Props) {
   const c = dict.contactPage;
   const d = dict.forms.direct;
   const book = bookingHref(site);
   const external = book.startsWith("http");
   const contact = site.contact;
+  const wa = site.whatsapp;
+  const waDirect = wa ? { href: waHref(wa, topic, locale), label: topic === "training" ? dict.whatsapp.training : dict.whatsapp.consulting, number: wa.number } : null;
   return (
     <Section id={id} tone="paper" aria-labelledby={`${id}-title`}>
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
@@ -59,7 +65,18 @@ export function EnquirySection({ dict, locale, copy, areas, initialArea, site, i
                 </span>
                 <span>
                   <span className="block text-[13px] text-fg-muted">{c.callTitle}</span>
-                  <span className="block text-[15.5px] font-medium">{c.callCta}</span>
+                  <span className="block text-[15.5px] font-medium">{topic === "training" ? dict.booking.training : dict.booking.discovery}</span>
+                </span>
+              </a>
+            ) : null}
+            {waDirect ? (
+              <a href={waDirect.href} target="_blank" rel="noopener noreferrer" className="lift group flex items-center gap-4 rounded-xl border border-line bg-white p-5" data-wa-card>
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-wash text-accent-ink">
+                  <WhatsAppIcon className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] text-fg-muted">WhatsApp · {waDirect.number}</span>
+                  <span className="block text-[15.5px] font-medium">{waDirect.label}</span>
                 </span>
               </a>
             ) : null}
@@ -90,7 +107,7 @@ export function EnquirySection({ dict, locale, copy, areas, initialArea, site, i
           {site.formsLive ? (
             <ProjectEnquiryForm key={initialArea ?? "none"} t={dict.forms} common={dict.common} locale={locale} contact={contact} areas={areas} initialArea={initialArea} idPrefix={id} />
           ) : (
-            <DirectContactPanel contact={contact} t={d} book={book} />
+            <DirectContactPanel contact={contact} t={d} book={book} whatsapp={waDirect} />
           )}
         </Reveal>
       </div>

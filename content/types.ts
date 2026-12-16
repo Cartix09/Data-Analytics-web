@@ -151,6 +151,8 @@ export interface Founder {
   credentials: string[];
   /** Certifications and degrees, as Alish wants them listed. Empty until provided. */
   qualifications: string[];
+  /** Roles Alish lists in the admin panel; the section is hidden while empty. */
+  experience?: { role: string; organisation: string; period: string; summary: string }[];
   beliefs: { title: string; body: string }[];
   quote: string;
 }

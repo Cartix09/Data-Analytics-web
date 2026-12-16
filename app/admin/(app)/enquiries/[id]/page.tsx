@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Mail, RefreshCw } from "lucide-react";
 import { requireStaffPage } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";
@@ -18,6 +18,8 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const e = await getEnquiry(id);
   if (!e) notFound();
+  // Course applications are managed on their own page.
+  if (e.kind === "application" || e.kind === "waitlist") redirect(`/admin/applications/${id}`);
   const [activity, assignees] = await Promise.all([enquiryActivity(id), enquiryAssignees()]);
   const manage = can(user.role, "enquiries.manage");
   let details: EnquiryDetails | null = null;

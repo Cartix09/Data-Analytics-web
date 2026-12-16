@@ -48,6 +48,15 @@ export interface EnquiryDetails {
   blocks: Block[];
 }
 
+/** What a course application adds to its enquiry (table course_applications). */
+export interface ApplicationFields {
+  courseId: string | null;
+  courseSlug: string;
+  phone?: string;
+  experience?: string;
+  format?: string;
+}
+
 export interface NewEnquiry {
   ref: string;
   submissionKey: string | null;
@@ -58,6 +67,7 @@ export interface NewEnquiry {
   page?: string;
   fields: { company?: string; position?: string; service?: string; size?: string; timeline?: string; tools?: string; message?: string };
   details: EnquiryDetails;
+  application?: ApplicationFields;
 }
 
 export interface EnquiryRow {
@@ -103,6 +113,14 @@ export async function storeEnquiry(e: NewEnquiry): Promise<{ id: string; ref: st
         id, e.ref, e.submissionKey, e.kind, cut(e.name, 200), cut(e.email?.toLowerCase(), 200), cut(f.company, 200), cut(f.position, 200), cut(f.service, 200), cut(f.size, 60), cut(f.timeline, 60), cut(f.tools, 400), cut(f.message, 6000), JSON.stringify(e.details).slice(0, 20000), cut(e.locale, 5), cut(e.page, 200), now, now
       ),
       stmt(`INSERT INTO enquiry_activity (enquiry_id, at, kind, body) VALUES (?, ?, 'created', ?)`, id, now, `Received through the website${e.page ? ` (${e.page})` : ""}`),
+      ...(e.application
+        ? [
+            stmt(
+              `INSERT INTO course_applications (enquiry_id, course_id, course_slug, phone, experience, learning_format, stage, stage_changed_at) VALUES (?, ?, ?, ?, ?, ?, 'new', ?)`,
+              id, e.application.courseId, e.application.courseSlug.slice(0, 80), cut(e.application.phone, 40), cut(e.application.experience, 20), cut(e.application.format, 20), now
+            ),
+          ]
+        : []),
     ]);
   } catch (err) {
     // Two identical retries arriving together: the UNIQUE key lets exactly one in.
@@ -192,7 +210,7 @@ export async function enquiryActivity(id: string) {
   );
 }
 
-export const countNewEnquiries = async () => (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new'`))?.n ?? 0;
+export const countNewEnquiries = async () => (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new' AND kind NOT IN ('application', 'waitlist')`))?.n ?? 0;
 
 export async function setNotifyPending(id: string) {
   await run(`UPDATE enquiries SET notify_status = 'pending' WHERE id = ?`, id);
@@ -204,8 +222,11 @@ export async function setNotifyPending(id: string) {
 
 export const ENQUIRY_PAGE_SIZE = 25;
 
+/** Course applications and waitlist sign-ups have their own admin page (Applications). */
+const NOT_APPLICATION = `e.kind NOT IN ('application', 'waitlist')`;
+
 export function enquiryQuery(f: { q?: string; status?: string; kind?: string; assigned?: string; from?: string; to?: string }) {
-  const where: string[] = [];
+  const where: string[] = [NOT_APPLICATION];
   const params: (string | number)[] = [];
   if (f.status === "all") {
     // everything, archived included
@@ -233,7 +254,7 @@ export async function listEnquiries(f: Parameters<typeof enquiryQuery>[0] & { pa
   const [rows, total, counts] = await Promise.all([
     all<EnquiryRow & { assignee: string | null }>(`SELECT e.*, COALESCE(NULLIF(u.name, ''), u.email) AS assignee ${q.sql} ORDER BY e.created_at DESC LIMIT ? OFFSET ?`, ...q.params, ENQUIRY_PAGE_SIZE, (f.page - 1) * ENQUIRY_PAGE_SIZE),
     first<{ n: number }>(`SELECT COUNT(*) AS n ${q.sql}`, ...q.params),
-    all<{ status: EnquiryStatus; n: number }>(`SELECT status, COUNT(*) AS n FROM enquiries GROUP BY status`),
+    all<{ status: EnquiryStatus; n: number }>(`SELECT status, COUNT(*) AS n FROM enquiries e WHERE ${NOT_APPLICATION} GROUP BY status`),
   ]);
   return { rows, total: total?.n ?? 0, counts: Object.fromEntries(counts.map((c) => [c.status, c.n])) as Partial<Record<EnquiryStatus, number>> };
 }

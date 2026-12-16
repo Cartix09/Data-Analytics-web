@@ -38,6 +38,8 @@ export interface LessonRow {
   minutes: number | null;
   video_media_id: string | null;
   video_url: string | null;
+  video_provider: "none" | "gdrive" | "youtube" | "r2" | "external";
+  video_ref: string | null;
   content: string;
   updated_at: number;
 }
@@ -72,7 +74,7 @@ export const getCourse = (id: string) => first<CourseRow>(`SELECT * FROM courses
 export const getModule = (id: string) => first<ModuleRow>(`SELECT id, course_id, slug, position, status, content FROM course_modules WHERE id = ?`, id);
 export const getLesson = (id: string) =>
   first<LessonRow & { course_id: string }>(
-    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.content, l.updated_at, m.course_id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
+    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, l.updated_at, m.course_id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
     id
   );
 

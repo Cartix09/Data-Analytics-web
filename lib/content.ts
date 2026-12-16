@@ -7,7 +7,11 @@ import { getDict, type Dictionary } from "@/lib/i18n";
 import { deliveryConfigured } from "@/lib/forms";
 import { loadContent } from "@/lib/cms/store";
 import { applyUiOverrides } from "@/lib/cms/ui-text";
-import { merge, tr, type RawHero } from "@/lib/content-merge";
+import { merge, tr, type RawBundle, type RawHero } from "@/lib/content-merge";
+import { hostAllowed } from "@/lib/cms/validate";
+import { WHATSAPP_DEFAULT, waDigits, type WaContext, type WhatsAppConfig } from "@/lib/whatsapp";
+
+type RawSettings = RawBundle["settings"];
 
 /**
  * Single entry point for page content.
@@ -56,6 +60,10 @@ export interface SiteConfig {
   contact: DirectContact;
   /** Online forms can deliver (team inbox or enquiry log). False: pages show direct contact instead. */
   formsLive: boolean;
+  /** WhatsApp contact, or null when turned off or no valid number is set. */
+  whatsapp: WhatsAppConfig | null;
+  /** How course pages take applications. */
+  applications: { mode: "builtin" | "google"; googleFormUrl: string };
 }
 
 export interface DirectContact {
@@ -98,8 +106,26 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
       youtube: s?.social?.youtube || LINKS.youtube,
       instagram: s?.social?.instagram || LINKS.instagram,
     },
+    whatsapp: whatsappConfig(s?.whatsapp),
+    applications: applicationsConfig(s?.applications),
   };
 });
+
+function whatsappConfig(w: NonNullable<RawSettings>["whatsapp"]): WhatsAppConfig | null {
+  if (w?.off) return null;
+  const number = w?.number?.trim() || WHATSAPP_DEFAULT;
+  const digits = waDigits(number);
+  if (!digits) return null;
+  const messages: WhatsAppConfig["messages"] = {};
+  for (const [k, v] of Object.entries(w?.messages ?? {})) if (v && typeof v === "object") messages[k as WaContext] = { en: v.en ?? "", az: v.az ?? "" };
+  return { number, digits, floating: !w?.hideFloating, messages };
+}
+
+function applicationsConfig(a: NonNullable<RawSettings>["applications"]): SiteConfig["applications"] {
+  const url = a?.googleFormUrl?.trim() ?? "";
+  const googleFormUrl = url && hostAllowed(url, ["docs.google.com", "forms.gle"]) ? url : "";
+  return { mode: a?.mode === "google" && googleFormUrl ? "google" : "builtin", googleFormUrl };
+}
 
 /** Interface text for a locale with the admin's text edits (Translations) applied. */
 export const getUiDict = cache(async (locale: Locale): Promise<Dictionary> => applyUiOverrides(getDict(locale), (await loadContent())?.ui, locale));
