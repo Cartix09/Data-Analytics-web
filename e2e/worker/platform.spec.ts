@@ -140,6 +140,8 @@ test.describe.serial("ANLYTICS platform", () => {
   test("6 and 7. lessons of every type, with video and file uploads", async ({}, info) => {
     // Module 1: an uploaded video. Larger on desktop Chromium to exercise multipart (two 10 MiB parts).
     await addLesson(1, `Lesson 1 video ${tag}`, "video");
+    // The Video panel opens on Google Drive (the recommended source); choose the private upload.
+    await admin.getByRole("radio", { name: /Private upload/ }).check();
     const videoInput = admin.locator('input[type=file][accept=".mp4,.m4v,.mov,.webm"]');
     await videoInput.setInputFiles({ name: `intro-${tag}.mp4`, mimeType: "video/mp4", buffer: mp4(info.project.name === "chromium-desktop" ? 12 * 1024 * 1024 : 256 * 1024) });
     await toast(admin, "Video attached.");
@@ -168,6 +170,7 @@ test.describe.serial("ANLYTICS platform", () => {
 
     // Module 5: video lesson reusing the uploaded video from the library.
     await addLesson(5, `Lesson 5 video ${tag}`, "video");
+    await admin.getByRole("radio", { name: /Private upload/ }).check();
     const option = admin.locator("#pick-video option", { hasText: `intro-${tag}.mp4` }).first();
     await admin.locator("#pick-video").selectOption((await option.getAttribute("value"))!);
     await toast(admin, "Video attached.");
@@ -465,7 +468,7 @@ test.describe.serial("ANLYTICS platform", () => {
   test("the admin areas render for the owner without errors", async ({}, info) => {
     const errors: string[] = [];
     admin.on("pageerror", (e) => errors.push(e.message));
-    for (const path of ["/admin", "/admin/website", "/admin/translations", "/admin/media?tab=course", "/admin/enquiries", "/admin/courses", "/admin/students", "/admin/access", "/admin/payments", "/admin/team", "/admin/activity", "/admin/settings", `/admin/search?q=${tag}`]) {
+    for (const path of ["/admin", "/admin/website", "/admin/translations", "/admin/media?tab=course", "/admin/enquiries", "/admin/applications", "/admin/drive", "/admin/courses", "/admin/students", "/admin/access", "/admin/payments", "/admin/team", "/admin/activity", "/admin/settings", `/admin/search?q=${tag}`]) {
       const res = await admin.goto(path);
       expect(res?.status(), path).toBe(200);
       expect(res?.headers()["cache-control"], path).toContain("no-store");

@@ -102,8 +102,9 @@ test.describe("delivery", () => {
     const headers = { "x-forwarded-for": ip() };
     const cases: [string, Record<string, unknown>, RegExp][] = [
       ["/api/contact", { intent: "course", name: "Kamran", email: unique("c"), message: "Which course should I start with?" }, /^\[ANLYTICS\] New message \(Course question\) from Kamran · ANL-/],
-      ["/api/applications", { courseSlug: "power-bi-pl-300", mode: "apply", name: "Aysel", email: unique("a"), role: "Analyst", whyNow: "I want to pass PL-300 this year." }, /^\[ANLYTICS\] Course application: .+ \(Aysel\) · ANL-/],
-      ["/api/applications", { courseSlug: "sql-for-analysts", mode: "waitlist", name: "Nigar", email: unique("w") }, /^\[ANLYTICS\] Course waitlist: .+ \(Nigar\) · ANL-/],
+      ["/api/applications", { courseSlug: "power-bi-pl-300", name: "Aysel", email: unique("a"), phone: "+994 50 000 00 00", experience: "basic", format: "live", message: "I want to pass PL-300 this year." }, /^\[ANLYTICS\] Course application: .+ \(Aysel\) · ANL-/],
+      // A course that is not open yet takes waiting-list sign-ups (decided by the server, not the form).
+      ["/api/applications", { courseSlug: "sql-for-analysts", name: "Nigar", email: unique("w"), experience: "new", format: "unsure" }, /^\[ANLYTICS\] Course waitlist: .+ \(Nigar\) · ANL-/],
       ["/api/availability", { name: "Elvin", email: unique("s"), availability: ["Mon 19:00", "Wed 19:00"] }, /^\[ANLYTICS\] Student availability: Elvin · ANL-/],
       ["/api/newsletter", { email: unique("n"), source: "resources" }, /^\[ANLYTICS\] Newsletter sign-up: .+ · ANL-/],
     ];

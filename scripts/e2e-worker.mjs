@@ -73,6 +73,10 @@ writeFileSync(
     'RESEND_FROM="ANLYTICS Test <hello@example.test>"',
     "CONTACT_TO_EMAIL=team@example.test",
     `SITE_URL=${BASE}`,
+    // Google OAuth and Drive answered by the local mock (no Google account is involved).
+    "GOOGLE_CLIENT_ID=test-client.apps.googleusercontent.com",
+    "GOOGLE_CLIENT_SECRET=test-google-secret",
+    `GOOGLE_TEST_BASE=http://127.0.0.1:${MOCK_PORT}`,
     "",
   ].join("\n")
 );
