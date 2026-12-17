@@ -13,8 +13,30 @@ type Hook = Record<string, string>;
 async function messages(): Promise<{ emails: Mail[]; hooks: Hook[] }> {
   return (await fetch(`${MOCK}/__messages`)).json();
 }
+/**
+ * With a database the enquiry is stored first and the emails go out right
+ * after the response, so wait until what a test expects has arrived.
+ */
+async function arrived(ready: (m: { emails: Mail[]; hooks: Hook[] }) => boolean) {
+  let last = await messages();
+  for (let i = 0; i < 40 && !ready(last); i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    last = await messages();
+  }
+  return last;
+}
 const ip = () => `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
 const unique = (tag: string) => `${tag}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
+
+/** True when the app stores submissions (D1): the same submission sent twice keeps one reference. */
+async function storesSubmissions(request: APIRequestContext): Promise<boolean> {
+  const data = { email: unique("probe"), source: "probe", submissionId: `probe-${Date.now()}-${Math.floor(Math.random() * 1e6)}` };
+  const headers = { "x-forwarded-for": ip() };
+  const a = await (await request.post("/api/newsletter", { headers, data })).json();
+  const b = await (await request.post("/api/newsletter", { headers, data })).json();
+  return Boolean(a.ref) && a.ref === b.ref;
+}
+let stored = false;
 
 async function wired(request: APIRequestContext): Promise<boolean> {
   try {
@@ -32,6 +54,7 @@ test.describe.configure({ mode: "serial" });
 test.describe("delivery", () => {
   test.beforeAll(async ({ request }) => {
     test.skip(!(await wired(request)), "mock services not running or app not started against them");
+    stored = await storesSubmissions(request);
   });
 
   test("project enquiry: team email, confirmation and log entry", async ({ page, context, baseURL }) => {
@@ -54,12 +77,14 @@ test.describe("delivery", () => {
     const ref = (await status.innerText()).match(/ANL-\d{6}-[A-Z0-9]{4}/)?.[0];
     expect(ref, "reference shown to the visitor").toBeTruthy();
 
-    const { emails, hooks } = await messages();
+    const { emails, hooks } = await arrived((m) => m.emails.some((e) => e.to.includes(email)) && m.hooks.some((h) => h.ref === ref));
     const team = emails.find((m) => m.to.includes("team@example.test") && m.subject.includes(ref!))!;
     expect(team, "team notification").toBeTruthy();
     expect(team.subject).toBe(`[ANLYTICS] New project enquiry: Example Trading LLC (Reporting Automation) · ${ref}`);
     expect(team.reply_to).toEqual([email]);
-    expect(team.idempotencyKey).toBe(`${ref}:team`);
+    // A stored enquiry keys each notification attempt (the first is 0, an admin
+    // retry is the next); without a database the key is per enquiry.
+    expect(team.idempotencyKey).toMatch(new RegExp(`^${ref}:team(:0)?$`));
     expect(team.tags?.[0]).toEqual({ name: "type", value: "enquiry" });
     for (const part of ["Leyla Mammadova, Finance Director", "Example Trading LLC", "51 to 200 employees", "Within 1 to 3 months", "Excel, 1C", "Business problem", "/consulting"]) {
       expect(team.html).toContain(part);
@@ -87,7 +112,7 @@ test.describe("delivery", () => {
     });
     expect(res.ok()).toBeTruthy();
     const { ref } = await res.json();
-    const { emails, hooks } = await messages();
+    const { emails, hooks } = await arrived((m) => m.emails.some((e) => e.to.includes(email)) && m.hooks.some((h) => h.ref === ref));
     const team = emails.find((m) => m.subject.includes(ref))!;
     expect(team.subject).toBe(`[ANLYTICS] New corporate training enquiry: Nümunə Bank ASC (Corporate Training) · ${ref}`);
     expect(team.html).toContain("Azerbaijani");
@@ -112,7 +137,7 @@ test.describe("delivery", () => {
       const res = await request.post(path, { headers, data });
       expect(res.ok(), path).toBeTruthy();
       const { ref } = await res.json();
-      const team = (await messages()).emails.find((m) => m.subject.includes(ref));
+      const team = (await arrived((m) => m.emails.some((e) => e.subject.includes(ref)))).emails.find((m) => m.subject.includes(ref));
       expect(team?.subject, path).toMatch(subject);
     }
   });
@@ -128,6 +153,17 @@ test.describe("delivery", () => {
     await page.selectOption("#contact-enq-area", "bi-dashboards");
     await page.fill("#contact-enq-problem", "This submission is meant to fail in the mock.");
     await page.getByRole("button", { name: "Send enquiry" }).click();
+    if (stored) {
+      // Stored in the database: the visitor is told it was received (not that
+      // anyone was emailed), and the failed notification is recorded for the
+      // team, who see an "Email failed" badge in the admin and can follow up.
+      await expect(page.getByText("Enquiry received.")).toBeVisible({ timeout: 30_000 });
+      const ref = (await page.getByRole("status").innerText()).match(/ANL-\d{6}-[A-Z0-9]{4}/)?.[0];
+      expect(ref).toBeTruthy();
+      await page.waitForTimeout(2_000);
+      expect((await messages()).emails.some((m) => m.subject.includes(ref!)), "no email reported as sent").toBe(false);
+      return;
+    }
     const alert = page.locator("form [role=alert]");
     await expect(alert).toContainText("your message was not sent");
     await expect(alert.getByRole("link")).toBeVisible();
@@ -153,6 +189,7 @@ test.describe("delivery", () => {
       data: { name: "Bot", email, company: "Spam", position: "Bot", area: "unsure", problem: "Buy cheap followers now", website: "http://spam.example" },
     });
     expect((await res.json()).ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 2_000)); // anything sent after the response would have arrived by now
     const { emails, hooks } = await messages();
     expect(emails.some((m) => m.to.includes(email) || m.html.includes(email))).toBe(false);
     expect(hooks.some((h) => h.email === email)).toBe(false);
