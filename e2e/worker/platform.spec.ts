@@ -11,6 +11,8 @@ import { adminSignIn, confirmAction, linkFor, mails, mp4, newContext, PDF, PNG, 
 const OWNER = "owner@example.test";
 
 test.describe.serial("ANLYTICS platform", () => {
+  // WebKit's iPhone and iPad emulation runs several times slower (the upload test nears 2 minutes there).
+  test.slow(({ browserName, isMobile }) => browserName === "webkit" && isMobile, "WebKit mobile emulation is slow");
   let tag = "";
   let adminCtx: BrowserContext;
   let admin: Page;

@@ -49,6 +49,8 @@ const google = async () => (await (await fetch(`${MOCK}/__google`)).json()) as {
 test.describe.serial("ANLYTICS client feedback features", () => {
   // Each test walks a whole workflow across three browser windows; desktop WebKit needs well over the default 2 minutes.
   test.describe.configure({ timeout: 360_000 });
+  // WebKit's iPhone and iPad emulation runs several times slower again (tests pass, near the limit).
+  test.slow(({ browserName, isMobile }) => browserName === "webkit" && isMobile, "WebKit mobile emulation is slow");
   let tag = "";
   let adminCtx: BrowserContext;
   let admin: Page;
