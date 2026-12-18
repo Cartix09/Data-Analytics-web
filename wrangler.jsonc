@@ -30,7 +30,7 @@
     {
       "binding": "DB",
       "database_name": "anlytics",
-      "database_id": "SET-ME-wrangler-d1-create-anlytics",
+      "database_id": "69d83022-5f81-44d9-bb94-162b0abbd481",
       // Replace with the id printed by `npx wrangler d1 create anlytics --jurisdiction eu`.
       // Deliberately not empty: without an id, a deploy would create a new, empty database.
       "migrations_dir": "migrations"
