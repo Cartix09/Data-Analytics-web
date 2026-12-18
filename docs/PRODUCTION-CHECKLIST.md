@@ -60,6 +60,11 @@ npx wrangler d1 create anlytics --jurisdiction eu
       once the id is in, any uploaded branch version runs against the
       production database.
 - [ ] Commit and push the id on `feature/custom-admin-platform`.
+      Local development files its own database under this id too, so the
+      next `pnpm dev` (and any running `wrangler dev`) starts with an empty
+      local database. Rebuild it with `pnpm db:migrate:local`, `pnpm db:seed`
+      and `pnpm admin:create-owner <address> --name "<name>"`. Without
+      `--remote` these only touch `.wrangler/state` on your Mac.
 - [ ] Create the tables (both migrations):
 
 ```bash
