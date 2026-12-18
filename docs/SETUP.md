@@ -24,7 +24,7 @@ on. The site runs on Cloudflare (Worker `anlytics-pl`, domain `anlytics.pl`).
 | Admin panel `/admin` | Shows "sign-in is not available yet" | Works after Cloudflare steps 1A, 1C and 1D, and a verified email domain (step 1B) |
 | Learning portal `/learn` | Course pages visible, sign-in unavailable | Students sign in with emailed links |
 | Image and video uploads | Unavailable | After R2 is enabled (Cloudflare step 1B, needs approval) |
-| Booking buttons | Open the contact page with consulting preselected | Open the booking page (step 3) |
+| Booking buttons | Offer WhatsApp and the enquiry form | Open the Google Calendar booking page (step 3) |
 
 ## 1. Email (Resend)
 
@@ -91,14 +91,18 @@ an extra copy.
 
 ## 3. Booking
 
-Recommendation: Cal.com, free plan (Calendly's free plan also works).
+Alish's Google Calendar **appointment schedule** (free with any Google
+account). Step by step: **`docs/GOOGLE-CALENDAR.md`**.
 
-1. Create the account, connect the calendar, set the time zone.
-2. Create a "30-minute consultation" event with questions for company, role
-   and topic.
-3. Paste the public link in Admin > Website content > Contact details and
-   links > Booking page. If the link ever stops working, the site falls back
-   to the contact page by itself.
+1. Create the appointment schedule (time zone Europe/Warsaw, the weekly
+   hours Alish chooses) and copy its booking page link
+   (`https://calendar.app.google/...`).
+2. Paste it in Admin > Website content > Contact details and links > Google
+   Calendar booking page, and publish.
+
+Until a link is set, and whenever it stops working, the booking buttons offer
+WhatsApp and the enquiry form instead. Cal.com and Calendly links are also
+accepted.
 
 ## 4. Domain
 
@@ -116,7 +120,7 @@ to anlytics.pl.
 | Cloudflare D1 | Free (5 GB) | $0 |
 | Cloudflare R2 | Free up to 10 GB stored | $0, then about $0.015 per GB-month; enabling R2 requires a payment method |
 | Resend | Free (3,000 emails a month) | $0 |
-| Cal.com | Free | $0 |
+| Google Calendar appointment schedule | Free Google account | $0 |
 | Domain anlytics.pl | Hostinger | renewal as billed by Hostinger |
 | Vercel (fallback copy) | Hobby | $0; Hobby is for non-commercial use, so decide whether to keep it once Cloudflare is confirmed |
 

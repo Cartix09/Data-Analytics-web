@@ -16,6 +16,7 @@ Documentation:
 | File | For |
 | --- | --- |
 | [`docs/ADMIN-GUIDE.md`](docs/ADMIN-GUIDE.md) | Alish and the team: using the admin panel |
+| [`docs/PRODUCTION-CHECKLIST.md`](docs/PRODUCTION-CHECKLIST.md) | the ordered production setup checklist, with approvals and checks |
 | [`docs/SETUP.md`](docs/SETUP.md) | the setup checklist and decisions still needed |
 | [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) | D1, R2, secrets, Workers Builds, deploying, costs and limits |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | backups, restores, incidents, personal data |
