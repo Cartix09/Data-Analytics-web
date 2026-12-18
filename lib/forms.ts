@@ -71,8 +71,9 @@ export function makeRef(d = new Date()): string {
  *    only when one of them confirmed it
  *  - an optional confirmation to the sender, never affecting the result
  *
- * With nothing configured, production answers 503 "notConfigured" (and the
- * pages show direct contact options instead of the form). Development
+ * With nothing configured, production answers 503 "notConfigured", with or
+ * without the database (and the pages show direct contact options instead
+ * of the form). Development stores the submission (with the database) or
  * writes the rendered email to a local outbox folder instead of sending.
  */
 export async function handleForm<T extends z.ZodTypeAny>(req: Request, schema: T, describe: (data: z.infer<T>) => Submission | Promise<Submission>) {
@@ -105,6 +106,14 @@ export async function handleForm<T extends z.ZodTypeAny>(req: Request, schema: T
   const ref = makeRef();
 
   if (hasDb()) {
+    // Production never reports success for a submission nobody would see: no
+    // team inbox, no Sheets copy and no working staff sign-in (the pages show
+    // direct contact options instead of the form in that state). Development
+    // stores it anyway: sign-in links are printed to the console there, so
+    // the admin panel can read it.
+    if (process.env.NODE_ENV === "production" && !deliveryConfigured()) {
+      return NextResponse.json({ ok: false, error: "notConfigured" }, { status: 503 });
+    }
     // Durable storage first: success means the enquiry is in the database.
     let stored: Awaited<ReturnType<typeof storeEnquiry>>;
     try {
