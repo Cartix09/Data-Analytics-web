@@ -731,12 +731,13 @@ export const az: Dictionary = {
       waitlist: "{topic} kursu üzrə gözləmə siyahısındasınız.",
     },
     next: {
-      enquiry: "Bir iş günü ərzində növbəti addımlarla cavab verəcəyik. Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
-      training: "Bir iş günü ərzində növbəti addımlarla cavab verəcəyik. Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
-      contact: "Bir iş günü ərzində cavab verəcəyik. Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
+      enquiry: "Bir iş günü ərzində növbəti addımlarla cavab verəcəyik.",
+      training: "Bir iş günü ərzində növbəti addımlarla cavab verəcəyik.",
+      contact: "Bir iş günü ərzində cavab verəcəyik.",
       application: "Müraciətinizi nəzərdən keçirib iki iş günü ərzində növbəti addımlarla cavab verəcəyik.",
       waitlist: "Qeydiyyat açılanda sizə e-poçt göndərəcəyik.",
     },
+    replyHint: "Bu arada nə isə dəyişsə, sadəcə bu məktuba cavab yazın.",
     subject: {
       enquiry: "Müraciətinizi aldıq",
       training: "Təlim müraciətinizi aldıq",

@@ -205,11 +205,15 @@ async function sendConfirmation(s: Submission, ref: string) {
   const t = getDict(lang).emails;
   const c = s.confirm!;
   const fill = (x: string) => x.replace("{name}", s.contact?.name?.split(" ")[0] || "").replace("{topic}", c.topic);
+  // Replies go to the team inbox. Without one they would reach the sending address, which may
+  // have no mailbox, so the email only invites a reply when there is an inbox to receive it.
+  const replyTo = process.env.CONTACT_TO_EMAIL?.trim() || undefined;
+  const invitesReply = c.kind === "enquiry" || c.kind === "training" || c.kind === "contact";
   const mail = confirmationEmail({
     lang,
     greeting: fill(s.contact?.name ? t.greeting : t.greetingNoName),
     intro: fill(t.intro[c.kind]),
-    next: t.next[c.kind],
+    next: replyTo && invitesReply ? `${t.next[c.kind]} ${t.replyHint}` : t.next[c.kind],
     refLabel: t.refLabel,
     ref,
     summaryTitle: t.summaryTitle,
@@ -223,7 +227,7 @@ async function sendConfirmation(s: Submission, ref: string) {
     subject: `${t.subject[c.kind]} · ${ref}`,
     text: mail.text,
     html: mail.html,
-    replyTo: process.env.CONTACT_TO_EMAIL?.trim(),
+    replyTo,
     idempotencyKey: `${ref}:confirm`,
     tag: `${s.kind}_confirmation`,
   });

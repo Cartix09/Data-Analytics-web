@@ -730,12 +730,14 @@ const enDict = {
       waitlist: "You are on the waitlist for {topic}.",
     },
     next: {
-      enquiry: "We will reply with next steps within one business day. If anything changes in the meantime, simply reply to this email.",
-      training: "We will reply with next steps within one business day. If anything changes in the meantime, simply reply to this email.",
-      contact: "We will reply within one business day. If anything changes in the meantime, simply reply to this email.",
+      enquiry: "We will reply with next steps within one business day.",
+      training: "We will reply with next steps within one business day.",
+      contact: "We will reply within one business day.",
       application: "We will review it and reply within two business days with next steps.",
       waitlist: "We will email you when enrollment opens.",
     },
+    /** Added to enquiry, training and contact confirmations only when replies reach a team inbox (CONTACT_TO_EMAIL). */
+    replyHint: "If anything changes in the meantime, simply reply to this email.",
     subject: {
       enquiry: "We received your enquiry",
       training: "We received your training enquiry",
