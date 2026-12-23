@@ -259,7 +259,10 @@ export function Dashboard({ t, common, locale, variant = "hero", scenario: contr
       {/* Table view: always present for screen readers, visible on demand. */}
       <div id={tableId} className={variant === "full" ? "acc-panel" : "sr-only"} data-open={tableOpen}>
         <div>
-          <div className="overflow-x-auto border-t border-white/[0.07] px-4 pb-4 pt-3 sm:px-5">
+          <div
+            className={variant === "full" ? "overflow-x-auto border-t border-white/[0.07] px-4 pb-4 pt-3 sm:px-5" : undefined}
+            {...(variant === "full" ? { tabIndex: 0, role: "region", "aria-label": t.tableCaption } : {})}
+          >
             <table className="tabular w-full min-w-[22rem] text-left text-[12px]">
               <caption className="pb-2 text-left text-[12px] text-fg-inverse-muted">
                 {t.tableCaption}: {t.kpis[view.kpis[0].key]}, {t.periodsLong[period]}, {t.regions[region]}

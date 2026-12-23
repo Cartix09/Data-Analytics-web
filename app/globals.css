@@ -66,8 +66,9 @@
   --fg-rgb: 11 12 14;
   --fg-muted: #54585f;
   --fg-muted-rgb: 84 88 95;
-  --fg-subtle: #7a7e85;
-  --fg-subtle-rgb: 122 126 133;
+  /* 5.4:1 on white, 5.0:1 on paper, 4.6:1 on paper-2 (WCAG AA for small text). */
+  --fg-subtle: #666a71;
+  --fg-subtle-rgb: 102 106 113;
   --fg-inverse: #f3f3f1;
   --fg-inverse-rgb: 243 243 241;
   --fg-inverse-muted: #9ca1a9;

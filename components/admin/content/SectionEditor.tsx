@@ -310,6 +310,7 @@ function FieldView({ field: f, value, path, ctx }: { field: Field; value: unknow
                   <Tag
                     id={`${id}-${lang}`}
                     lang={lang}
+                    aria-label={`${f.label} (${lang === "en" ? "English" : "Azerbaijani"})`}
                     value={s}
                     placeholder={lang === "az" && en ? en : undefined}
                     onChange={(e: { target: { value: string } }) => ctx.set([...path, lang], e.target.value)}
