@@ -168,6 +168,15 @@ export type Area = "admin" | "learn";
 export function safeNext(next: string | null | undefined, role: Role): string {
   const fallback = isStaff(role) ? "/admin" : "/learn";
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\") || next.length > 300) return fallback;
+  // Browsers drop tabs and line breaks inside URLs, so "/<tab>/evil.example" would become
+  // "//evil.example". Refuse whitespace and control characters, then confirm the path stays here.
+  if (/[\u0000-\u0020\u007f]/.test(next)) return fallback;
+  const base = "https://same-site.invalid";
+  try {
+    if (new URL(next, base).origin !== base) return fallback;
+  } catch {
+    return fallback;
+  }
   if (!isStaff(role) && next.startsWith("/admin")) return "/learn";
   return next;
 }
