@@ -146,13 +146,14 @@ from Admin > Team.
 
 ### 1E. Workers Builds (the GitHub connection)
 
-Workers & Pages > `anlytics-pl` > Settings > Build:
+Workers & Pages > `anlytics-pl` > Settings > Builds (the current values and
+what is still to change are in `docs/PRODUCTION-CHECKLIST.md` section H):
 
 | Setting | Value |
 | --- | --- |
 | Build command | `pnpm run build:worker` |
 | Deploy command | `pnpm run deploy` |
-| Non-production branch deploy command | `pnpm run upload` (uploads a version without making it live; applies no migrations) |
+| Builds for Preview branches ("Previews Base" tab) | off (recommended). The tab keeps its own build commands, variables and bindings: before turning it on, set its build command to `pnpm run build:worker` and check which database and buckets previews would use; assume production data unless it shows otherwise |
 | Root directory | `/` |
 | Build variables | `PNPM_VERSION=10.11.1` (keep; harmless and explicit) |
 
@@ -166,7 +167,8 @@ real data. That is why `pnpm run upload` applies no migrations: a branch
 must never change the production schema before it is merged. If a branch
 adds a migration, its version URL errors on the new tables until the merge,
 which is expected. Test larger changes in the preview environment
-(section 2), or turn "Builds for non-production branches" off.
+(section 2), or keep "Builds for Preview branches" off (its state on
+23 December 2026).
 
 **Order matters.** Change these settings and finish steps 1A to 1D *before*
 merging this branch into `main`. Until then, keep `main` as it is: the
@@ -186,9 +188,10 @@ command) does three things in order:
    Applied migrations are recorded in D1 and never run twice.
 3. `opennextjs-cloudflare deploy` uploads and activates the Worker.
 
-**The build token needs D1 access.** The token Workers Builds creates by
-default has Workers Scripts, KV and R2 permissions, but not D1, so step 2
-would fail with it. Once: Settings > Build > API token shows which token the
+**The build token needs D1 access.** The token this account's builds use,
+`anlytics-deployment`, already has **D1 Edit** (checked 23 December 2026). A
+token Workers Builds creates by default may have Workers Scripts, KV and R2
+permissions but not D1, and step 2 would fail with it. In that case, once: Settings > Build > API token shows which token the
 builds use; open My Profile > API Tokens, edit that token, and add
 **Account > D1 > Edit** for this account. (Alternatively, keep the deploy
 command as `npx opennextjs-cloudflare deploy` and apply migrations yourself
