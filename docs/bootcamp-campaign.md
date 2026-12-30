@@ -192,8 +192,33 @@ configured.
 
 ## Admin platform
 
-When the admin platform reaches production, the same page can read its
-settings and texts from the CMS, store applications as course applications
-for the `data-analytics-bootcamp` course (create the course in Admin >
-Courses), and keep daily event counts. Access is still granted by hand after
-payment.
+The admin platform (`feature/custom-admin-platform`) is not in production, so
+this branch does not depend on it. Checked on 2026-12-31: merging this branch
+into the platform branch conflicts only in `.env.example` (keep both
+sections). One line then needs changing, because the platform moved the rate
+limiter. In `app/api/bootcamp/event/route.ts`:
+
+```ts
+import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+// and
+clientIp(req.headers)
+```
+
+With that, the merged code passes typecheck and lint.
+
+Planned integration on the platform, on its own branch:
+
+1. A "Bootcamp" section in the CMS holding the values now in `settings.ts`:
+   - status and dates; prices, early registration and bonus;
+   - places (shown, taken) and contacts;
+   - text overrides, FAQ and testimonials.
+   `getBootcamp` reads it, with the code values as the fallback. A database
+   error is reported, not hidden.
+2. Applications stored as course applications for the
+   `data-analytics-bootcamp` course (Alish creates the course in Admin >
+   Courses). Each keeps its intent, modules and campaign source, and is
+   marked as a bootcamp application, separate from consulting enquiries.
+   Stages stay manual: contacted, awaiting payment, then enrolled by hand
+   after payment.
+3. Daily event counts in D1 (a new migration after 0002, existing ones
+   untouched), shown as a small table in the admin panel.
