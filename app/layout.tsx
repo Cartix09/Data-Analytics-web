@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { JsonLd, organizationLd, websiteLd } from "@/lib/jsonld";
 import { site } from "@/content/site";
@@ -6,6 +7,7 @@ import { getDict, getLocale } from "@/lib/i18n";
 import { RevealObserver } from "@/components/motion/RevealObserver";
 import { preloadFonts } from "@/lib/fonts";
 import { OG_IMAGE } from "@/lib/seo";
+import { PAGE_LANG_HEADER, isLocale } from "@/lib/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -42,7 +44,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
+  // A page with its language in the address (the bootcamp campaign) wins over the site preference.
+  const fixed = (await headers()).get(PAGE_LANG_HEADER);
+  const locale = isLocale(fixed) ? fixed : await getLocale();
   preloadFonts(locale);
   return (
     <html lang={getDict(locale).meta.htmlLang} data-scroll-behavior="smooth">

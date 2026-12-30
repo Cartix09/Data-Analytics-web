@@ -5,6 +5,8 @@ export const LOCALES: Locale[] = ["en", "az"];
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALE_COOKIE = "anlytics_locale";
 export const LOCALE_MAX_AGE = 60 * 60 * 24 * 365;
+/** Set by middleware for pages whose language is fixed by their address (/bootcamp, /bootcamp/en). */
+export const PAGE_LANG_HEADER = "x-anl-page-lang";
 
 export function isLocale(value: unknown): value is Locale {
   return value === "en" || value === "az";
