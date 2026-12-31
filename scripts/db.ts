@@ -171,7 +171,9 @@ function restore() {
   const isolated = ["--local", "--persist-to", target];
   wrangler(["execute", "DB", ...isolated, "--file", file]);
   const tables = query<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations' ORDER BY name`, isolated);
-  const counts = tables.map(({ name }) => `${name}: ${query<{ n: number }>(`SELECT COUNT(*) AS n FROM "${name}"`, isolated)[0]?.n ?? 0}`);
+  // One query for every table: each query starts wrangler, which takes seconds.
+  const row = tables.length ? (query<Record<string, number>>(`SELECT ${tables.map(({ name }) => `(SELECT COUNT(*) FROM "${name}") AS "${name}"`).join(", ")}`, isolated)[0] ?? {}) : {};
+  const counts = tables.map(({ name }) => `${name}: ${row[name] ?? 0}`);
   const fk = query<Record<string, unknown>>(`PRAGMA foreign_key_check`, isolated);
   console.log(`Restored into ${target}.\n  ${counts.join("\n  ")}\nForeign key check: ${fk.length ? `${fk.length} problems` : "ok"}`);
   if (fk.length) process.exit(1);
