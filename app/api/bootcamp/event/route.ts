@@ -48,6 +48,9 @@ export async function POST(req: Request) {
 
   const text = await req.text();
   if (text.length > 2000) return new Response(null, { status: 413 });
+  // An empty beacon carries nothing to count (some browser and test tools
+  // send one now and then); answering 204 keeps it out of the console.
+  if (!text.trim()) return new Response(null, { status: 204 });
   let json: unknown;
   try {
     json = JSON.parse(text);
