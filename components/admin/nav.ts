@@ -22,6 +22,10 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
+    group: "Campaigns",
+    items: [{ href: "/admin/bootcamp", label: "Bootcamp 2027", icon: "megaphone", permission: "content.edit" }],
+  },
+  {
     group: "Business",
     items: [
       { href: "/admin/enquiries", label: "Enquiries", icon: "inbox", permission: "enquiries.view" },

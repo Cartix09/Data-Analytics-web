@@ -7,6 +7,7 @@ import { likeParam } from "@/lib/server/students-admin";
 import { enTitle } from "@/lib/server/courses-admin";
 import { KIND_LABELS } from "@/lib/server/enquiries";
 import { SECTIONS } from "@/lib/cms/schema";
+import { BOOTCAMP_OFFER_KEY, BOOTCAMP_SECTIONS } from "@/lib/cms/bootcamp-schema";
 import { Card, PageHeader } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Search" };
@@ -46,7 +47,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ]);
     if (can(r, "content.edit")) {
       const s = q.toLowerCase();
-      const hits = SECTIONS.filter((d) => d.title.toLowerCase().includes(s) || d.description.toLowerCase().includes(s)).map((d) => ({ href: `/admin/website/${d.key}`, title: d.title, meta: d.description }));
+      const match = (d: { title: string; description: string }) => d.title.toLowerCase().includes(s) || d.description.toLowerCase().includes(s);
+      const hits = [
+        ...SECTIONS.filter(match).map((d) => ({ href: `/admin/website/${d.key}`, title: d.title, meta: d.description })),
+        ...BOOTCAMP_SECTIONS.filter((d) => match(d) || (s.length >= 4 && ("bootcamp".startsWith(s) || s.includes("bootcamp")))).map((d) => ({
+          href: d.key === BOOTCAMP_OFFER_KEY ? "/admin/bootcamp/offer" : `/admin/bootcamp/content/${d.key}`,
+          title: `Bootcamp: ${d.title}`,
+          meta: d.description,
+        })),
+      ];
       if (hits.length) groups.push({ title: "Website sections", hits });
     }
     if (students.length) groups.push({ title: "Students", hits: students.map((x) => ({ href: `/admin/students/${x.id}`, title: x.name || x.email, meta: [x.name ? x.email : "", x.company].filter(Boolean).join(" · ") })) });
