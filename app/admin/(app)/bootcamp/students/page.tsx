@@ -43,7 +43,7 @@ export default async function BootcampStudentsPage() {
     <>
       {header}
       <BootcampNav active="/admin/bootcamp/students" />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <Card
           title={`${students.length} ${students.length === 1 ? "student" : "students"}`}
           description={`${paid} paid for the whole bootcamp: the number the automatic place count uses. Single-module students do not take a place.`}

@@ -41,7 +41,7 @@ export async function BootcampSectionEditor({ user, def, active, crumbs }: { use
         }
       />
       <BootcampNav active={active} />
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <SectionEditor
           def={def}
           initial={start.data}

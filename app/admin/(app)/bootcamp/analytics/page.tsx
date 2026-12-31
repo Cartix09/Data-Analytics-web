@@ -59,13 +59,13 @@ export default async function BootcampAnalyticsPage({ searchParams }: { searchPa
       />
       <BootcampNav active="/admin/bootcamp/analytics" />
 
-      <nav aria-label="Period" className="mb-6 inline-flex rounded-md border border-line-strong bg-white p-0.5">
+      <nav aria-label="Period" className="mb-6 inline-flex max-w-full overflow-x-auto rounded-md border border-line-strong bg-white p-0.5">
         {(Object.keys(RANGES) as RangeKey[]).map((k) => (
           <Link
             key={k}
             href={`/admin/bootcamp/analytics?range=${k}`}
             aria-current={range === k ? "page" : undefined}
-            className={cn("h-8 rounded px-3 text-[13px] font-medium leading-8 transition-colors", range === k ? "bg-ink text-fg-inverse" : "text-fg-muted hover:text-fg")}
+            className={cn("h-8 shrink-0 whitespace-nowrap rounded px-3 text-[13px] font-medium leading-8 transition-colors", range === k ? "bg-ink text-fg-inverse" : "text-fg-muted hover:text-fg")}
           >
             {RANGES[k]}
           </Link>
@@ -78,12 +78,12 @@ export default async function BootcampAnalyticsPage({ searchParams }: { searchPa
       {empty ? (
         <Card className="mb-6">
           <p className="text-[14px] text-fg-muted">
-            No visits counted in this period yet. Counting starts when the campaign is live: share links with UTM tags (for example <code className="rounded bg-paper px-1">?utm_source=instagram&amp;utm_medium=story</code>) to see where visitors come from.
+            No visits counted in this period yet. Counting starts when the campaign is live: share links with UTM tags (for example <code className="break-all rounded bg-paper px-1">?utm_source=instagram&amp;utm_medium=story</code>) to see where visitors come from.
           </p>
         </Card>
       ) : null}
 
-      <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4" data-testid="bc-analytics-totals">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4" data-testid="bc-analytics-totals">
         {tiles.map(([label, n, hint]) => (
           <div key={label} className="bg-white p-5" data-metric={label}>
             <p className="text-[13px] text-fg-muted">{label}</p>
@@ -93,7 +93,7 @@ export default async function BootcampAnalyticsPage({ searchParams }: { searchPa
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title="Visits per day">
           <div className="relative" role="img" aria-label={`Visits per day from ${fmtDay(a.from)} to ${fmtDay(a.to)}. Highest: ${maxDay}. The table below lists every day.`}>
             <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 text-[11.5px] text-fg-subtle">
@@ -185,7 +185,7 @@ export default async function BootcampAnalyticsPage({ searchParams }: { searchPa
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card title="Where visitors come from" description="From the UTM tags on your links. Without tags a visit counts as direct or unknown." padded={false}>
           <Table>
             <thead>
