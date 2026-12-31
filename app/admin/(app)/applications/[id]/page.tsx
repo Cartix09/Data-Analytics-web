@@ -17,6 +17,9 @@ import { ConvertForm, StageSelect } from "@/components/admin/applications/Applic
 import { ActionButton, ActionForm, SubmitButton } from "@/components/admin/client";
 import { Badge, Card, LinkButton, PageHeader, fmtDate, inputCls, statusTone } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import type { CampaignRequest } from "@/lib/server/enquiries";
+
+const INTENT: Record<CampaignRequest["intent"], string> = { join: "Join the whole bootcamp", free: "The free module", modules: "Single modules" };
 
 export const metadata: Metadata = { title: "Course application" };
 
@@ -54,8 +57,32 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         ? "A suspended student account uses this email. Restore it on the student's page first."
         : null;
 
+  let campaign: CampaignRequest | null = null;
+  try {
+    campaign = a.campaign ? (JSON.parse(a.campaign) as CampaignRequest) : null;
+  } catch {}
+  const source = campaign?.source ? [campaign.source.source, campaign.source.medium, campaign.source.campaign, campaign.source.content].filter(Boolean).join(" / ") : "";
+  // Start the conversion from what they asked for; the person converting can change everything.
+  const freeIds = modules.length && campaign?.intent === "free" ? (campaign.modules ?? []).map((m) => m.id).filter((x): x is string => !!x) : [];
+  const preselect = campaign
+    ? {
+        full: campaign.intent === "join",
+        moduleIds: campaign.intent === "join" ? [] : [...freeIds, ...(campaign.intent === "modules" ? campaign.modules.map((m) => m.id).filter((x): x is string => !!x) : [])],
+        paymentStatus: campaign.intent === "free" ? "complimentary" : undefined,
+      }
+    : undefined;
+  const priceMatch = campaign?.intent === "join" ? /^(\d+(?:[.,]\d+)?)\s+([A-Z]{3})/.exec(campaign.price) : null;
+  const payment = can(user.role, "payments.manage") && campaign?.intent !== "free" ? { amount: priceMatch?.[1] ?? "", currency: priceMatch?.[2] ?? "AZN" } : null;
   const rows: [string, React.ReactNode][] = [
     ["Course", a.course_id ? <Link href={`/admin/courses/${a.course_id}`} className="text-accent-ink hover:underline">{courseTitle}</Link> : courseTitle],
+    ...(campaign
+      ? ([
+          ["Asked for", <span key="intent" className="font-medium">{INTENT[campaign.intent] ?? campaign.intent}</span>],
+          ["Modules", campaign.modules.length ? campaign.modules.map((m) => `Module ${m.n}: ${m.title}`).join(", ") : null],
+          ["Price on the page", campaign.price],
+          ["Came from", source || "Direct visit or unknown"],
+        ] as [string, React.ReactNode][])
+      : []),
     ["Name", a.name],
     ["Email", a.email ? <a href={`mailto:${a.email}`} className="text-accent-ink hover:underline">{a.email}</a> : null],
     ["WhatsApp or phone", a.phone ? (wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className="text-accent-ink hover:underline">{a.phone}</a> : a.phone) : null],
@@ -68,14 +95,14 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   return (
     <>
       <PageHeader
-        crumbs={[{ href: "/admin/applications", label: "Course applications" }]}
+        crumbs={campaign ? [{ href: "/admin/bootcamp/applications", label: "Bootcamp applications" }] : [{ href: "/admin/applications", label: "Course applications" }]}
         title={
           <span className="inline-flex flex-wrap items-center gap-3">
             {a.name || a.email || a.ref}
             <Badge tone={stageTone(a.stage)}>{STAGE_LABELS[a.stage]}</Badge>
           </span>
         }
-        description={`${a.kind === "waitlist" ? "Waiting list" : "Course application"} · ${a.ref} · received ${fmtDate(a.created_at, true)}`}
+        description={`${a.kind === "waitlist" ? "Waiting list" : campaign ? "Bootcamp campaign application" : "Course application"} · ${a.ref} · received ${fmtDate(a.created_at, true)}`}
         actions={
           <div className="flex flex-wrap gap-2">
             {a.email ? (
@@ -168,6 +195,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
                   existingStudent={conv.user && conv.user.role === "student" ? { id: conv.user.id, name: conv.user.name } : null}
                   existingEnrollment={conv.enrollment ? { status: conv.enrollment.status, fullAccess: !!conv.enrollment.full_access } : null}
                   blocked={blocked}
+                  preselect={preselect}
+                  payment={payment}
                 />
               </Card>
             )

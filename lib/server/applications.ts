@@ -27,10 +27,12 @@ export interface ApplicationRow extends EnquiryRow {
   stage_changed_at: number | null;
   course_content: string | null;
   assignee: string | null;
+  /** JSON (CampaignRequest) for applications from /bootcamp, else null. */
+  campaign: string | null;
 }
 
 const COLUMNS = `e.*, COALESCE(a.stage, 'new') AS stage, a.course_id, a.course_slug, a.phone, a.experience, a.learning_format,
-  a.user_id AS app_user_id, a.enrollment_id, a.stage_changed_at, c.content AS course_content,
+  a.user_id AS app_user_id, a.enrollment_id, a.stage_changed_at, a.campaign, c.content AS course_content,
   COALESCE(NULLIF(u.name, ''), u.email) AS assignee`;
 const FROM = `FROM enquiries e
   LEFT JOIN course_applications a ON a.enquiry_id = e.id
@@ -42,8 +44,11 @@ const OPEN = `COALESCE(a.stage, 'new') NOT IN ('enrolled', 'closed')`;
 
 export type ApplicationFilter = { q?: string; stage?: string; course?: string; kind?: string; from?: string; to?: string };
 
+/** Bootcamp campaign applications have their own page (Bootcamp 2027, Applications). */
+const NOT_CAMPAIGN = `a.campaign IS NULL`;
+
 export function applicationQuery(f: ApplicationFilter, opts: { ignoreStage?: boolean } = {}) {
-  const where: string[] = [KINDS_SQL];
+  const where: string[] = [KINDS_SQL, NOT_CAMPAIGN];
   const params: (string | number)[] = [];
   if (!opts.ignoreStage) {
     if (f.stage === "all") {
@@ -102,7 +107,10 @@ export const getApplication = (id: string) => first<ApplicationRow>(`SELECT ${CO
 export const isApplicationKind = (kind: string) => (APPLICATION_KINDS as readonly string[]).includes(kind);
 
 export const countNewApplications = async () =>
-  (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries e LEFT JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND COALESCE(a.stage, 'new') = 'new'`))?.n ?? 0;
+  (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries e LEFT JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND ${NOT_CAMPAIGN} AND COALESCE(a.stage, 'new') = 'new'`))?.n ?? 0;
+
+export const countNewBootcampApplications = async () =>
+  (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries e JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND a.campaign IS NOT NULL AND a.stage = 'new'`))?.n ?? 0;
 
 /** Courses for the filter and the conversion form, with their English titles. */
 export async function applicationCourses() {

@@ -10,6 +10,7 @@ import { enTitle } from "@/lib/server/courses-admin";
 import { getApplication } from "@/lib/server/applications";
 import { resyncDrive } from "@/lib/server/drive";
 import { STAGES, STAGE_LABELS, STAGE_TO_ENQUIRY_STATUS, type Stage } from "@/lib/applications";
+import { paymentStatements, readPayment } from "@/lib/server/enrol";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PAYMENT_STATUSES = ["paid", "pending", "complimentary", "not_recorded"] as const;
@@ -76,6 +77,9 @@ export async function convertApplication(id: string, fd: FormData): Promise<Acti
 
     const full = bool(fd, "full_access");
     const pay = PAYMENT_STATUSES.find((s) => s === str(fd, "payment_status")) ?? "not_recorded";
+    // Optional: the payment received outside the site, recorded with the enrolment.
+    const payment = readPayment(fd);
+    if (payment) await requirePermission("payments.manage");
     const expires = str(fd, "expires_on");
     if (expires && !DATE.test(expires)) throw new ActionError("Use a valid date for the expiry.", { expires_on: "Invalid date." });
     const modules = await all<{ id: string; content: string }>(`SELECT id, content FROM course_modules WHERE course_id = ? AND status <> 'archived'`, courseId);
@@ -132,6 +136,7 @@ export async function convertApplication(id: string, fd: FormData): Promise<Acti
       notes.push("Enrolled in the course");
     }
     statements.push(...picked.map((m) => stmt(`INSERT OR IGNORE INTO enrollment_modules (enrollment_id, module_id, granted_at, granted_by) VALUES (?, ?, ?, ?)`, enrollmentId, m, now, user.id)));
+    if (payment) statements.push(...paymentStatements(user, { userId, payer: a.name || email, courseId, enrollmentId, payment }));
 
     // 3. The application: enrolled, linked to the account and enrollment.
     statements.push(

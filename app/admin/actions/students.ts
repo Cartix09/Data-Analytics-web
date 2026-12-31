@@ -5,6 +5,7 @@ import { requireCourse, requirePermission, revokeSessionsStmt, sendInvitation, t
 import { all, batch, first, stmt, type SqlValue } from "@/lib/server/db";
 import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
+import { parseAmount } from "@/lib/money";
 import { ActionError, bool, guarded, optional, str, type ActionResult } from "@/lib/server/actions";
 import { enTitle } from "@/lib/server/courses-admin";
 import { resyncDrive } from "@/lib/server/drive";
@@ -276,14 +277,6 @@ export async function setEnrollmentStatus(enrollmentId: string, status: "active"
 /* Payments                                                            */
 /* ------------------------------------------------------------------ */
 
-/** "1 200,50" or "1200.5" in major units to minor units. */
-function parseAmount(raw: string): number | null {
-  const s = raw.replace(/[\s ']/g, "");
-  if (!/^\d+([.,]\d{1,2})?$/.test(s)) return null;
-  const [whole, frac = ""] = s.split(/[.,]/);
-  const n = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
-  return Number.isSafeInteger(n) && n <= 100_000_000_00 ? n : null;
-}
 
 export async function recordPayment(fd: FormData): Promise<ActionResult> {
   return guarded(async () => {

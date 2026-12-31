@@ -9,6 +9,7 @@ import { STAGES, STAGE_LABELS, type Stage } from "@/lib/applications";
 import { ActionForm, CopyButton, SubmitButton, useFieldError } from "../client";
 import { useToast } from "../toast";
 import { Badge, FieldRow, inputCls } from "../ui";
+import { PaymentFields } from "../students/PaymentFields";
 import { cn } from "@/lib/cn";
 
 export function StageSelect({ id, stage, enrolled }: { id: string; stage: Stage; enrolled: boolean }) {
@@ -61,6 +62,10 @@ export interface ConvertProps {
   existingStudent: { id: string; name: string } | null;
   existingEnrollment: { status: string; fullAccess: boolean } | null;
   blocked: string | null;
+  /** What the applicant asked for (bootcamp campaign): access and payment label to start from. */
+  preselect?: { full: boolean; moduleIds: string[]; paymentStatus?: string };
+  /** The payment part: shown to those who may record payments, prefilled with the price the page showed. */
+  payment?: { amount: string; currency: string } | null;
 }
 
 /**
@@ -68,10 +73,10 @@ export interface ConvertProps {
  * listed for the application's course; for another course, access is
  * chosen afterwards on the student's page.
  */
-export function ConvertForm({ id, courseId, courses, modules, existingStudent, existingEnrollment, blocked }: ConvertProps) {
+export function ConvertForm({ id, courseId, courses, modules, existingStudent, existingEnrollment, blocked, preselect, payment }: ConvertProps) {
   const router = useRouter();
   const [course, setCourse] = useState(courseId ?? "");
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(preselect?.full ?? false);
   const [done, setDone] = useState<{ userId: string; devUrl?: string } | null>(null);
   const sameCourse = course === courseId;
 
@@ -125,7 +130,7 @@ export function ConvertForm({ id, courseId, courses, modules, existingStudent, e
             {modules.map((m, i) => (
               <li key={m.id}>
                 <label className="flex items-start gap-2.5 rounded-md border border-line px-3 py-2 text-[13.5px] hover:border-line-strong">
-                  <input type="checkbox" name="module" value={m.id} className="mt-0.5 accent-[#0b6f80]" />
+                  <input type="checkbox" name="module" value={m.id} defaultChecked={preselect?.moduleIds.includes(m.id)} className="mt-0.5 accent-[#0b6f80]" />
                   <span className="min-w-0">
                     <span className="tabular mr-1.5 font-mono text-[12px] text-fg-subtle">{String(i + 1).padStart(2, "0")}</span>
                     {m.title}
@@ -145,7 +150,7 @@ export function ConvertForm({ id, courseId, courses, modules, existingStudent, e
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
         <FieldRow label="Payment" htmlFor="convert-payment" help="A label for your records. It does not change access.">
-          <select id="convert-payment" name="payment_status" defaultValue="not_recorded" className={cn(inputCls, "h-10")}>
+          <select id="convert-payment" name="payment_status" defaultValue={preselect?.paymentStatus ?? "not_recorded"} className={cn(inputCls, "h-10")}>
             {PAYMENT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -157,6 +162,7 @@ export function ConvertForm({ id, courseId, courses, modules, existingStudent, e
           <input id="convert-expires" name="expires_on" type="date" className={cn(inputCls, "h-10")} />
         </FieldRow>
       </div>
+      {payment && sameCourse ? <PaymentFields defaultAmount={payment.amount} defaultCurrency={payment.currency} /> : null}
       <label className="flex items-start gap-2.5 text-[14px]">
         <input type="checkbox" name="invite" defaultChecked={!existingStudent} className="mt-0.5 accent-[#0b6f80]" />
         <span>
