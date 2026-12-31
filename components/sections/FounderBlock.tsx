@@ -3,7 +3,7 @@ import type { Founder } from "@/content/types";
 import { Button } from "@/components/ui/Button";
 import { Kicker } from "@/components/ui/Kicker";
 import { Reveal } from "@/components/motion/Reveal";
-import { SanityImage } from "@/components/ui/SanityImage";
+import { MediaImage } from "@/components/ui/MediaImage";
 
 interface Props {
   founder: Founder;
@@ -12,6 +12,8 @@ interface Props {
   linkedinLabel: string;
   credentialsLabel?: string;
   qualificationsLabel?: string;
+  /** Shown with the experience list (About page); the list is hidden while empty. */
+  experienceLabel?: string;
   more?: { href: string; label: string };
   full?: boolean;
   titleId?: string;
@@ -22,7 +24,7 @@ interface Props {
  * a typographic monogram card stands in (never a stock portrait).
  * Qualifications appear only once they are entered in the CMS.
  */
-export function FounderBlock({ founder, kicker, title, linkedinLabel, credentialsLabel, qualificationsLabel, more, full = false, titleId }: Props) {
+export function FounderBlock({ founder, kicker, title, linkedinLabel, credentialsLabel, qualificationsLabel, experienceLabel, more, full = false, titleId }: Props) {
   const initials = founder.name
     .split(/\s+/)
     .map((p) => p[0])
@@ -36,7 +38,7 @@ export function FounderBlock({ founder, kicker, title, linkedinLabel, credential
           <div aria-hidden className="chart-paper pointer-events-none absolute inset-0" />
           <div className="relative">
             {founder.photo ? (
-              <SanityImage image={founder.photo} sizes="(min-width: 1024px) 420px, 100vw" className="aspect-[4/5] rounded-md object-cover" />
+              <MediaImage image={founder.photo} sizes="(min-width: 1024px) 420px, 100vw" className="aspect-[4/5] rounded-md object-cover" />
             ) : (
               <span aria-hidden className="block text-[88px] font-semibold leading-none tracking-[-0.06em] text-fg-inverse sm:text-[112px]">
                 {initials}
@@ -81,6 +83,25 @@ export function FounderBlock({ founder, kicker, title, linkedinLabel, credential
                 </li>
               ))}
             </ul>
+          </div>
+        ) : null}
+        {founder.experience?.length && experienceLabel ? (
+          <div className="mt-8">
+            <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-fg-subtle">{experienceLabel}</p>
+            <ol className="mt-3 divide-y divide-line border-y border-line">
+              {founder.experience.map((x) => (
+                <li key={`${x.role}-${x.organisation}-${x.period}`} className="py-4">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span className="text-[15.5px] font-medium text-fg">
+                      {x.role}
+                      {x.organisation ? <span className="font-normal text-fg-muted">, {x.organisation}</span> : null}
+                    </span>
+                    {x.period ? <span className="tabular text-[13.5px] text-fg-subtle">{x.period}</span> : null}
+                  </p>
+                  {x.summary ? <p className="mt-1.5 text-[14.5px] leading-relaxed text-fg-muted">{x.summary}</p> : null}
+                </li>
+              ))}
+            </ol>
           </div>
         ) : null}
         {founder.qualifications.length && qualificationsLabel ? (

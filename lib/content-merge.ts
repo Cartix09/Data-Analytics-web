@@ -1,8 +1,8 @@
 /**
- * The pure half of the content layer: the one GROQ query the site runs and
- * the mapping from Sanity documents to page content, with the TypeScript
- * content as fallback for anything an editor has not filled in. No server
- * APIs here, so scripts/sanity-seed.ts can prove a seed reproduces the site.
+ * The pure half of the content layer: the mapping from stored website
+ * sections to page content, with the TypeScript content as fallback for
+ * anything an editor has not filled in. No server APIs here, so the seed
+ * (lib/cms/seed.ts) can prove it reproduces the site.
  */
 import { enContent } from "@/content/data/en";
 import { azContent } from "@/content/data/az";
@@ -51,7 +51,7 @@ const pickEnum = <T extends string>(v: unknown, allowed: T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 
 /* ---------------------------------------------------------------- */
-/* Raw Sanity shapes                                                 */
+/* Raw stored shapes                                                 */
 /* ---------------------------------------------------------------- */
 
 interface RawCourse {
@@ -84,7 +84,14 @@ interface RawCourse {
 }
 
 export interface RawBundle {
-  settings: { email?: string; bookingUrl?: string; founderLinkedin?: string; social?: { linkedin?: string; youtube?: string; instagram?: string } } | null;
+  settings: {
+    email?: string;
+    bookingUrl?: string;
+    founderLinkedin?: string;
+    social?: { linkedin?: string; youtube?: string; instagram?: string };
+    whatsapp?: { number?: string; off?: boolean; hideFloating?: boolean; messages?: Record<string, { en?: string; az?: string } | undefined> };
+    applications?: { mode?: string; googleFormUrl?: string };
+  } | null;
   home: { eyebrow?: L<string>; h1?: L<string>; subhead?: L<string>; microTrust?: L<string> } | null;
   courses: RawCourse[];
   services: {
@@ -132,6 +139,7 @@ export interface RawBundle {
     bio?: L<string>[];
     credentials?: L<string[]>;
     qualifications?: L<string[]>;
+    experience?: { role?: L<string>; organisation?: string; period?: L<string>; summary?: L<string> }[];
     photo?: RawImage;
     beliefs?: { title?: L<string>; body?: L<string> }[];
     quote?: L<string>;
@@ -144,31 +152,6 @@ export interface RawBundle {
     materials?: { title?: L<string>; description?: L<string>; url?: string; tag?: L<string> }[];
   } | null;
 }
-
-export const QUERY = /* groq */ `{
-  "settings": *[_id == "siteSettings"][0]{ email, bookingUrl, founderLinkedin, social },
-  "home": *[_id == "homepage"][0]{ eyebrow, h1, subhead, microTrust },
-  "courses": *[_type == "course" && published != false && defined(slug.current)] | order(order asc){
-    ..., "slug": slug.current
-  },
-  "services": *[_type == "service" && defined(slug.current)] | order(order asc){ ..., "slug": slug.current },
-  "functions": *[_type == "businessFunction" && defined(key)] | order(order asc){ ..., "services": services[]->slug.current },
-  "consulting": *[_id == "consultingPage"][0]{ hero, problems, engagementModels },
-  "training": *[_id == "trainingPage"][0]{ hero, benefits, topics, formats, steps },
-  "caseStudies": *[_type == "caseStudy" && approved == true && defined(slug.current)] | order(order asc){
-    ..., "slug": slug.current,
-    "images": images[]{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height }
-  },
-  "testimonials": *[_type == "testimonial" && approved == true] | order(order asc){ quote, name, role, company },
-  "faq": *[_type == "faqGroup"]{ slot, items },
-  "founder": *[_id == "founder"][0]{
-    ...,
-    "photo": photo{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height }
-  },
-  "posts": *[_type == "resourcePost"] | order(order asc),
-  "hub": *[_id == "studentHub"][0]
-}`;
-
 
 /* ---------------------------------------------------------------- */
 /* Mappers                                                           */
@@ -285,6 +268,11 @@ export function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
   const trainingFaq = faqFor("training");
 
   const f = raw.founder;
+  const roles = (f?.experience ?? [])
+    .map((x) => ({ role: tr(x.role, locale), organisation: x.organisation?.trim() ?? "", period: tr(x.period, locale), summary: tr(x.summary, locale) }))
+    .filter((x) => x.role);
+  // Absent when there is nothing to show, like the built-in content (no invented entries).
+  const experience = roles.length ? roles : undefined;
   const founder =
     f?.name && f.bio?.length
       ? {
@@ -294,6 +282,7 @@ export function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
           bioParagraphs: f.bio.map((p) => tr(p, locale)).filter(Boolean),
           credentials: trList(f.credentials, locale),
           qualifications: trList(f.qualifications, locale),
+          experience,
           photo: mapImage(f.photo, locale, f.name),
           beliefs: (f.beliefs ?? []).map((b) => ({ title: tr(b.title, locale), body: tr(b.body, locale) })).filter((b) => b.title),
           quote: tr(f.quote, locale),
@@ -301,6 +290,7 @@ export function merge(raw: RawBundle | null, locale: Locale): ContentBundle {
       : {
           ...fb.founder,
           qualifications: trList(f?.qualifications, locale),
+          experience,
           photo: mapImage(f?.photo, locale, fb.founder.name),
         };
 

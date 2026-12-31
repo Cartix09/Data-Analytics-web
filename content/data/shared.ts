@@ -1,6 +1,6 @@
 /**
- * Locale-independent links. Real URLs are managed in Sanity (Site settings,
- * Student Hub). These values are only the fallback.
+ * Locale-independent links. Real URLs are edited in the admin panel
+ * (Contact details and links, Student hub links). These values are the fallback.
  */
 export const LINKS = {
   founderLinkedin: "https://www.linkedin.com/in/alishniftaliyev/",

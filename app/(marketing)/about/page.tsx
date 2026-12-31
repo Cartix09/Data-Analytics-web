@@ -27,6 +27,7 @@ export default async function AboutPage() {
           title={t.founder.title}
           credentialsLabel={t.founder.credentials}
           qualificationsLabel={dict.consultingPage.expertise.qualifications}
+          experienceLabel={t.founder.experience}
           linkedinLabel={dict.home.founder.linkedin}
           titleId="founder-title"
           full

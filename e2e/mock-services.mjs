@@ -1,58 +1,32 @@
-// Local stand-ins for Resend, Upstash Redis (REST) and the enquiry webhook, so
-// the real delivery code can be tested end to end without sending anything.
+// Local stand-ins for Resend and the optional enquiry webhook, so the real
+// delivery code can be tested end to end without sending anything.
 //
 //   node e2e/mock-services.mjs            (listens on 127.0.0.1:4010, or MOCK_PORT)
 //
-// Start the app against it (see README, "Testing email delivery"):
-//   RESEND_API_KEY=test RESEND_API_BASE=http://127.0.0.1:4010 CONTACT_TO_EMAIL=team@example.test
-//   RESEND_FROM="ANLYTICS <hello@example.test>"
-//   ENQUIRY_WEBHOOK_URL=http://127.0.0.1:4010/hook ENQUIRY_WEBHOOK_SECRET=test-secret
-//   UPSTASH_REDIS_REST_URL=http://127.0.0.1:4010/upstash UPSTASH_REDIS_REST_TOKEN=test
+// The app must run with RESEND_API_KEY=test and RESEND_API_BASE pointing here
+// (scripts/e2e-worker.mjs does this for the Workers runtime tests).
 //
 // Inspect: GET /__messages   Clear: POST /__reset
-// Failure simulation: anything containing "FAILTEST" makes both the email and
-// the webhook fail, so the "not delivered" path can be tested too.
+// Like Resend, a repeated Idempotency-Key is answered without sending again.
+// Failure simulation: anything containing "FAILTEST" makes the email and the
+// webhook fail, so the "not delivered" path can be tested too.
+//
+// Also a stand-in for Google's OAuth and Drive sharing endpoints (the app
+// needs GOOGLE_TEST_BASE pointing here). It imitates the documented request
+// and response shapes only; it proves nothing about real Google accounts.
+//   GET /__google                 recorded Drive calls and each file's permissions
+//   POST /__google/inherit        { fileId, email } marks that access as coming from a folder
+// Files whose id starts with NOTPICKED answer 404 (the app was not given the file).
+// Emails containing "nogoogle" are refused like an address without a Google account.
 import { createServer } from "node:http";
 
 const port = Number(process.env.MOCK_PORT || 4010);
 let emails = [];
 let hooks = [];
-const kv = new Map(); // key -> { value, expiresAt }
-
-const now = () => Date.now();
-function alive(key) {
-  const e = kv.get(key);
-  if (e && e.expiresAt && e.expiresAt <= now()) kv.delete(key);
-  return kv.get(key);
-}
-
-function redis(cmd) {
-  const [name, ...args] = cmd;
-  const op = String(name).toUpperCase();
-  if (op === "INCR") {
-    const e = alive(args[0]);
-    const value = (e ? Number(e.value) : 0) + 1;
-    kv.set(args[0], { value: String(value), expiresAt: e?.expiresAt });
-    return value;
-  }
-  if (op === "PEXPIRE") {
-    const e = alive(args[0]);
-    if (!e) return 0;
-    e.expiresAt = now() + Number(args[1]);
-    return 1;
-  }
-  if (op === "SET") {
-    const [key, value, ...opts] = args;
-    const upper = opts.map((o) => String(o).toUpperCase());
-    if (upper.includes("NX") && alive(key)) return null;
-    const px = upper.indexOf("PX");
-    kv.set(key, { value: String(value), expiresAt: px >= 0 ? now() + Number(opts[px + 1]) : undefined });
-    return "OK";
-  }
-  if (op === "EXISTS") return alive(args[0]) ? 1 : 0;
-  if (op === "GET") return alive(args[0])?.value ?? null;
-  throw new Error(`unsupported command ${op}`);
-}
+let google = { calls: [], files: {}, next: 1, code: null };
+const GOOGLE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const seen = new Map(); // idempotency key -> response id
 
 const send = (res, status, body) => {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -63,22 +37,94 @@ createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const raw = Buffer.concat(chunks).toString("utf8");
-  const body = raw ? JSON.parse(raw) : null;
+  let body = null;
+  const form = (req.headers["content-type"] ?? "").includes("application/x-www-form-urlencoded");
+  try {
+    body = form ? Object.fromEntries(new URLSearchParams(raw)) : raw ? JSON.parse(raw) : null;
+  } catch {
+    return send(res, 400, { message: "invalid json" });
+  }
   const url = new URL(req.url, `http://127.0.0.1:${port}`);
 
-  if (req.method === "GET" && url.pathname === "/__messages") return send(res, 200, { emails, hooks, keys: [...kv.keys()] });
+  /* ---- Google stand-in ---- */
+  if (req.method === "GET" && url.pathname === "/__google") return send(res, 200, google);
+  if (req.method === "POST" && url.pathname === "/__google/inherit") {
+    const p = (google.files[body.fileId] ?? []).find((x) => x.emailAddress === body.email);
+    if (p) p.permissionDetails = [{ inherited: true }];
+    return send(res, 200, { ok: !!p });
+  }
+  if (req.method === "GET" && url.pathname === "/o/oauth2/v2/auth") {
+    // Consent is given at once: back to the app with a one-time code.
+    const back = new URL(url.searchParams.get("redirect_uri"));
+    if (!(url.searchParams.get("scope") ?? "").includes(GOOGLE_SCOPE)) back.searchParams.set("error", "invalid_scope");
+    else {
+      google.code = `code-${google.next++}`;
+      back.searchParams.set("code", google.code);
+    }
+    back.searchParams.set("state", url.searchParams.get("state") ?? "");
+    res.writeHead(302, { Location: back.toString() });
+    return res.end();
+  }
+  if (req.method === "POST" && url.pathname === "/token") {
+    if (body?.client_secret !== "test-google-secret") return send(res, 401, { error: "invalid_client" });
+    if (body.grant_type === "authorization_code" && body.code && body.code === google.code) {
+      google.code = null;
+      return send(res, 200, {
+        access_token: "mock-access",
+        refresh_token: "mock-refresh",
+        expires_in: 3599,
+        scope: `openid ${GOOGLE_SCOPE} https://www.googleapis.com/auth/userinfo.email`,
+        id_token: `${b64url({ alg: "none" })}.${b64url({ email: "alish.drive@example.test", email_verified: true })}.sig`,
+      });
+    }
+    if (body.grant_type === "refresh_token" && body.refresh_token === "mock-refresh") return send(res, 200, { access_token: "mock-access", expires_in: 3599 });
+    return send(res, 400, { error: "invalid_grant" });
+  }
+  if (req.method === "POST" && url.pathname === "/revoke") return send(res, 200, {});
+  const drive = /^\/drive\/v3\/files\/([^/]+)\/permissions(?:\/([^/]+))?$/.exec(url.pathname);
+  if (drive) {
+    if (req.headers.authorization !== "Bearer mock-access") return send(res, 401, { error: { message: "Invalid Credentials", errors: [{ reason: "authError" }] } });
+    const fileId = decodeURIComponent(drive[1]);
+    google.calls.push({ method: req.method, fileId, permissionId: drive[2] ?? null, email: body?.emailAddress ?? null, query: url.search });
+    if (fileId.startsWith("NOTPICKED")) return send(res, 404, { error: { message: `File not found: ${fileId}.`, errors: [{ reason: "notFound" }] } });
+    const perms = (google.files[fileId] ??= [{ id: "owner", type: "user", role: "owner", emailAddress: "alish.drive@example.test" }]);
+    if (req.method === "POST" && !drive[2]) {
+      if (String(body?.emailAddress).includes("nogoogle"))
+        return send(res, 400, { error: { message: "Bad Request. User message: \"You are trying to invite nogoogle. Since there is no Google account associated with this email address, you must check the 'Notify people' box.\"", errors: [{ reason: "invalidSharingRequest" }] } });
+      const existing = perms.find((p) => p.emailAddress === body.emailAddress);
+      if (existing) return send(res, 200, { id: existing.id });
+      const p = { id: `perm${google.next++}`, type: body.type, role: body.role, emailAddress: body.emailAddress };
+      perms.push(p);
+      return send(res, 200, { id: p.id });
+    }
+    if (req.method === "GET" && !drive[2]) return send(res, 200, { permissions: perms });
+    if (req.method === "DELETE" && drive[2]) {
+      const i = perms.findIndex((p) => p.id === drive[2]);
+      if (i < 0) return send(res, 404, { error: { message: "Permission not found", errors: [{ reason: "notFound" }] } });
+      perms.splice(i, 1);
+      res.writeHead(204);
+      return res.end();
+    }
+  }
+
+  if (req.method === "GET" && url.pathname === "/__messages") return send(res, 200, { emails, hooks });
   if (req.method === "POST" && url.pathname === "/__reset") {
     emails = [];
     hooks = [];
-    kv.clear();
+    seen.clear();
+    google = { calls: [], files: {}, next: 1, code: null };
     return send(res, 200, { ok: true });
   }
 
   if (req.method === "POST" && url.pathname === "/emails") {
     if (req.headers.authorization !== "Bearer test") return send(res, 401, { message: "bad key" });
     if (raw.includes("FAILTEST")) return send(res, 500, { message: "simulated failure" });
-    emails.push({ idempotencyKey: req.headers["idempotency-key"] ?? null, ...body });
-    return send(res, 200, { id: `mock_${emails.length}` });
+    const key = req.headers["idempotency-key"] ?? null;
+    if (key && seen.has(key)) return send(res, 200, { id: seen.get(key) });
+    emails.push({ idempotencyKey: key, ...body });
+    const id = `mock_${emails.length}`;
+    if (key) seen.set(key, id);
+    return send(res, 200, { id });
   }
 
   if (req.method === "POST" && url.pathname === "/hook") {
@@ -86,17 +132,6 @@ createServer(async (req, res) => {
     const ok = body?.secret === "test-secret";
     if (ok) hooks.push(body);
     return send(res, 200, { ok });
-  }
-
-  if (req.method === "POST" && url.pathname.startsWith("/upstash")) {
-    if (req.headers.authorization !== "Bearer test") return send(res, 401, { error: "unauthorized" });
-    const cmds = url.pathname.endsWith("/pipeline") ? body : [body];
-    try {
-      const out = cmds.map((c) => ({ result: redis(c) }));
-      return send(res, 200, url.pathname.endsWith("/pipeline") ? out : out[0]);
-    } catch (err) {
-      return send(res, 400, { error: err.message });
-    }
   }
 
   send(res, 404, { error: "not found" });

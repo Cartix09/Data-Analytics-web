@@ -1,0 +1,10 @@
+# Copy to .dev.vars for `pnpm preview` (the built Worker in workerd, with a
+# local D1 database and local R2 buckets). .dev.vars is git-ignored and is
+# not bundled into the Worker. Without AUTH_SECRET and Resend values, sign-in
+# is disabled; in `pnpm dev` (development) sign-in links are printed to the
+# terminal instead of emailed.
+SITE_URL=http://localhost:8787
+AUTH_SECRET=
+RESEND_API_KEY=
+RESEND_FROM=
+CONTACT_TO_EMAIL=

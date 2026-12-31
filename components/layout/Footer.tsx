@@ -8,6 +8,8 @@ import type { Locale } from "@/content/types";
 import type { SiteConfig } from "@/lib/content";
 
 import { ContactLink } from "@/components/forms/FormStatus";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { waHref } from "@/lib/whatsapp";
 interface Props {
   dict: Dictionary;
   locale: Locale;
@@ -63,6 +65,20 @@ export function Footer({ dict, locale, site, bookingHref }: Props) {
             <Logo label={dict.nav.home} />
             <p className="mt-5 max-w-sm text-[14.5px] leading-relaxed text-fg-inverse-muted">{f.tagline}</p>
             <ContactLink contact={site.contact} t={dict.forms.direct} className="mt-5 inline-block text-[14.5px] text-fg-inverse underline-offset-4 hover:underline" />
+            {site.whatsapp ? (
+              <a
+                href={waHref(site.whatsapp, "general", locale)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 flex w-fit items-center gap-2 text-[14.5px] text-fg-inverse underline-offset-4 hover:underline"
+                aria-label={`${dict.whatsapp.contact}: ${site.whatsapp.number}`}
+              >
+                <WhatsAppIcon className="h-4 w-4 shrink-0 text-accent" />
+                <span>
+                  {dict.whatsapp.numberLabel} {site.whatsapp.number}
+                </span>
+              </a>
+            ) : null}
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:col-span-8">
             {columns.map((col) => (

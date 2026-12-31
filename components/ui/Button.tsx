@@ -14,7 +14,7 @@ type Variant = "primary" | "accent" | "secondary" | "outline-dark" | "link" | "l
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "group press inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium leading-none transition-[background-color,color,border-color,box-shadow,transform] duration-200 disabled:pointer-events-none disabled:opacity-50";
+  "group press inline-flex items-center justify-center gap-2 font-medium transition-[background-color,color,border-color,box-shadow,transform] duration-200 disabled:pointer-events-none disabled:opacity-50";
 
 const sizes: Record<Size, string> = {
   sm: "h-9 rounded-md px-3.5 text-[13px]",
@@ -38,6 +38,8 @@ interface CommonProps {
   children: ReactNode;
   /** Trailing arrow; nudges on hover. "external" shows a diagonal arrow. */
   arrow?: boolean | "external";
+  /** Leading icon, decorative. */
+  icon?: ReactNode;
 }
 
 interface ButtonProps extends CommonProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
@@ -53,12 +55,15 @@ interface LinkProps extends CommonProps {
 export type AnyButtonProps = ButtonProps | LinkProps;
 
 export const Button = forwardRef<HTMLButtonElement, AnyButtonProps>(function Button(props, ref) {
-  const { variant = "primary", size = "md", className, children, arrow } = props;
+  const { variant = "primary", size = "md", className, children, arrow, icon } = props;
   const isLink = variant === "link" || variant === "link-dark";
-  const classes = cn(base, isLink ? "h-auto px-0 text-[14.5px]" : sizes[size], variants[variant], className);
+  // Filled buttons keep one line; text links wrap, so a long label (often in
+  // Azerbaijani) never pushes a narrow phone layout sideways.
+  const classes = cn(base, isLink ? "h-auto px-0 text-left text-[14.5px] leading-snug" : ["whitespace-nowrap leading-none", sizes[size]], variants[variant], className);
   const Icon = arrow === "external" ? ArrowUpRight : ArrowRight;
   const content = (
     <>
+      {icon}
       <span>{children}</span>
       {arrow ? <Icon className="nudge-x h-4 w-4 shrink-0" aria-hidden /> : null}
     </>
@@ -86,7 +91,7 @@ export const Button = forwardRef<HTMLButtonElement, AnyButtonProps>(function But
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { variant: _v, size: _s, className: _c, children: _ch, arrow: _a, href: _h, ...rest } = props as ButtonProps;
+  const { variant: _v, size: _s, className: _c, children: _ch, arrow: _a, href: _h, icon: _i, ...rest } = props as ButtonProps;
   return (
     <button ref={ref} className={classes} {...rest}>
       {content}

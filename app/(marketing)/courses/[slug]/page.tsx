@@ -15,6 +15,8 @@ import { FounderBlock } from "@/components/sections/FounderBlock";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { ApplicationForm } from "@/components/forms/ApplicationForm";
 import { DirectContactPanel } from "@/components/forms/FormStatus";
+import { WhatsAppButton } from "@/components/contact/WhatsAppButton";
+import { waHref } from "@/lib/whatsapp";
 import { Reveal } from "@/components/motion/Reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -32,7 +34,10 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
 
   const t = dict.courseDetail;
   const card = dict.courseCard;
-  const mode = course.available ? "apply" : "waitlist";
+  const applyCourses = content.courses.map((c) => ({ slug: c.slug, title: c.title, available: c.available }));
+  const wa = site.whatsapp;
+  const waDirect = wa ? { href: waHref(wa, "course", locale, { course: course.title }), label: dict.whatsapp.contact, number: wa.number } : null;
+  const googleForm = site.applications.googleFormUrl;
   const url = `${siteConst.url}/courses/${course.slug}`;
 
   const facts = [
@@ -67,7 +72,11 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             <Button href="#apply" variant="accent" size="lg" arrow>
               {course.available ? t.applyCta : t.waitlistCta}
             </Button>
-            {course.curriculum.length ? (
+            {wa ? (
+              <WhatsAppButton config={wa} context="course" locale={locale} course={course.title} variant="outline-dark">
+                {dict.whatsapp.askCourse}
+              </WhatsAppButton>
+            ) : course.curriculum.length ? (
               <Button href="#curriculum" variant="outline-dark" size="lg">
                 {t.syllabusCta}
               </Button>
@@ -237,22 +246,47 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                 <p className="mt-2 text-[14.5px] leading-relaxed text-fg-muted">{t.pricing.body}</p>
               </div>
             ) : null}
-            <p className="mt-8 text-[14.5px] text-fg-muted">
-              {t.apply.chatFirst}{" "}
-              <a href="/contact?intent=course" className="font-medium text-accent-ink underline-offset-4 hover:underline">
-                {t.apply.chatLink}
-              </a>
-            </p>
+            <div className="mt-8 border-t border-line-strong pt-6">
+              <p className="text-[14.5px] text-fg-muted">
+                {t.apply.chatFirst}{" "}
+                <a href="/contact?intent=course" className="font-medium text-accent-ink underline-offset-4 hover:underline">
+                  {t.apply.chatLink}
+                </a>
+              </p>
+              {wa ? (
+                <WhatsAppButton config={wa} context="course" locale={locale} course={course.title} size="md" className="mt-4">
+                  {dict.whatsapp.askCourse}
+                </WhatsAppButton>
+              ) : null}
+            </div>
           </Reveal>
           <Reveal delay={80} className="rounded-xl border border-line bg-white p-6 shadow-card sm:p-8 lg:col-span-7">
-            {site.formsLive ? (
-              <ApplicationForm t={dict.forms} common={dict.common} locale={locale} contact={site.contact} courseSlug={course.slug} mode={mode} />
+            {site.applications.mode === "google" ? (
+              <GoogleFormPanel href={googleForm} t={dict.forms.application} />
+            ) : site.formsLive ? (
+              <ApplicationForm t={dict.forms} common={dict.common} locale={locale} contact={site.contact} courses={applyCourses} initialCourse={course.slug} />
             ) : (
-              <DirectContactPanel contact={site.contact} t={dict.forms.direct} />
+              <>
+                <DirectContactPanel contact={site.contact} t={dict.forms.direct} whatsapp={waDirect} />
+                {googleForm ? <GoogleFormPanel href={googleForm} t={dict.forms.application} className="mt-6 border-t border-line pt-6" /> : null}
+              </>
             )}
           </Reveal>
         </div>
       </Section>
     </>
+  );
+}
+
+/** Applications through an external Google Form (admin setting). Opens in a new tab. */
+function GoogleFormPanel({ href, t, className }: { href: string; t: { googleFormTitle: string; googleFormBody: string; googleFormCta: string }; className?: string }) {
+  return (
+    <div className={className}>
+      <p className="text-title font-semibold">{t.googleFormTitle}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">{t.googleFormBody}</p>
+      <Button href={href} className="mt-6" arrow="external">
+        {t.googleFormCta}
+      </Button>
+    </div>
   );
 }

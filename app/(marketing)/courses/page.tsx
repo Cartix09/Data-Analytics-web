@@ -5,6 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/sections/PageHero";
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
+import { WhatsAppButton } from "@/components/contact/WhatsAppButton";
 import { Kicker } from "@/components/ui/Kicker";
 import { CourseGrid } from "@/components/courses/CourseGrid";
 import { Reveal } from "@/components/motion/Reveal";
@@ -42,9 +43,14 @@ export default async function CoursesPage() {
             <Kicker>{t.notSure.eyebrow}</Kicker>
             <h2 className="mt-4 text-title-lg">{t.notSure.title}</h2>
             <p className="mt-3 text-[15.5px] leading-relaxed text-fg-muted">{t.notSure.body}</p>
-            <Button href="/contact?intent=course" variant="secondary" className="mt-8" arrow>
-              {t.notSure.cta}
-            </Button>
+            <div className="mt-8 flex flex-col items-start gap-5 sm:flex-row sm:flex-wrap sm:items-center">
+              <Button href="/contact?intent=course" variant="secondary" arrow>
+                {t.notSure.cta}
+              </Button>
+              <WhatsAppButton config={site.whatsapp} context="general" locale={locale} variant="link" size="md">
+                {dict.whatsapp.askCourses}
+              </WhatsAppButton>
+            </div>
           </Reveal>
         </div>
       </Section>

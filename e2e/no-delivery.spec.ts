@@ -8,7 +8,9 @@ import { PAGES, setLocale } from "./helpers";
  */
 test.skip(process.env.E2E_EXPECT_NO_DELIVERY !== "1", "needs a production build without delivery configured");
 
-const SETUP_WORDS = /RESEND|NEXT_PUBLIC|API_KEY|CONTACT_TO_EMAIL|ENQUIRY_WEBHOOK|\.env|environment variable/i;
+// Configuration names, not the providers themselves: the privacy policy must
+// name Resend and Cloudflare as processors.
+const SETUP_WORDS = /RESEND_[A-Z]|NEXT_PUBLIC|API_KEY|AUTH_SECRET|CONTACT_TO_EMAIL|ENQUIRY_WEBHOOK|\.env\b|environment variable/i;
 
 test("forms are replaced by direct contact, in English and Azerbaijani", async ({ page, context, baseURL }) => {
   for (const [locale, title] of [["en", "Contact us directly"], ["az", "Birbaşa əlaqə saxlayın"]] as const) {

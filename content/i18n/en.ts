@@ -89,7 +89,30 @@ const enDict = {
     switchingLanguage: "Switching language",
   },
 
-  /** Only visible to editors previewing unpublished changes from the Studio. */
+  /** WhatsApp contact buttons. The number and pre-filled messages are admin settings. */
+  whatsapp: {
+    contact: "Contact us on WhatsApp",
+    short: "WhatsApp",
+    float: "Message Alish on WhatsApp",
+    askCourse: "Ask about this course",
+    askCourses: "Ask about courses on WhatsApp",
+    consulting: "Discuss your business requirements",
+    training: "Ask about corporate training",
+    speak: "Speak to Alish",
+    portal: "Contact the instructor on WhatsApp",
+    note: "Opens WhatsApp with a message ready for you to send.",
+    numberLabel: "WhatsApp",
+  },
+
+  /** Booking through Alish's Google Calendar booking page. */
+  booking: {
+    consultation: "Book a consultation",
+    discovery: "Schedule a business discovery call",
+    training: "Arrange a corporate training discussion",
+    note: "Opens Alish's booking page in Google Calendar. Times are shown in your time zone.",
+  },
+
+  /** Only visible to the team previewing unpublished changes from the admin panel. */
   preview: {
     label: "Preview of unpublished changes",
     exit: "Exit preview",
@@ -499,7 +522,7 @@ const enDict = {
       subtitle:
         "ANLYTICS is an analytics consultancy led by Alish Niftaliyev, Expert Data Analyst at Procter & Gamble. We help companies build reliable reporting and train their teams, and we run professional courses for individual analysts.",
     },
-    founder: { eyebrow: "Founder", title: "Working analyst. Honest teacher.", credentials: "Background" },
+    founder: { eyebrow: "Founder", title: "Working analyst. Honest teacher.", credentials: "Background", experience: "Experience" },
     beliefs: { eyebrow: "Principles", title: "Five principles behind every dashboard and every course." },
     story: {
       eyebrow: "Why ANLYTICS exists",
@@ -537,6 +560,8 @@ const enDict = {
     },
     enquiryTitle: "Project enquiry",
     enquiryNote: "A few details help us prepare a useful first conversation.",
+    applyTitle: "Course application",
+    applyNote: "Tell us which course you are interested in. We reply within two business days.",
     formTitle: "Send a message",
     formNote: "We read every message personally.",
     toGeneral: "Question about a course or something else?",
@@ -545,8 +570,8 @@ const enDict = {
     toEnquiryCta: "Use the project enquiry form",
     callTitle: "Prefer a call?",
     callBody: "For consulting and corporate training, a short call is often faster than email.",
-    callCta: "Book a 30-minute call",
-    callUnavailable: "Online booking is being set up. Send us a message and we will propose a time.",
+    callCta: "Book a consultation",
+    callUnavailable: "Online booking is being set up. Message us on WhatsApp or send a message, and we will propose a time.",
     emailTitle: "Prefer email?",
   },
 
@@ -584,6 +609,40 @@ const enDict = {
     submitApplication: "Submit application",
     submitWaitlist: "Join the waitlist",
     sla: "We reply within one business day.",
+    application: {
+      course: "Course",
+      coursePlaceholder: "Choose a course",
+      phone: "WhatsApp or phone number",
+      phonePlaceholder: "+48 ...",
+      phoneHelp: "With the country code, so we can also reply on WhatsApp.",
+      experience: "Current experience level",
+      experiences: {
+        new: "New to data analysis",
+        basic: "Some experience (Excel, simple reports)",
+        regular: "I work with data regularly",
+        advanced: "Advanced (I build models or dashboards)",
+      },
+      format: "Preferred learning format",
+      formats: {
+        live: "Live online sessions",
+        recorded: "Self-paced recordings",
+        mixed: "A mix of both",
+        unsure: "Not sure yet",
+      },
+      message: "Additional questions or information",
+      messagePlaceholder: "Your goals, or questions about the programme, schedule or payment.",
+      privacy: "We use these details only to reply to your application.",
+      waitlistNote: "Enrollment for this course is not open yet. Leave your details and we will contact you when it opens.",
+      googleFormTitle: "Apply through our application form",
+      googleFormBody: "Applications for this course are taken through a short Google Form. It opens in a new tab.",
+      googleFormCta: "Open the application form",
+      errors: {
+        course: "Please choose a course.",
+        experience: "Please choose your experience level.",
+        format: "Please choose a learning format.",
+        phone: "Please check the number, including the country code.",
+      },
+    },
     enquiry: {
       fullName: "Full name",
       workEmail: "Work email",
@@ -671,12 +730,14 @@ const enDict = {
       waitlist: "You are on the waitlist for {topic}.",
     },
     next: {
-      enquiry: "We will reply with next steps within one business day. If anything changes in the meantime, simply reply to this email.",
-      training: "We will reply with next steps within one business day. If anything changes in the meantime, simply reply to this email.",
-      contact: "We will reply within one business day. If anything changes in the meantime, simply reply to this email.",
+      enquiry: "We will reply with next steps within one business day.",
+      training: "We will reply with next steps within one business day.",
+      contact: "We will reply within one business day.",
       application: "We will review it and reply within two business days with next steps.",
       waitlist: "We will email you when enrollment opens.",
     },
+    /** Added to enquiry, training and contact confirmations only when replies reach a team inbox (CONTACT_TO_EMAIL). */
+    replyHint: "If anything changes in the meantime, simply reply to this email.",
     subject: {
       enquiry: "We received your enquiry",
       training: "We received your training enquiry",
@@ -763,6 +824,7 @@ const enDict = {
       used: "That sign-in link has already been used. Request a new one below.",
       rateLimited: "Too many requests. Please wait a few minutes and try again.",
       invalidEmail: "Please enter a valid email address.",
+      suspended: "This account is paused. Please contact us.",
     },
     dashboard: {
       welcome: "Welcome back.",
@@ -770,6 +832,7 @@ const enDict = {
       signOut: "Sign out",
       intro: "These are the courses and modules in your enrollment. Locked modules can be added by contacting us.",
       noAccessTitle: "No modules assigned yet.",
+      questions: "Questions about your course, access or payment?",
       noAccessBody: "Your email is not linked to any modules at the moment. If you have paid, we will add your enrollment shortly. Contact us at",
       modulesUnlocked: "{a} of {b} modules unlocked",
       progress: "{a} of {b} lessons complete",
@@ -779,9 +842,11 @@ const enDict = {
       notInEnrollment: "Not included in your enrollment.",
       requestAccess: "Ask about access",
       accessUntil: "Access until",
+      recent: "Pick up where you left off",
+      staffNote: "You are viewing the portal as a member of the team: every published module is open to you.",
     },
     course: { backToPortal: "Back to portal", modules: "Modules" },
-    module: { lessons: "{n} lessons", backToCourse: "Back to course" },
+    module: { lessons: "{n} lessons", backToCourse: "Back to course", empty: "Lessons for this module are being prepared.", complete: "{a} of {b} complete" },
     lesson: {
       materials: "Materials",
       noVideo: "This lesson has no video. Use the materials below.",
@@ -791,9 +856,37 @@ const enDict = {
       completed: "Completed",
       previous: "Previous lesson",
       next: "Next lesson",
-      progressNote: "Progress is saved on this device.",
-      types: { video: "Video", reading: "Reading", worksheet: "Worksheet", quiz: "Quiz", project: "Project" },
-      help: "Need help with a lesson? Email",
+      progressNote: "Your progress is saved to your account, on every device.",
+      types: { video: "Video", text: "Reading", download: "Download", external: "External resource" },
+      download: "Download",
+      openLink: "Open link",
+      videoError: "The video could not be loaded. Check your connection and reload the page.",
+      saving: "Saving...",
+      saveError: "Could not save. Try again.",
+      help: "Need help with a lesson? Contact",
+      player: {
+        play: "Play video",
+        loadNote: "The player loads when you press play.",
+        openDrive: "Open in Google Drive",
+        openYouTube: "Open on YouTube",
+        pendingTitle: "Your video access is being prepared",
+        pendingBody: "This video is shared with your Google account {email} by our team, usually within one business day. You can already try to play it.",
+        helpTitle: "Video not playing?",
+        helpSignIn: "Sign in to Google in this browser with {email}. The video is shared only with that account.",
+        helpSwitch: "Signed in to several Google accounts? Use Open in Google Drive and switch to {email} there.",
+        helpCookies: "Allow third-party cookies for this site (Safari, Firefox and Brave may block them). Google needs them to play Drive videos inside the page.",
+        helpProcessing: "If Google says the video is still processing, try again in a little while.",
+        helpLimit: "If Google shows a playback limit, sign in to Google first; videos played without signing in are limited.",
+        accountTitle: "Google account for your videos",
+        accountBody: "Course videos are shared with {email}. To use another Google account, enter it below. Our team confirms the change before your videos are shared with it.",
+        accountLabel: "Google account email",
+        accountSave: "Request this account",
+        accountSaved: "Thank you. We will share your videos with this account after confirming it.",
+        accountCleared: "Request withdrawn.",
+        accountInvalid: "Please enter a valid email address.",
+        accountRequested: "Requested: {email}. Waiting for confirmation.",
+      },
+      instructor: "Contact the instructor on WhatsApp",
     },
     verify: {
       title: "Finish signing in.",
@@ -807,6 +900,9 @@ const enDict = {
       body: "Use the link below to sign in to the ANLYTICS learning portal. It works once and expires in 15 minutes.",
       footer: "If you did not request this, you can ignore this email.",
       button: "Sign in to the portal",
+      greetingName: "Hello {name},",
+      inviteSubject: "Your ANLYTICS course access",
+      inviteBody: "Your access to the ANLYTICS learning portal is ready. Use the link below to sign in. It works once and is valid for 7 days; after that you can request a new link on the portal at any time.",
     },
     denied: {
       title: "This module is not in your enrollment.",
@@ -867,7 +963,7 @@ const enDict = {
       sections: [
         {
           h: "What we collect",
-          p: "When you send a message, apply for a course, join a waitlist, share your availability or subscribe to the newsletter, we receive the details you enter: usually your name, email address and message. When you sign in to the learning portal, we process your email address to verify your enrollment.",
+          p: "When you send a message, apply for a course, join a waitlist, share your availability or subscribe to the newsletter, we receive and store the details you enter: usually your name, email address and message. If you are enrolled in a course, we keep your account details, the modules you have access to, records of payments made to us and your lesson progress.",
         },
         {
           h: "How we use it",
@@ -879,7 +975,7 @@ const enDict = {
         },
         {
           h: "Service providers",
-          p: "The website is hosted on Vercel. Content is managed in Sanity. Emails are delivered through an email provider. These providers process data on our behalf.",
+          p: "The website, its database and course files are hosted by Cloudflare. Emails are delivered through Resend. These providers process data on our behalf. Enquiries are kept while they are useful for the business relationship and deleted on request; course records are kept for as long as you have access and as required for accounting.",
         },
         {
           h: "Your rights",

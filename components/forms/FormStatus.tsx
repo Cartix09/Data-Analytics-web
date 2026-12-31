@@ -2,6 +2,7 @@ import { CalendarClock, CircleCheck, Linkedin, Mail, TriangleAlert } from "lucid
 import type { Dictionary } from "@/content/i18n/en";
 import type { DirectContact } from "@/lib/content";
 import type { SubmitState } from "./useFormSubmit";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 type Direct = Dictionary["forms"]["direct"];
 
@@ -65,7 +66,7 @@ export function FormSuccess({ title, body, state, contact, t }: { title: string;
  * Shown instead of a form when no delivery channel is configured, so nobody
  * fills in a form that cannot reach us. Lists only channels that work.
  */
-export function DirectContactPanel({ contact, t, book }: { contact: DirectContact; t: Direct; book?: string }) {
+export function DirectContactPanel({ contact, t, book, whatsapp }: { contact: DirectContact; t: Direct; book?: string; whatsapp?: { href: string; label: string; number: string } | null }) {
   const card = "lift group flex items-center gap-4 rounded-xl border border-line bg-white p-5";
   const icon = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-wash text-accent-ink";
   return (
@@ -79,6 +80,17 @@ export function DirectContactPanel({ contact, t, book }: { contact: DirectContac
               <CalendarClock className="h-5 w-5" aria-hidden />
             </span>
             <span className="text-[15.5px] font-medium">{t.callLabel}</span>
+          </a>
+        ) : null}
+        {whatsapp ? (
+          <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={card}>
+            <span className={icon}>
+              <WhatsAppIcon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] text-fg-muted">{whatsapp.label}</span>
+              <span className="block text-[15.5px] font-medium">{whatsapp.number}</span>
+            </span>
           </a>
         ) : null}
         {contact.email ? (

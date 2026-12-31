@@ -40,3 +40,12 @@ next-env.d.ts
 .playwright-mcp
 test-results
 playwright-report
+screenshots
+
+# cloudflare
+.open-next
+.wrangler
+.dev.vars*
+!.dev.vars.example
+cloudflare-env.d.ts.bak
+backups
