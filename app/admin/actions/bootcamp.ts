@@ -1,6 +1,6 @@
 "use server";
 
-import { requirePermission, sendInvitation } from "@/lib/server/auth";
+import { requireCourse, requirePermission, sendInvitation } from "@/lib/server/auth";
 import { batch, first, stmt } from "@/lib/server/db";
 import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
@@ -109,6 +109,7 @@ export async function setCourseListed(courseId: string, listed: boolean): Promis
     const user = await requirePermission("courses.publish");
     const c = await first<{ id: string }>(`SELECT id FROM courses WHERE id = ?`, courseId);
     if (!c) throw new ActionError("This course no longer exists.");
+    await requireCourse(user, courseId);
     await batch([
       stmt(`UPDATE courses SET listed = ? WHERE id = ?`, listed ? 1 : 0, courseId),
       bump(),
