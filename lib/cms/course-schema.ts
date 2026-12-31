@@ -7,6 +7,8 @@
  * enrolling, instructorId, imageId, content: { ...localized marketing text } }
  */
 import type { Field, SectionDef } from "./schema";
+import { bootcampModuleFields } from "./bootcamp-schema";
+import { BOOTCAMP_SETTINGS } from "@/content/bootcamp/settings";
 
 const t = (name: string, label: string, extra: Partial<Extract<Field, { kind: "text" }>> = {}): Field => ({ kind: "text", name, label, ...extra });
 const list = (name: string, label: string, help?: string): Field => ({ kind: "list", name, label, help });
@@ -96,6 +98,12 @@ export function courseDef(instructors: { value: string; label: string }[]): Sect
           { kind: "select", name: "instructorId", label: "Instructor", options: instructors, help: "Instructors can edit only the courses assigned to them." },
           { kind: "toggle", name: "enrolling", label: "Taking applications", help: "Off: the course page offers the waitlist instead." },
           { kind: "toggle", name: "featured", label: "Featured", help: "Highlighted on the courses page." },
+          {
+            kind: "toggle",
+            name: "listed",
+            label: "Show on the courses page",
+            help: "Off: no public course page and no card on /courses, for a course sold elsewhere (such as the bootcamp on /bootcamp). Enrolled students still open it in the learning portal.",
+          },
           { kind: "image", name: "imageId", label: "Course image", help: "Shown on the course card in the learning portal." },
         ],
       },
@@ -116,6 +124,11 @@ export const moduleDef: SectionDef = {
     t("deliverable", "Deliverable", { max: 200, help: "What students produce in this module (public curriculum)." }),
   ],
 };
+
+/** The bootcamp course's modules also carry how they appear on /bootcamp, in both languages. */
+export const isBootcampCourse = (slug: string) => slug === BOOTCAMP_SETTINGS.courseSlug;
+export const moduleDefFor = (courseSlug: string): SectionDef =>
+  isBootcampCourse(courseSlug) ? { ...moduleDef, fields: [...moduleDef.fields, bootcampModuleFields], bilingual: true } : moduleDef;
 
 export const lessonDef: SectionDef = {
   key: "lesson",

@@ -18,8 +18,17 @@ import { Tracker } from "./Tracker";
  * focused landing page: minimal header, no site navigation, one offer. All
  * copy and offer rules come from BootcampData; nothing here is hard-coded.
  */
+/** "Alish Niftaliyev" -> "AN", shown when there is no photo. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toLocaleUpperCase("az"))
+    .join("");
+
 export function BootcampPage({ data }: { data: BootcampData }) {
-  const { copy: c, settings, offer, locale, testimonials } = data;
+  const { copy: c, settings, offer, locale, testimonials, profile } = data;
   const price = money(offer.price, offer.currency);
   const withSeats = (s: string) => fill(s, { seats: offer.seats ?? "" });
   const closed = offer.phase === "closed";
@@ -78,7 +87,7 @@ export function BootcampPage({ data }: { data: BootcampData }) {
                     {c.hero.ctaFree}
                   </Cta>
                 </div>
-                <p className="mt-4 text-[15px] text-[var(--mist)]">{c.hero.trust}</p>
+                {c.hero.trust ? <p className="mt-4 text-[15px] text-[var(--mist)]">{c.hero.trust}</p> : null}
               </div>
               <HeroBoard b={c.board} />
             </div>
@@ -245,10 +254,24 @@ export function BootcampPage({ data }: { data: BootcampData }) {
               <div>
                 <h2 className="bc-h2">{c.instructor.title}</h2>
                 <div className="mt-8 flex items-center gap-4">
-                  <span aria-hidden className="grid h-16 w-16 flex-none place-items-center rounded-full bg-[var(--night)] text-[1.35rem] font-[750] tracking-[0.02em] text-[var(--gold)]">
-                    AN
-                  </span>
-                  <p className="m-0 text-[1.15rem] font-[650] leading-snug">Alish Niftaliyev</p>
+                  {profile.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={profile.photo.url}
+                      alt={profile.photo.alt}
+                      width={96}
+                      height={96}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-24 w-24 flex-none rounded-full bg-[var(--night)] object-cover"
+                      data-testid="bc-instructor-photo"
+                    />
+                  ) : (
+                    <span aria-hidden className="grid h-16 w-16 flex-none place-items-center rounded-full bg-[var(--night)] text-[1.35rem] font-[750] tracking-[0.02em] text-[var(--gold)]">
+                      {initials(profile.name)}
+                    </span>
+                  )}
+                  <p className="m-0 text-[1.15rem] font-[650] leading-snug">{profile.name}</p>
                 </div>
                 <div className="bc-lead mt-6 grid gap-4">
                   {c.instructor.paragraphs.map((p) => (
@@ -265,9 +288,11 @@ export function BootcampPage({ data }: { data: BootcampData }) {
                     </li>
                   ))}
                 </ul>
-                <a href="https://www.linkedin.com/in/alishniftaliyev/" target="_blank" rel="noopener" className="bc-link mt-5 inline-block font-semibold">
-                  {c.instructor.linkedin}
-                </a>
+                {profile.linkedinUrl ? (
+                  <a href={profile.linkedinUrl} target="_blank" rel="noopener" className="bc-link mt-5 inline-block font-semibold">
+                    {c.instructor.linkedin}
+                  </a>
+                ) : null}
               </div>
             </div>
           </section>
@@ -279,10 +304,18 @@ export function BootcampPage({ data }: { data: BootcampData }) {
                 <h2 className="bc-h2">{c.testimonials.title}</h2>
                 <ul className="m-0 mt-10 grid list-none gap-8 p-0 md:grid-cols-2 lg:grid-cols-3">
                   {testimonials.map((t, i) => (
-                    <li key={i} className="rounded-[18px] bg-white p-6 shadow-card">
+                    <li key={i} className="rounded-[18px] bg-white p-6 shadow-card" data-testid="bc-testimonial">
                       <blockquote className="m-0 text-[17px] leading-relaxed">“{t.quote}”</blockquote>
-                      <p className="mt-4 font-semibold">{t.name}</p>
-                      {t.role ? <p className="bc-muted text-[15px]">{t.role}</p> : null}
+                      <div className="mt-4 flex items-center gap-3">
+                        {t.photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={t.photo.url} alt="" width={48} height={48} loading="lazy" decoding="async" className="h-12 w-12 flex-none rounded-full object-cover" />
+                        ) : null}
+                        <div>
+                          <p className="m-0 font-semibold">{t.name}</p>
+                          {t.role ? <p className="bc-muted m-0 text-[15px]">{t.role}</p> : null}
+                        </div>
+                      </div>
                     </li>
                   ))}
                 </ul>

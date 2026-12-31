@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { all, first, hasDb, placeholders } from "@/lib/server/db";
 import type { RawBundle } from "@/lib/content-merge";
 import { assemble, type CourseRecord, type Entries, type MediaRef } from "./assemble";
+import { bootcampMediaIds, type BootcampEntries, type CourseModuleRow } from "@/lib/bootcamp/cms";
+import { BOOTCAMP_SETTINGS } from "@/content/bootcamp/settings";
 
 /**
  * Published website content from D1.
@@ -20,7 +22,15 @@ import { assemble, type CourseRecord, type Entries, type MediaRef } from "./asse
 
 export const PREVIEW_COOKIE = "anl_preview";
 
-type Loaded = { version: string; raw: RawBundle; ui: UiOverrides };
+type Loaded = { version: string; raw: RawBundle; ui: UiOverrides; bootcamp: BootcampLoaded };
+
+/** The bootcamp campaign's stored sections, their photos and the course its modules come from. */
+export interface BootcampLoaded {
+  entries: BootcampEntries;
+  media: Record<string, MediaRef>;
+  course: { id: string; slug: string; status: string } | null;
+  modules: CourseModuleRow[];
+}
 export type UiOverrides = { en?: Record<string, string>; az?: Record<string, string> };
 
 let isolateCache: Loaded | null = null;
@@ -42,6 +52,7 @@ function mediaIds(entries: Entries): string[] {
   if (typeof founder?.photo === "string") ids.add(founder.photo);
   const cs = entries.caseStudies?.items;
   if (Array.isArray(cs)) for (const c of cs) if (Array.isArray(c?.images)) for (const id of c.images) if (typeof id === "string") ids.add(id);
+  for (const id of bootcampMediaIds(entries)) ids.add(id);
   return [...ids];
 }
 
@@ -55,8 +66,9 @@ async function load(mode: "published" | "draft", version: string): Promise<Loade
   for (const r of rows) entries[r.key] = parse(r.data);
 
   const statuses = mode === "published" ? ["published"] : ["published", "draft"];
+  // Unlisted courses (listed = 0) have no public page or card; students still open them in the portal.
   const courseRows = await all<{ id: string; slug: string; status: string; position: number; level: string; format: string; audience: string; featured: number; enrolling: number; content: string }>(
-    `SELECT id, slug, status, position, level, format, audience, featured, enrolling, content FROM courses WHERE status IN (${placeholders(statuses.length)}) ORDER BY position`,
+    `SELECT id, slug, status, position, level, format, audience, featured, enrolling, content FROM courses WHERE status IN (${placeholders(statuses.length)}) AND listed = 1 ORDER BY position`,
     ...statuses
   );
   const moduleRows = courseRows.length
@@ -89,10 +101,25 @@ async function load(mode: "published" | "draft", version: string): Promise<Loade
     );
     for (const m of found) media.set(m.id, { url: publicMediaUrl(m.storage_key), width: m.width, height: m.height, alt_en: m.alt_en, alt_az: m.alt_az });
   }
+
+  // The bootcamp campaign: its sections, photos and the modules of its course (any status but archived).
+  const bootcampEntries: BootcampEntries = Object.fromEntries(Object.entries(entries).filter(([k]) => k.startsWith("bootcamp")));
+  const bcCourse = await first<{ id: string; slug: string; status: string }>(`SELECT id, slug, status FROM courses WHERE slug = ? AND status <> 'archived'`, BOOTCAMP_SETTINGS.courseSlug);
+  const bcModules = bcCourse
+    ? (await all<{ id: string; position: number; status: string; content: string }>(`SELECT id, position, status, content FROM course_modules WHERE course_id = ? AND status <> 'archived' ORDER BY position`, bcCourse.id)).map((m) => ({
+        id: m.id,
+        position: m.position,
+        status: m.status,
+        content: parse(m.content) ?? {},
+      }))
+    : [];
+  const bcMedia = Object.fromEntries(bootcampMediaIds(bootcampEntries).flatMap((id) => (media.has(id) ? [[id, media.get(id)!]] : [])));
+
   return {
     version,
     raw: assemble(entries, courses, (id) => (typeof id === "string" ? media.get(id) : undefined)),
     ui: (entries.ui as UiOverrides) ?? {},
+    bootcamp: { entries: bootcampEntries, media: bcMedia, course: bcCourse, modules: bcModules },
   };
 }
 

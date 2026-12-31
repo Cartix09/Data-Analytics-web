@@ -43,7 +43,9 @@ function blank(fields: Field[]): Obj {
     else if (f.kind === "tags" || f.kind === "multiselect" || f.kind === "images" || f.kind === "items") o[f.name] = [];
     else if (f.kind === "toggle") o[f.name] = false;
     else if (f.kind === "phone") o[f.name] = "";
+    else if (f.kind === "number") o[f.name] = null;
     else if (f.kind === "group") o[f.name] = blank(f.fields);
+    else if (f.kind === "select" && f.initial !== undefined) o[f.name] = f.numeric ? Number(f.initial) : f.initial;
     else o[f.name] = "";
   }
   return o;
@@ -380,7 +382,13 @@ function FieldView({ field: f, value, path, ctx }: { field: Field; value: unknow
       return (
         <div>
           <Label field={f} htmlFor={id} />
-          <select id={id} value={typeof value === "string" ? value : ""} onChange={(e) => ctx.set(path, e.target.value)} className={cn(inputCls, "h-10")} aria-invalid={!!ctx.errors[p] || undefined}>
+          <select
+            id={id}
+            value={typeof value === "string" ? value : typeof value === "number" ? String(value) : ""}
+            onChange={(e) => ctx.set(path, f.numeric ? (e.target.value === "" ? null : Number(e.target.value)) : e.target.value)}
+            className={cn(inputCls, "h-10")}
+            aria-invalid={!!ctx.errors[p] || undefined}
+          >
             <option value="">Choose...</option>
             {f.options.map((o) => (
               <option key={o.value} value={o.value}>
@@ -418,6 +426,45 @@ function FieldView({ field: f, value, path, ctx }: { field: Field; value: unknow
         <div>
           <Label field={f} htmlFor={id} />
           <input id={id} type={f.kind === "email" ? "email" : "url"} inputMode={f.kind === "email" ? "email" : "url"} value={typeof value === "string" ? value : ""} placeholder={f.kind === "url" ? (f.placeholder ?? "https://") : "name@company.com"} onChange={(e) => ctx.set(path, e.target.value.trim())} className={inputCls} aria-invalid={!!ctx.errors[p] || undefined} />
+          <Err msg={ctx.errors[p]} />
+          <Help text={f.help} />
+        </div>
+      );
+    case "number":
+      return (
+        <div>
+          <Label field={f} htmlFor={id} />
+          <div className="flex max-w-[16rem] items-center gap-2">
+            <input
+              id={id}
+              type="number"
+              inputMode={f.integer ? "numeric" : "decimal"}
+              min={f.min}
+              max={f.max}
+              step={f.integer ? 1 : "any"}
+              value={typeof value === "number" && Number.isFinite(value) ? value : ""}
+              onChange={(e) => ctx.set(path, e.target.value === "" ? null : Number(e.target.value))}
+              className={inputCls}
+              aria-invalid={!!ctx.errors[p] || undefined}
+            />
+            {f.suffix ? <span className="text-[13.5px] text-fg-muted">{f.suffix}</span> : null}
+          </div>
+          <Err msg={ctx.errors[p]} />
+          <Help text={f.help} />
+        </div>
+      );
+    case "date":
+      return (
+        <div>
+          <Label field={f} htmlFor={id} />
+          <div className="flex max-w-[20rem] items-center gap-2">
+            <input id={id} type="date" value={typeof value === "string" ? value : ""} onChange={(e) => ctx.set(path, e.target.value)} className={cn(inputCls, "h-10")} aria-invalid={!!ctx.errors[p] || undefined} />
+            {typeof value === "string" && value ? (
+              <button type="button" className={btn("ghost", "sm")} onClick={() => ctx.set(path, "")}>
+                Clear
+              </button>
+            ) : null}
+          </div>
           <Err msg={ctx.errors[p]} />
           <Help text={f.help} />
         </div>

@@ -3,6 +3,7 @@ import { all, first } from "./db";
 import { SECTIONS, sectionByKey } from "@/lib/cms/schema";
 import { validateSection } from "@/lib/cms/validate";
 import { buildEntries } from "@/lib/cms/seed";
+import { builtInBootcampEntries } from "@/lib/bootcamp/cms";
 
 export interface EntryState {
   key: string;
@@ -45,7 +46,7 @@ export async function entryState(key: string): Promise<EntryState> {
 export function editorStart(state: EntryState): { data: Record<string, unknown>; source: "draft" | "published" | "built-in" } {
   if (state.draft) return { data: state.draft, source: state.hasChanges ? "draft" : "published" };
   if (state.published) return { data: state.published, source: "published" };
-  const builtIn = (buildEntries() as Record<string, Record<string, unknown> | undefined>)[state.key];
+  const builtIn = (buildEntries() as Record<string, Record<string, unknown> | undefined>)[state.key] ?? builtInBootcampEntries()[state.key];
   return { data: builtIn ?? {}, source: "built-in" };
 }
 

@@ -43,6 +43,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       instructorId: course.instructor_id ?? "",
       featured: !!course.featured,
       enrolling: !!course.enrolling,
+      listed: course.listed !== 0,
       imageId: course.image_id,
     },
   };

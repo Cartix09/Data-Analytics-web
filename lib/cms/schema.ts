@@ -11,6 +11,8 @@
  *   list               { en: string[], az: string[] }   one item per line
  *   tags               string[]
  *   toggle             boolean
+ *   number             number, or null when empty
+ *   date               'YYYY-MM-DD', or "" when empty
  *   select/url/email   string
  *   image              media id (string)
  *   images             media id[]
@@ -19,16 +21,32 @@
  */
 
 import { WA_DEFAULTS, WHATSAPP_DEFAULT } from "@/lib/whatsapp";
+import { BOOTCAMP_SECTIONS } from "./bootcamp-schema";
 
 const WA_HELP = Object.fromEntries(Object.entries(WA_DEFAULTS).map(([k, v]) => [k, v.en])) as Record<keyof typeof WA_DEFAULTS, string>;
 const WHATSAPP_DEFAULT_LABEL = WHATSAPP_DEFAULT;
 
 export type Field =
-  | { kind: "text"; name: string; label: string; help?: string; localized?: boolean; multiline?: boolean; required?: boolean; max?: number }
+  | {
+      kind: "text";
+      name: string;
+      label: string;
+      help?: string;
+      localized?: boolean;
+      multiline?: boolean;
+      required?: boolean;
+      max?: number;
+      /** Placeholders the text may contain, such as "{date}"; any other {word} is refused. */
+      placeholders?: string[];
+      /** The placeholders must all be kept (the page needs them). */
+      keepPlaceholders?: boolean;
+    }
+  | { kind: "number"; name: string; label: string; help?: string; required?: boolean; min?: number; max?: number; integer?: boolean; suffix?: string }
+  | { kind: "date"; name: string; label: string; help?: string; required?: boolean }
   | { kind: "list"; name: string; label: string; help?: string }
   | { kind: "tags"; name: string; label: string; help?: string }
   | { kind: "toggle"; name: string; label: string; help?: string }
-  | { kind: "select"; name: string; label: string; help?: string; options: { value: string; label: string }[]; required?: boolean }
+  | { kind: "select"; name: string; label: string; help?: string; options: { value: string; label: string }[]; required?: boolean; /** Stored as a number (the option values are digits). */ numeric?: boolean; /** Value of a new item. */ initial?: string }
   | { kind: "multiselect"; name: string; label: string; help?: string; source: "services" }
   | { kind: "url"; name: string; label: string; help?: string; placeholder?: string; hosts?: string[]; hostsMessage?: string }
   | { kind: "phone"; name: string; label: string; help?: string; placeholder?: string }
@@ -46,9 +64,14 @@ export interface SectionDef {
   /** Where the section appears, for preview. */
   path: string;
   fields: Field[];
+  /**
+   * Published in both languages as a whole: a text filled in one language
+   * and empty in the other blocks publishing (instead of falling back).
+   */
+  bilingual?: boolean;
 }
 
-export type SectionGroup = "Pages" | "Consulting" | "Corporate training" | "Portfolio" | "About" | "Resources" | "Contact and links";
+export type SectionGroup = "Pages" | "Consulting" | "Corporate training" | "Portfolio" | "About" | "Resources" | "Contact and links" | "Bootcamp campaign";
 
 const hero = (help: string): Field => ({
   kind: "group",
@@ -474,7 +497,8 @@ export const SECTIONS: SectionDef[] = [
   },
 ];
 
-export const sectionByKey = (key: string) => SECTIONS.find((s) => s.key === key);
+/** Website sections and the bootcamp campaign's sections (edited under Bootcamp in the admin panel). */
+export const sectionByKey = (key: string) => SECTIONS.find((s) => s.key === key) ?? BOOTCAMP_SECTIONS.find((s) => s.key === key);
 
 /** The special section holding edits to interface text (buttons, titles, SEO, footer). */
 export const UI_TEXT_KEY = "ui";

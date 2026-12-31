@@ -34,7 +34,12 @@ export interface BootcampSettings {
    * maintained by hand by an authorised person. With show false, no count
    * appears anywhere.
    */
-  availability: { show: boolean; taken: number };
+  availability: {
+    show: boolean;
+    taken: number;
+    /** Where `taken` comes from in the admin panel: paid enrolments (counted) or a number entered by hand. */
+    source?: "enrolments" | "manual";
+  };
   contacts: {
     /** Digits only, as wa.me expects them. */
     whatsappDigits: string;
@@ -51,6 +56,8 @@ export interface BootcampSettings {
 
 export interface BootcampModule {
   n: number;
+  /** The course module it is (admin platform), for applications and access. */
+  id?: string;
   title: string;
   /** As shown: "5+ saat", "31 qısa video". */
   length: string;
@@ -77,6 +84,15 @@ export interface BootcampTestimonial {
   role?: string;
   /** Which language version shows it; "all" shows it on both. */
   locale: BcLocale | "all";
+  /** Optional photo, published with the person's permission. */
+  photo?: { url: string; width?: number; height?: number };
+}
+
+/** The instructor's name, photo and profile link (editable in the admin panel). */
+export interface BootcampProfile {
+  name: string;
+  photo?: { url: string; width?: number; height?: number; alt: string };
+  linkedinUrl: string;
 }
 
 interface QA {

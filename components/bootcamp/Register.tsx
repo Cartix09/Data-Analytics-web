@@ -150,7 +150,7 @@ export function RegisterProvider({ children, locale, copy, contacts, tagSource, 
                   <legend className="mb-2 text-[15px] font-semibold">{s.pickModules}</legend>
                   <div className="flex flex-wrap gap-2">
                     {copy.modules
-                      .filter((m) => m.n > 0)
+                      .filter((m) => !m.free)
                       .map((m) => (
                         <label key={m.n} className="bc-chip">
                           <input type="checkbox" checked={modules.includes(m.n)} onChange={() => toggleModule(m.n)} />

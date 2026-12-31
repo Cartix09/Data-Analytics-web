@@ -13,6 +13,8 @@ export interface CourseRow {
   category: string | null;
   featured: number;
   enrolling: number;
+  /** 0: kept off the public courses page (migration 0003). */
+  listed: number;
   instructor_id: string | null;
   image_id: string | null;
   content: string;

@@ -5,7 +5,7 @@ import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FileDown, FileText, Link2, Loader2, Pencil, Plus, PlayCircle, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { moduleDef } from "@/lib/cms/course-schema";
+import { isBootcampCourse, moduleDefFor } from "@/lib/cms/course-schema";
 import { createLesson, deleteModule, moveLesson, moveLessonToModule, moveModule, saveModule, setModuleStatus } from "@/app/admin/actions/courses";
 import { LanguageSwitch, SchemaForm, type LanguageMode } from "../content/SectionEditor";
 import { useToast } from "../toast";
@@ -44,13 +44,24 @@ export function CurriculumEditor({ courseId, courseSlug, modules }: { courseId: 
       }
     });
 
+  const bootcamp = isBootcampCourse(courseSlug);
+  // The number each module has on /bootcamp: shown modules that are not archived, from 0.
+  const pageNumber = new Map<string, number>();
+  if (bootcamp)
+    modules
+      .filter((m) => m.status !== "archived" && (m.content.campaign as { show?: boolean } | undefined)?.show !== false)
+      .forEach((m, n) => pageNumber.set(m.id, n));
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-[14px] text-fg-muted">
-          Students see published modules they have access to, and the published lessons inside them. The public course page lists published modules as the curriculum.
+          Students see published modules they have access to, and the published lessons inside them.{" "}
+          {bootcamp
+            ? "The bootcamp page (/bootcamp) lists every module marked to show there, published or not, so you can announce a module before its lessons are ready. Archive a module to remove it."
+            : "The public course page lists published modules as the curriculum."}
         </p>
-        <ModuleDialog courseId={courseId} trigger={(open) => <button type="button" className={btn("primary", "sm")} onClick={open}><Plus className="h-3.5 w-3.5" aria-hidden /> Add module</button>} />
+        <ModuleDialog courseId={courseId} courseSlug={courseSlug} trigger={(open) => <button type="button" className={btn("primary", "sm")} onClick={open}><Plus className="h-3.5 w-3.5" aria-hidden /> Add module</button>} />
       </div>
       {!modules.length ? (
         <div className="rounded-xl border border-dashed border-line-strong bg-white px-6 py-12 text-center">
@@ -64,6 +75,12 @@ export function CurriculumEditor({ courseId, courseSlug, modules }: { courseId: 
             <span className="tabular font-mono text-[12.5px] text-accent-ink">{String(i + 1).padStart(2, "0")}</span>
             <div className="min-w-0 flex-1">
               <h3 className="truncate text-[15px] font-semibold">{m.title}</h3>
+              {bootcamp ? (
+                <p className="mt-1 flex flex-wrap gap-1.5">
+                  {pageNumber.has(m.id) ? <Badge tone="accent">On /bootcamp as Module {pageNumber.get(m.id)}</Badge> : <Badge>Not on /bootcamp</Badge>}
+                  {(m.content.campaign as { free?: boolean } | undefined)?.free ? <Badge tone="success">Free</Badge> : null}
+                </p>
+              ) : null}
               <p className="text-[12.5px] text-fg-subtle">
                 {m.lessons.length} {m.lessons.length === 1 ? "lesson" : "lessons"}
                 {m.grants ? (
@@ -80,7 +97,7 @@ export function CurriculumEditor({ courseId, courseSlug, modules }: { courseId: 
               <IconBtn label="Move module down" disabled={i === modules.length - 1 || pending} onClick={() => call(() => moveModule(m.id, 1))}>
                 <ArrowDown className="h-3.5 w-3.5" />
               </IconBtn>
-              <ModuleDialog courseId={courseId} module={m} trigger={(open) => <IconBtn label="Edit module" onClick={open}><Pencil className="h-3.5 w-3.5" /></IconBtn>} />
+              <ModuleDialog courseId={courseId} courseSlug={courseSlug} module={m} trigger={(open) => <IconBtn label="Edit module" onClick={open}><Pencil className="h-3.5 w-3.5" /></IconBtn>} />
             </div>
             <select
               aria-label={`Status of ${m.title}`}
@@ -188,11 +205,16 @@ function NewLesson({ moduleId }: { moduleId: string }) {
   );
 }
 
-function ModuleDialog({ courseId, module, trigger }: { courseId: string; module?: CurriculumModule; trigger: (open: () => void) => ReactNode }) {
+const BLANK_CAMPAIGN = { show: true, free: false, length: { en: "", az: "" }, hours: null, text: { en: "", az: "" }, project: { en: "", az: "" } };
+
+function ModuleDialog({ courseId, courseSlug, module, trigger }: { courseId: string; courseSlug: string; module?: CurriculumModule; trigger: (open: () => void) => ReactNode }) {
+  const def = moduleDefFor(courseSlug);
   const ref = useRef<HTMLDialogElement>(null);
   const toast = useToast();
   const router = useRouter();
-  const [data, setData] = useState<Record<string, unknown>>(module?.content ?? { title: { en: "", az: "" }, summary: { en: "", az: "" }, goals: { en: [], az: [] }, deliverable: { en: "", az: "" } });
+  const [data, setData] = useState<Record<string, unknown>>(
+    module?.content ?? { title: { en: "", az: "" }, summary: { en: "", az: "" }, goals: { en: [], az: [] }, deliverable: { en: "", az: "" }, ...(isBootcampCourse(courseSlug) ? { campaign: BLANK_CAMPAIGN } : {}) }
+  );
   const [slug, setSlug] = useState(module?.slug ?? "");
   const [mode, setMode] = useState<LanguageMode>("both");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -206,7 +228,7 @@ function ModuleDialog({ courseId, module, trigger }: { courseId: string; module?
           <LanguageSwitch mode={mode} onChange={setMode} />
         </div>
         <div className="max-h-[65vh] space-y-5 overflow-y-auto p-5">
-          <SchemaForm fields={moduleDef.fields} data={data} onChange={setData} mode={mode} images={[]} errors={errors} />
+          <SchemaForm fields={def.fields} data={data} onChange={setData} mode={mode} images={[]} errors={errors} />
           {module ? (
             <div>
               <label htmlFor={`slug-${module.id}`} className="mb-1.5 block text-[13.5px] font-medium">

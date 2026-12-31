@@ -7,7 +7,7 @@ import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
 import { ActionError, guarded, str, type ActionResult } from "@/lib/server/actions";
 import { enTitle, getCourse, getLesson, getModule, parseJson } from "@/lib/server/courses-admin";
-import { courseDef, lessonDef, moduleDef, SLUG } from "@/lib/cms/course-schema";
+import { courseDef, isBootcampCourse, lessonDef, moduleDefFor, SLUG } from "@/lib/cms/course-schema";
 import { validateSection } from "@/lib/cms/validate";
 import { slugify } from "@/lib/cms/seed";
 import { getMedia } from "@/lib/server/media";
@@ -94,6 +94,7 @@ export async function saveCourse(courseId: string, json: string, since: number):
     if (check.errors.length) return { ok: false, error: `Not saved: ${check.errors.length} ${check.errors.length === 1 ? "problem needs" : "problems need"} fixing.`, fields: Object.fromEntries(check.errors.map((e) => [e.path, e.message])) };
     const slug = String(settings.slug ?? "").trim();
     if (!SLUG.test(slug)) return { ok: false, error: "The web address may only contain lowercase letters, numbers and single hyphens.", fields: { "settings.slug": "Lowercase letters, numbers and hyphens only." } };
+    if (isBootcampCourse(course.slug) && slug !== course.slug) return { ok: false, error: "This is the bootcamp course: the campaign page finds it by its web address, so it cannot change.", fields: { "settings.slug": "Fixed for the bootcamp course." } };
     const pick = <T extends string>(v: unknown, allowed: T[], fb: T) => (allowed.includes(v as T) ? (v as T) : fb);
     let instructorId = typeof settings.instructorId === "string" && settings.instructorId ? settings.instructorId : null;
     if (user.role === "instructor") instructorId = course.instructor_id; // instructors cannot reassign courses
@@ -106,7 +107,7 @@ export async function saveCourse(courseId: string, json: string, since: number):
     const now = Date.now();
     await batch([
       stmt(
-        `UPDATE courses SET slug = ?, level = ?, format = ?, audience = ?, category = ?, featured = ?, enrolling = ?, instructor_id = ?, image_id = ?, content = ?, updated_at = ? WHERE id = ?`,
+        `UPDATE courses SET slug = ?, level = ?, format = ?, audience = ?, category = ?, featured = ?, enrolling = ?, listed = ?, instructor_id = ?, image_id = ?, content = ?, updated_at = ? WHERE id = ?`,
         slug,
         pick(settings.level, ["Beginner", "Intermediate", "Advanced"], "Beginner"),
         pick(settings.format, ["Cohort", "Self-paced", "Hybrid"], "Cohort"),
@@ -114,6 +115,7 @@ export async function saveCourse(courseId: string, json: string, since: number):
         String(settings.category ?? "").trim().slice(0, 60) || null,
         settings.featured === true ? 1 : 0,
         settings.enrolling === true ? 1 : 0,
+        settings.listed === false ? 0 : 1,
         instructorId,
         imageId,
         JSON.stringify(content),
@@ -228,7 +230,9 @@ export async function saveModule(courseId: string, moduleId: string | null, json
   return guarded(async () => {
     const user = await forCourse(courseId);
     const data = parsePayload(json);
-    const check = validateSection(moduleDef, data);
+    const course = await getCourse(courseId);
+    if (!course) throw new ActionError("This course no longer exists.");
+    const check = validateSection(moduleDefFor(course.slug), data);
     if (check.errors.length) return { ok: false, error: check.errors[0] ? `${check.errors[0].label}: ${check.errors[0].message}` : "Check the fields.", fields: Object.fromEntries(check.errors.map((e) => [e.path, e.message])) };
     const title = ((data.title ?? {}) as { en?: string }).en ?? "module";
     const now = Date.now();
@@ -251,6 +255,8 @@ export async function saveModule(courseId: string, moduleId: string | null, json
         `INSERT INTO course_modules (id, course_id, slug, position, status, content, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)`,
         id, courseId, slug, await nextPos(`SELECT MAX(position) AS n FROM course_modules WHERE course_id = ?`, courseId), JSON.stringify(data), now, now
       ),
+      // A draft module can already be announced on /bootcamp.
+      bump(),
       auditStmt(user, { action: "module.created", entityType: "module", entityId: id, summary: `Added module "${title}"` }),
     ]);
     return { ok: true, message: "Module added as a draft. Publish it when its lessons are ready." };

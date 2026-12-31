@@ -55,6 +55,17 @@ export interface ApplicationFields {
   phone?: string;
   experience?: string;
   format?: string;
+  /** Applications from a campaign page (/bootcamp): what was asked for and where the visitor came from. */
+  campaign?: CampaignRequest;
+}
+
+export interface CampaignRequest {
+  campaign: "bootcamp";
+  intent: "join" | "free" | "modules";
+  modules: { id?: string; n: number; title: string }[];
+  /** The price the page showed when they applied, e.g. "200 AZN (early registration)". */
+  price: string;
+  source?: { source?: string; medium?: string; campaign?: string; content?: string };
 }
 
 export interface NewEnquiry {
@@ -116,8 +127,9 @@ export async function storeEnquiry(e: NewEnquiry): Promise<{ id: string; ref: st
       ...(e.application
         ? [
             stmt(
-              `INSERT INTO course_applications (enquiry_id, course_id, course_slug, phone, experience, learning_format, stage, stage_changed_at) VALUES (?, ?, ?, ?, ?, ?, 'new', ?)`,
-              id, e.application.courseId, e.application.courseSlug.slice(0, 80), cut(e.application.phone, 40), cut(e.application.experience, 20), cut(e.application.format, 20), now
+              `INSERT INTO course_applications (enquiry_id, course_id, course_slug, phone, experience, learning_format, stage, stage_changed_at, campaign) VALUES (?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
+              id, e.application.courseId, e.application.courseSlug.slice(0, 80), cut(e.application.phone, 40), cut(e.application.experience, 20), cut(e.application.format, 20), now,
+              e.application.campaign ? JSON.stringify(e.application.campaign).slice(0, 4000) : null
             ),
           ]
         : []),
