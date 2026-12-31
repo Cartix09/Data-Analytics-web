@@ -129,6 +129,47 @@ Stored before the visitor sees "received"; you also get an email.
   from the same person adds access to the existing account and enrollment; it
   never creates a duplicate and never removes access they already have.
 
+## Bootcamp 2027 (the New Year campaign)
+
+**Bootcamp 2027** in the menu manages the campaign page at anlytics.pl/bootcamp
+(Azerbaijani) and /bootcamp/en (English). Everything on that page is changed
+here; you never need a developer for it.
+
+- **Overview:** the status and three buttons. **Go live** opens the page to
+  everyone (it asks you to publish the offer first). **Close registration**
+  keeps the page up and says registration is closed. **Hide the page** takes
+  it down ("page not found"); everything you set up is kept. Below: what
+  visitors see right now, a checklist, and the last 7 days.
+- **Offer and prices:** regular price, early price and its last day, number of
+  early places, the bonus, campaign dates, whether to show places left, your
+  WhatsApp number and Instagram links. **Publish** to apply. A discount higher
+  than the price is refused.
+- **Page text:** every text on the page, section by section, Azerbaijani and
+  English side by side. **Save draft**, **Open the page with drafts** to
+  check, then **Publish**. Version history keeps every publish. Your photo is
+  under **Instructor**; testimonials under **Student testimonials** (only real
+  ones, and only with **The student agreed in writing to publish this**
+  ticked).
+- **Modules:** first click **Set up the bootcamp course** once. Then add,
+  edit, reorder or archive modules. Each module has **Show this module on the
+  bootcamp page** and **Free module**. The same modules are what students open
+  in the learning portal once you publish them with lessons.
+- **Applications:** applications from the page's form, separate from company
+  enquiries. Applying never gives access. Open one to see what they asked for
+  and where they came from, write to them, then **Convert to student** once
+  they have paid: the access is ticked for you, tick **Record the payment** to
+  record the amount.
+- **Students:** everyone in the bootcamp, and **Enrol a paying student** for
+  people who paid after a WhatsApp or Instagram chat. Choose the whole
+  bootcamp or single modules, record the payment, and send the sign-in email.
+- **Analytics:** visits, button presses, quizzes, WhatsApp and Instagram
+  clicks, free-module requests and applications, per day and by source. Add
+  `?utm_source=instagram&utm_medium=story` (for example) to the links you
+  share to see which ones work.
+
+Places left are counted from students who paid for the whole bootcamp (or
+from a number you enter), never made up.
+
 ## Courses
 
 **Courses > Create draft** with the English (and optionally Azerbaijani) title.

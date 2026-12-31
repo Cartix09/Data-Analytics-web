@@ -47,6 +47,12 @@ Ground rules:
 4. **Owner account** for Alish (section I).
 5. **Review, merge and deploy** (section L), then the checks in section M.
 
+This branch (`feature/new-year-bootcamp-platform`) also carries the bootcamp
+campaign (`docs/bootcamp-campaign.md`). It adds migration
+`0003_bootcamp_campaign.sql` (one new table, two new columns, no data
+changed), which `pnpm run deploy` applies before the new code goes live. The
+campaign starts hidden.
+
 `CONTACT_TO_EMAIL` waits for the business mailbox. The site can launch
 without it (rehearsed locally on the built Worker): enquiries and
 applications are stored and listed in the admin, no team email is sent, and
@@ -253,8 +259,9 @@ section 2. Not required.
 - [ ] Workers Builds commands changed (section H).
 - [ ] Open a pull request `feature/custom-admin-platform` > `main`, review,
       merge. Workers Builds builds and runs `pnpm run deploy`.
-- [ ] Watch the build log: "No migrations to apply" (both are already in),
-      then the deploy.
+- [ ] Watch the build log: `0003_bootcamp_campaign.sql` applied (0001 and
+      0002 are already in), then the deploy. If the migration fails, the
+      deploy stops and the running site is unchanged.
 
 ## M. Checks after the first deploy
 
@@ -276,6 +283,9 @@ section 2. Not required.
 - [ ] Booking buttons open the calendar page (once the link is set).
 - [ ] First backup: `pnpm db:backup --remote` (written to `backups/`,
       git-ignored).
+- [ ] Admin > Bootcamp 2027 shows **Hidden**, and https://anlytics.pl/bootcamp
+      answers 404 until Alish publishes the offer and goes live
+      (`docs/bootcamp-campaign.md`, "Launch with the admin platform").
 
 ## N. If something goes wrong
 
