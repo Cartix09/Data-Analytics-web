@@ -51,7 +51,9 @@ This branch (`feature/new-year-bootcamp-platform`) also carries the bootcamp
 campaign (`docs/bootcamp-campaign.md`). It adds migration
 `0003_bootcamp_campaign.sql` (one new table, two new columns, no data
 changed), which `pnpm run deploy` applies before the new code goes live. The
-campaign starts hidden.
+campaign starts hidden. With it the Worker is 2.61 MiB compressed
+(`wrangler deploy --dry-run`, 31 December 2026), still under the 3 MiB
+Workers Free limit.
 
 `CONTACT_TO_EMAIL` waits for the business mailbox. The site can launch
 without it (rehearsed locally on the built Worker): enquiries and
