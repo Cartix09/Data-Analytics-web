@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthFrame } from "@/components/admin/AuthFrame";
 import { LoginForm } from "@/components/admin/LoginForm";
-import { currentUser, signInAvailable } from "@/lib/server/auth";
+import { authConfigured, currentUser, signInAvailable } from "@/lib/server/auth";
 import { isStaff } from "@/lib/auth/roles";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -35,7 +35,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
       {available ? (
         <>
           <LoginForm next={next} />
-          {process.env.NODE_ENV === "development" ? <p className="mt-5 rounded-md bg-paper-2 px-3.5 py-3 text-[13px] text-fg-muted">Development: the link is printed in the server console instead of being emailed.</p> : null}
+          {/* Only when no email service is set up: the link is then printed instead of sent. */ process.env.NODE_ENV === "development" && !authConfigured() ? <p className="mt-5 rounded-md bg-paper-2 px-3.5 py-3 text-[13px] text-fg-muted">Development: the link is printed in the server console instead of being emailed.</p> : null}
         </>
       ) : (
         <div className="rounded-xl border border-line bg-white p-6 text-[14px] leading-relaxed text-fg-muted">

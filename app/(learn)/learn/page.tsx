@@ -5,7 +5,7 @@ import { getLocale } from "@/lib/i18n";
 import { getPageDict, getSiteConfig } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { fmt } from "@/lib/locale";
-import { currentUser, signInAvailable } from "@/lib/server/auth";
+import { authConfigured, currentUser, signInAvailable } from "@/lib/server/auth";
 import { lessonHref, portalCourses, recentLesson, resumeFor } from "@/lib/server/learning";
 import { quizSummaries, studentNotes, studyActivity } from "@/lib/server/learning-stats";
 import { longDate, percent, shortDate, studyTime } from "@/lib/learn-format";
@@ -47,7 +47,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                 </p>
               ) : null}
               <SignInForm t={t.signIn} errors={t.errors} />
-              {process.env.NODE_ENV === "development" ? <p className="mt-6 rounded-md bg-paper-2 px-3.5 py-3 text-[13px] text-fg-muted">{t.signIn.devNote}</p> : null}
+              {/* Only when no email service is set up: the link is then printed instead of sent. */ process.env.NODE_ENV === "development" && !authConfigured() ? <p className="mt-6 rounded-md bg-paper-2 px-3.5 py-3 text-[13px] text-fg-muted">{t.signIn.devNote}</p> : null}
             </div>
           )}
           <p className="mt-6 text-[14px] leading-relaxed text-fg-muted">
