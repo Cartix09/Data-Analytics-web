@@ -235,6 +235,16 @@ pnpm build:worker
 E2E_SKIP_RESTART=1 node scripts/e2e-worker.mjs -- lms.spec --project=chromium-desktop
 ```
 
+Filter with `lms.spec`, not `lms`: Playwright matches the filter against the
+full file path, so a folder name containing "lms" would select every spec.
+Run one browser project at a time. WebKit is much slower than Chromium on a
+busy machine, and on macOS it can occasionally stop mid-click; a WebKit
+timeout without a failed check is worth one re-run before it is treated as a
+fault.
+
+On 1 January 2027 the 15 tests passed on desktop Chromium, Android Chrome,
+iPhone Safari and desktop Safari (WebKit); the iPad project was not run.
+
 ## 9. Known limits
 
 - No DRM: screen recording is always possible.
