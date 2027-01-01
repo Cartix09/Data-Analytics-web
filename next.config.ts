@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
       // The Sanity Studio was replaced by the admin panel.
       { source: "/studio", destination: "/admin/login", permanent: false },
       { source: "/studio/:path*", destination: "/admin/login", permanent: false },
+      // Social preview images became static files (scripts/og): links shared before keep working.
+      { source: "/opengraph-image", destination: "/og/default.png", permanent: true },
+      { source: "/twitter-image", destination: "/og/default.png", permanent: true },
+      { source: "/bootcamp/opengraph-image", destination: "/og/bootcamp.png", permanent: true },
+      { source: "/bootcamp/twitter-image", destination: "/og/bootcamp.png", permanent: true },
     ];
   },
   async headers() {

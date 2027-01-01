@@ -2,7 +2,7 @@
 
 import { requirePermission, type SessionUser } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";
-import { batch, stmt } from "@/lib/server/db";
+import { batch, bumpContentVersion, stmt } from "@/lib/server/db";
 import { auditStmt } from "@/lib/server/audit";
 import { ActionError, guarded, str, type ActionResult } from "@/lib/server/actions";
 import { deleteMedia, getMedia, mediaUsage, type MediaRow } from "@/lib/server/media";
@@ -28,6 +28,8 @@ export async function updateMedia(id: string, fd: FormData): Promise<ActionResul
     await batch([
       stmt(`UPDATE media SET alt_en = ?, alt_az = ?, title = ?, updated_at = ? WHERE id = ?`, altEn || null, altAz || null, title || null, Date.now(), id),
       auditStmt(user, { action: "media.updated", entityType: "media", entityId: id, summary: `Updated the description of ${media.filename}` }),
+      // Website images: the new description shows on the next page view.
+      ...(media.bucket === "public" ? [bumpContentVersion()] : []),
     ]);
     return { ok: true, message: "Saved." };
   });
@@ -40,7 +42,8 @@ export async function removeMedia(id: string): Promise<ActionResult> {
     const usage = await mediaUsage(id);
     if (usage.length) throw new ActionError(`Still in use: ${usage.slice(0, 4).join("; ")}${usage.length > 4 ? ` and ${usage.length - 4} more` : ""}. Remove it there first.`);
     await deleteMedia(id);
-    await batch([auditStmt(user, { action: "media.deleted", entityType: "media", entityId: id, summary: `Deleted ${media.filename}` })]);
+    // Website images: the edge cache stops serving the file (worker/edge-cache.ts).
+    await batch([auditStmt(user, { action: "media.deleted", entityType: "media", entityId: id, summary: `Deleted ${media.filename}` }), ...(media.bucket === "public" ? [bumpContentVersion()] : [])]);
     return { ok: true, message: "File deleted." };
   });
 }

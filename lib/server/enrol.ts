@@ -1,5 +1,5 @@
 import "server-only";
-import { all, first, stmt } from "./db";
+import { all, bumpContentVersion, first, stmt } from "./db";
 import { newId } from "./crypto";
 import { auditStmt } from "./audit";
 import { ActionError, bool, optional, str } from "./actions";
@@ -102,6 +102,8 @@ export async function enrolStatements(actor: SessionUser, input: EnrolInput) {
   statements.push(...picked.map((m) => stmt(`INSERT OR IGNORE INTO enrollment_modules (enrollment_id, module_id, granted_at, granted_by) VALUES (?, ?, ?, ?)`, enrollmentId, m, now, actor.id)));
 
   if (input.payment) statements.push(...paymentStatements(actor, { userId, payer: input.name || email, courseId: course.id, enrollmentId, payment: input.payment }));
+  // The bootcamp's places left count paid enrolments: the public pages render again.
+  statements.push(bumpContentVersion());
 
   statements.push(
     auditStmt(actor, {

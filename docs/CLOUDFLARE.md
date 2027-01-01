@@ -33,6 +33,9 @@ committed and never placed in `wrangler.jsonc`.
   request (language cookie, signed-in users) and website content carries its
   own version check in D1, so no KV or R2 cache bucket is needed. This
   removes the "incomplete cache config" warning.
+- `worker/index.ts`: the Worker entry (`main` in `wrangler.jsonc`). It puts
+  the edge cache for public pages (`worker/edge-cache.ts`, section 7) in front
+  of the OpenNext worker. The bundle is minified (`"minify": true`).
 - `package.json`: pinned `next`, `@opennextjs/cloudflare` and `wrangler`
   versions that satisfy each other's peer ranges; `"name": "anlytics-pl"`;
   `"packageManager": "pnpm@10.11.1"`.
@@ -266,7 +269,7 @@ history ("Time Travel": 7 days on the Free plan, 30 days on Workers Paid):
 
 | Item | Free allowance | What we use | Paid only if |
 | --- | --- | --- | --- |
-| Workers (Free plan) | 100,000 requests a day, 10 ms CPU per request, 3 MiB compressed Worker | bundle is about 2.4 MiB compressed | traffic or CPU grows past the free plan; Workers Paid is USD 5/month |
+| Workers (Free plan) | 100,000 requests a day, 10 ms CPU per request, 3 MiB compressed Worker | bundle is about 1.7 MiB compressed | traffic or CPU grows past the free plan; Workers Paid is USD 5/month |
 | D1 | 5 GB, 5 M rows read and 100 k rows written a day | well under 1% at current traffic | far beyond current needs |
 | R2 | 10 GB stored, 1 M writes and 10 M reads a month, free egress | images, PDFs and course videos | more than 10 GB of video (about USD 0.015 per GB-month beyond) |
 | Resend | 3,000 emails a month, 100 a day | sign-in links and notifications | volume grows |
@@ -276,10 +279,61 @@ Two limits to know:
 - **Upload size.** A single request to a Worker may carry at most 100 MB on
   the Free and Pro plans. Uploads therefore go in 10 MiB parts (R2 multipart),
   so lesson videos of several GB work.
-- **CPU time.** The Free plan allows 10 ms of CPU per request. Typical pages
-  use less; if Cloudflare reports "exceeded CPU" errors under load, Workers
-  Paid raises this to 30 seconds. That is a billing decision for Alish.
+- **CPU time.** The Free plan allows 10 ms of CPU per request. Rendering a
+  page with Next.js takes far more (30 to 450 ms measured in January 2027,
+  most of it on a Worker instance's first request), and Cloudflare answers
+  "Worker exceeded CPU time limit" (503) when that happens too often. The
+  edge cache (section 7) serves repeat views of public pages without
+  rendering. Pages that cannot be cached (signed-in students, the admin
+  panel) still render; if those errors come back there, Workers Paid raises
+  the limit to 30 seconds. That is a billing decision for Alish.
 
 No paid video service (Stream, Mux) is used. Videos stream from the private
 R2 bucket with byte-range support; they can be downloaded by a student who
 has access. There is no DRM.
+
+## 7. Edge cache for public pages
+
+`worker/edge-cache.ts` stores rendered public pages in Cloudflare's cache (the
+free Cache API, one copy per Cloudflare data centre) and serves repeat views
+without running Next.js. The response header `x-anl-cache` shows what
+happened: `HIT` (from the cache), `MISS` (rendered, now stored) or `SKIP`
+(rendered, not storable, such as a 404). No header: the request was not
+eligible.
+
+- **Cached:** the marketing pages (home, about, consulting, corporate
+  training, courses and each course, resources, contact, legal, login), their
+  link prefetches, `/bootcamp` and `/bootcamp/en`, `sitemap.xml`,
+  `robots.txt`, and public website images (`/media/img/...`).
+- **Never cached:** any request with a session cookie (signed-in students and
+  staff) or the preview cookie, everything under `/admin`, `/learn` and
+  `/api` (so course videos, files and progress), anything but GET, a
+  response that sets a cookie, anything but status 200, and addresses with
+  query parameters other than ad tags (`utm_*`, `fbclid`, `gclid` and
+  similar, which are ignored) and the few the pages read.
+- **Languages:** the cache key holds the language from the same cookie the
+  pages use (English without one; the bootcamp by its address). Before a page
+  is stored, its `<html lang>` is checked against the key, so an Azerbaijani
+  page can never be stored as the English one.
+- **Publishing:** every publish or change in the admin panel that shows on
+  the website (website text, courses and modules, the bootcamp, website
+  images, and enrolments, which set the bootcamp's places left) bumps
+  `app_meta.content_version`. That number is part of the key, so the next
+  view renders fresh everywhere. Nothing needs purging.
+- **Deploys:** the key also holds the build and the deployed version, so a new
+  deploy never serves pages from the previous one.
+- **Expiry:** pages after an hour at most (the footer year), the bootcamp
+  pages after a minute (their prices change on set dates).
+- **Failures:** if the cache or the version check fails, the page renders as
+  if there were no cache.
+
+Tests: `e2e/worker/edge-cache.spec.ts` (`pnpm test:worker -- edge-cache.spec`).
+To measure production carefully (read-only GET requests, a few per second):
+`node scripts/perf/load-check.mjs https://anlytics.pl --label=<name>` while
+`npx wrangler tail anlytics-pl --format json --header x-anl-bench:<name> | python3 scripts/perf/tail-cpu.py`
+records the CPU time of those requests only; `node scripts/perf/page-weight.mjs`
+measures page weight and paint timings on a throttled phone and a desktop.
+
+Social preview images are static files in `public/og/` (drawn in
+`scripts/og/*.tsx`; after changing a design run `pnpm og:render`), so the
+Worker carries no image renderer.

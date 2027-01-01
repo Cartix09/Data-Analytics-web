@@ -1,9 +1,10 @@
 import { ImageResponse } from "next/og";
 
 /**
- * Social preview image (1200 x 630 PNG), generated at build time. LinkedIn,
- * WhatsApp, Slack and X do not render SVG previews, so this replaces the old
- * /og/default.svg. Every page inherits it.
+ * Social preview image (1200 x 630 PNG) for every page: public/og/default.png,
+ * rendered by `pnpm og:render` (scripts/og/render.mjs). LinkedIn, WhatsApp,
+ * Slack and X do not render SVG previews. A static file, so the Worker does not
+ * carry an image renderer.
  */
 export const alt = "ANLYTICS, analytics consulting for business";
 export const size = { width: 1200, height: 630 };

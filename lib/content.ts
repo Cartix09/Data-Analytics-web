@@ -71,23 +71,31 @@ export interface DirectContact {
   linkedin: string;
 }
 
+/** Recent booking page checks in this Worker instance (its data cache is read-only, so it cannot hold them). */
+const bookingChecks = new Map<string, { at: number; usable: boolean }>();
+const BOOKING_CHECK_MS = 3_600_000;
+
 /**
  * A booking page that answers 404 or 410 is treated as unset, so every
  * "Book a consultation" button falls back to the contact form instead of a
- * dead page. Checked at most once an hour (data cache); network trouble keeps the link.
+ * dead page. Checked at most once an hour; network trouble keeps the link.
  */
 async function usableBookingUrl(url: string | undefined): Promise<string | undefined> {
   if (!url || !/^https?:\/\//.test(url)) return url;
+  const seen = bookingChecks.get(url);
+  if (seen && Date.now() - seen.at < BOOKING_CHECK_MS) return seen.usable ? url : undefined;
+  let usable = true;
   try {
     const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(4000), next: { revalidate: 3600, tags: ["booking"] } });
     if (res.status === 404 || res.status === 410) {
       console.warn(`[booking] The configured booking URL answers ${res.status}; using the contact form instead.`);
-      return undefined;
+      usable = false;
     }
   } catch {
     /* unreachable right now: keep the configured link */
   }
-  return url;
+  bookingChecks.set(url, { at: Date.now(), usable });
+  return usable ? url : undefined;
 }
 
 export const getSiteConfig = cache(async (): Promise<SiteConfig> => {

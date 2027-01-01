@@ -7,11 +7,11 @@ import type { Dictionary } from "@/content/i18n/en";
 type PageKey = keyof Dictionary["meta"]["pages"];
 
 /**
- * The social card rendered by app/opengraph-image.tsx. Listed explicitly
- * because a page that sets its own openGraph replaces the parent's, and
- * Next.js then drops the inherited file-based image.
+ * The social card (public/og/default.png, drawn in scripts/og/default.tsx).
+ * Listed on every page, because a page that sets its own openGraph replaces
+ * the parent's.
  */
-export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "ANLYTICS, analytics consulting for business", type: "image/png" };
+export const OG_IMAGE = { url: "/og/default.png", width: 1200, height: 630, alt: "ANLYTICS, analytics consulting for business", type: "image/png" };
 
 /** Localized title/description, canonical URL and Open Graph for a page. */
 export async function pageMetadata(

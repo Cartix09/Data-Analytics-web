@@ -11,6 +11,7 @@ import { signInEmail } from "@/lib/email-templates";
 import { can, isStaff, type Permission, type Role } from "@/lib/auth/roles";
 import { resolveSiteUrl } from "@/content/site";
 import { isLocalHost, isSecureRequest } from "@/lib/secure-request";
+import { SESSION_COOKIE_PLAIN, SESSION_COOKIE_SECURE } from "@/lib/cookie-names";
 import { getDict } from "@/lib/i18n";
 import type { Locale } from "@/content/types";
 
@@ -49,7 +50,7 @@ const SESSION = {
 };
 
 /** "__Host-" pins the cookie to this exact host over HTTPS (not available on plain-http local previews). */
-export const sessionCookieName = async () => ((await isSecureRequest()) ? "__Host-anl_session" : "anl_session");
+export const sessionCookieName = async () => ((await isSecureRequest()) ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN);
 
 /** Sign-in is available only when links can actually reach people and tokens are keyed. */
 export function authConfigured(): boolean {
