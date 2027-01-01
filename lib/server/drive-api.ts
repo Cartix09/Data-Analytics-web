@@ -16,6 +16,13 @@ import { resolveSiteUrl } from "@/content/site";
  * by server code. Calls are made one at a time, as Google asks for
  * sharing changes.
  *
+ * Streaming (streamDriveFile): for lessons set to play in the website's
+ * player, the server reads the video from Drive with the same access and
+ * passes it to the student's browser, byte range by byte range, after the
+ * portal's own access check. Students never need a Google account, the
+ * file is never shared with them, and its Drive address never reaches the
+ * browser.
+ *
  * This code has been tested against a local imitation of Google's API
  * only. It has not been verified with a real Google account: do that once
  * the Google Cloud project exists (docs/GOOGLE-DRIVE.md).
@@ -23,6 +30,11 @@ import { resolveSiteUrl } from "@/content/site";
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const META_KEY = "google_drive_connection";
+/** The current short-lived access token, encrypted, so each video request does not ask Google for a new one. */
+const TOKEN_KEY = "google_drive_access";
+const STREAM_ERROR_KEY = "google_drive_stream_error";
+/** This server instance's copy of the access token. */
+let memo: { token: string; exp: number; conn: number; checked: number } | null = null;
 
 /** Local test servers only, like RESEND_API_BASE. */
 function testBase(): string | null {
@@ -78,7 +90,11 @@ async function readConnection(): Promise<Stored | null> {
     return null;
   }
 }
-const writeConnection = (c: Stored) => run(`INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, META_KEY, JSON.stringify(c));
+async function writeConnection(c: Stored) {
+  memo = null;
+  await run(`DELETE FROM app_meta WHERE key = ?`, TOKEN_KEY);
+  await run(`INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, META_KEY, JSON.stringify(c));
+}
 
 export async function driveApiConnected() {
   if (!driveApiConfigured()) return false;
@@ -164,10 +180,16 @@ export async function disconnectDriveApi() {
     const token = await unseal(c.refresh).catch(() => null);
     if (token) await fetch(`${oauthBase()}/revoke`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token }) }).catch(() => null);
   }
-  await run(`DELETE FROM app_meta WHERE key = ?`, META_KEY);
+  memo = null;
+  await run(`DELETE FROM app_meta WHERE key IN (?, ?)`, META_KEY, TOKEN_KEY);
 }
 
 async function accessToken(): Promise<string | null> {
+  return (await freshToken())?.token ?? null;
+}
+
+/** Exchanges the stored refresh token for a new access token. */
+async function freshToken(): Promise<{ token: string; expiresIn: number; conn: number } | null> {
   const c = await readConnection();
   if (!c || c.error || !driveApiConfigured()) return null;
   const refresh = await unseal(c.refresh).catch(() => null);
@@ -187,7 +209,162 @@ async function accessToken(): Promise<string | null> {
     await writeConnection({ ...c, error: "Google no longer accepts the stored access. Connect again." });
     return null;
   }
-  return res.ok && t.access_token ? t.access_token : null;
+  return res.ok && t.access_token ? { token: t.access_token, expiresIn: Math.max(60, Math.min(3600, Number((t as { expires_in?: number }).expires_in) || 3600)), conn: c.connectedAt } : null;
+}
+
+/**
+ * An access token for streaming, reused until a minute before it expires:
+ * from this instance's memory, then the database, then Google.
+ */
+async function streamToken(force = false): Promise<string | null> {
+  const now = Date.now();
+  if (!force && memo && memo.exp > now + 60_000 && now - memo.checked < 60_000) return memo.token;
+  const c = await readConnection();
+  if (!c || c.error || !driveApiConfigured()) {
+    memo = null;
+    return null;
+  }
+  if (!force && memo && memo.conn === c.connectedAt && memo.exp > now + 60_000) {
+    memo.checked = now;
+    return memo.token;
+  }
+  if (!force) {
+    const row = await first<{ value: string }>(`SELECT value FROM app_meta WHERE key = ?`, TOKEN_KEY);
+    if (row) {
+      try {
+        const v = JSON.parse(row.value) as { t: string; exp: number; conn: number };
+        if (v.conn === c.connectedAt && v.exp > now + 60_000) {
+          memo = { token: await unseal(v.t), exp: v.exp, conn: v.conn, checked: now };
+          return memo.token;
+        }
+      } catch {
+        // Unreadable: ask Google for a new token below.
+      }
+    }
+  }
+  const t = await freshToken();
+  if (!t) {
+    memo = null;
+    return null;
+  }
+  const exp = now + t.expiresIn * 1000;
+  memo = { token: t.token, exp, conn: t.conn, checked: now };
+  await run(`INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, TOKEN_KEY, JSON.stringify({ t: await seal(t.token), exp, conn: t.conn })).catch(() => 0);
+  return t.token;
+}
+
+/* ------------------------------------------------------------------ */
+/* Streaming                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface StreamError {
+  at: number;
+  fileId: string;
+  status: number;
+  reason: string;
+}
+
+async function recordStreamError(e: StreamError) {
+  console.error(`Drive streaming failed for a lesson video: ${e.status} ${e.reason}`);
+  await run(`INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, STREAM_ERROR_KEY, JSON.stringify(e)).catch(() => 0);
+}
+
+/** The last time Drive refused to stream a video, for the admin panel. */
+export async function lastStreamError(): Promise<StreamError | null> {
+  const row = await first<{ value: string }>(`SELECT value FROM app_meta WHERE key = ?`, STREAM_ERROR_KEY).catch(() => null);
+  if (!row) return null;
+  try {
+    return JSON.parse(row.value) as StreamError;
+  } catch {
+    return null;
+  }
+}
+
+export const explainStreamError = (e: Pick<StreamError, "status" | "reason">) =>
+  /downloadQuotaExceeded/i.test(e.reason)
+    ? "Google Drive's download limit for this file was reached (Drive limits how much one file can be downloaded in a day). Playback works again when Google lifts the limit, usually within 24 hours. For a video many students watch, a private upload is more reliable."
+    : e.status === 404
+      ? "The website cannot open this file in Drive. Choose it again with Choose from Google Drive, signed in as the connected account."
+      : e.status === 401 || e.reason === "not_connected"
+        ? "The Google account connection is missing or no longer accepted. Connect Google Drive again in Settings."
+        : e.status === 429 || /rateLimit/i.test(e.reason)
+          ? "Google asked the website to slow down. Playback usually recovers within minutes."
+          : `Google Drive refused the video (${e.status || "no answer"}${e.reason ? `, ${e.reason}` : ""}).`;
+
+const STREAM_HEADERS = ["content-type", "content-length", "content-range", "last-modified", "etag"];
+
+/**
+ * Passes a Drive file to the browser, honouring the browser's byte range
+ * (seeking, and Safari's first bytes=0-1 request). Call only after the
+ * portal's access check. Never cached by browsers or shared caches.
+ */
+export async function streamDriveFile(fileId: string, req: Request): Promise<Response> {
+  let token = await streamToken();
+  if (!token) {
+    await recordStreamError({ at: Date.now(), fileId, status: 0, reason: "not_connected" });
+    return new Response("This video is not available right now.", { status: 503, headers: { "Retry-After": "600", "Cache-Control": "no-store" } });
+  }
+  const range = req.headers.get("range");
+  const get = (t: string) =>
+    fetch(`${apiBase()}/drive/v3/files/${enc(fileId)}?alt=media&supportsAllDrives=true`, {
+      headers: { Authorization: `Bearer ${t}`, ...(range ? { Range: range } : {}) },
+      signal: req.signal,
+    }).catch(() => null);
+  let res = await get(token);
+  if (res?.status === 401) {
+    token = await streamToken(true);
+    res = token ? await get(token) : res;
+  }
+  if (!res) return new Response("Google Drive could not be reached.", { status: 502, headers: { "Cache-Control": "no-store" } });
+  if (res.ok || res.status === 416) {
+    const h = new Headers();
+    for (const k of STREAM_HEADERS) {
+      const v = res.headers.get(k);
+      if (v) h.set(k, v);
+    }
+    const type = h.get("content-type") ?? "";
+    if (!/^(video|audio)\//.test(type)) h.set("content-type", "video/mp4");
+    h.set("accept-ranges", "bytes");
+    h.set("cache-control", "private, no-store");
+    h.set("content-disposition", "inline");
+    h.set("x-content-type-options", "nosniff");
+    h.set("content-security-policy", "default-src 'none'; media-src 'self'; sandbox");
+    return new Response(res.status === 416 ? null : res.body, { status: res.status, headers: h });
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: { errors?: { reason?: string }[] } };
+  const reason = data.error?.errors?.[0]?.reason ?? "";
+  await recordStreamError({ at: Date.now(), fileId, status: res.status, reason });
+  return new Response("This video is not available right now.", { status: res.status === 404 ? 404 : 503, headers: { "Retry-After": "600", "Cache-Control": "no-store" } });
+}
+
+export interface DriveFileInfo {
+  name: string;
+  mimeType: string;
+  size: number | null;
+  durationSeconds: number | null;
+  /** Anyone with the link can open it: the file is not private in Drive. */
+  linkShared: boolean;
+}
+
+/** What the website can see of a Drive file, to check it before students stream it. */
+export async function driveFileInfo(fileId: string): Promise<{ ok: true; info: DriveFileInfo } | { ok: false; error: string }> {
+  const token = await streamToken();
+  if (!token) return { ok: false, error: "Connect Google Drive in Settings first." };
+  const meta = await drive(token, "GET", `/files/${enc(fileId)}?supportsAllDrives=true&fields=${enc("id,name,mimeType,size,videoMediaMetadata(durationMillis)")}`);
+  if (!meta.ok) return { ok: false, error: meta.error.status === 404 ? "The website cannot open this file. Choose it with Choose from Google Drive, signed in as the connected Google account." : explain(meta.error) };
+  const perms = await drive(token, "GET", `/files/${enc(fileId)}/permissions?supportsAllDrives=true&fields=${enc("permissions(type)")}`);
+  const list = perms.ok ? ((perms.data.permissions ?? []) as { type: string }[]) : [];
+  const vm = meta.data.videoMediaMetadata as { durationMillis?: string } | undefined;
+  return {
+    ok: true,
+    info: {
+      name: String(meta.data.name ?? ""),
+      mimeType: String(meta.data.mimeType ?? ""),
+      size: meta.data.size ? Number(meta.data.size) : null,
+      durationSeconds: vm?.durationMillis ? Math.round(Number(vm.durationMillis) / 1000) : null,
+      linkShared: list.some((p) => p.type === "anyone"),
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ */
