@@ -24,7 +24,8 @@ const google = async () => (await (await fetch(`${MOCK}/__google`)).json()) as {
 type Lesson = { id: string; slug: string; module: number };
 
 test.describe.serial("Learning platform", () => {
-  test.slow(({ browserName, isMobile }) => browserName === "webkit" && isMobile, "WebKit mobile emulation is slow");
+  // WebKit runs several times slower than Chromium on the test machine; each test builds several lessons.
+  test.slow(({ browserName }) => browserName === "webkit", "WebKit is slow");
   let tag = "";
   let webkit = false;
   let adminCtx: BrowserContext;
@@ -66,8 +67,18 @@ test.describe.serial("Learning platform", () => {
     await studentCtx?.close();
   });
 
+  /** Opens an admin page; a client-side address clean-up still running from the last page can interrupt the first try. */
+  async function open(path: string) {
+    try {
+      await admin.goto(path);
+    } catch (e) {
+      if (!/interrupted by another navigation/.test(String(e))) throw e;
+      await admin.goto(path);
+    }
+  }
+
   async function addLesson(moduleIndex: number, title: string, type: string): Promise<Lesson> {
-    await admin.goto(`/admin/courses/${courseId}?tab=curriculum`);
+    await open(`/admin/courses/${courseId}?tab=curriculum`);
     const section = admin.locator("section").filter({ has: admin.getByRole("heading", { name: moduleTitle(moduleIndex), exact: true }) }).last();
     await section.getByRole("button", { name: "Add lesson" }).click();
     await section.locator("input[name=title]").fill(title);
@@ -91,7 +102,7 @@ test.describe.serial("Learning platform", () => {
   test("the owner creates a course with a free, a paid and a scheduled module", async ({}, info) => {
     await adminSignIn(admin, OWNER);
     courseTitle = `Learning course ${tag}`;
-    await admin.goto("/admin/courses");
+    await open("/admin/courses");
     await admin.fill("#title_en", courseTitle);
     await admin.getByRole("button", { name: "Create draft" }).click();
     await admin.waitForURL(/\/admin\/courses\/[0-9a-f-]{36}/);
@@ -106,7 +117,7 @@ test.describe.serial("Learning platform", () => {
     await admin.getByRole("button", { name: "Save price" }).click();
     await toast(admin, "Price saved.");
 
-    await admin.goto(`/admin/courses/${courseId}?tab=curriculum`);
+    await open(`/admin/courses/${courseId}?tab=curriculum`);
     for (let i = 0; i < 4; i++) {
       await admin.getByRole("button", { name: "Add module" }).first().click();
       const dialog = admin.locator("dialog[open]");
@@ -201,7 +212,7 @@ test.describe.serial("Learning platform", () => {
     await shot(admin, info, "l04-exercise");
   });
 
-  test("a free preview, a locked lesson and a scheduled lesson", async () => {
+  test("a free preview and a locked lesson", async () => {
     L.preview = await addLesson(2, `Dashboard tour ${tag}`, "text");
     await admin.getByRole("checkbox", { name: /Free preview/ }).check();
     await toast(admin, /Free preview on/);
@@ -214,7 +225,9 @@ test.describe.serial("Learning platform", () => {
     await admin.fill("#body-en", `Paid material. ${secret()}`);
     await saveAndPublish();
     lockedFile = String((await sql(`SELECT id FROM lesson_resources WHERE lesson_id = ${q(L.locked.id)}`))[0].id);
+  });
 
+  test("a lesson in the scheduled module, then the course is published", async () => {
     L.scheduled = await addLesson(3, `Final report ${tag}`, "video");
     await admin.getByRole("radio", { name: /Private upload/ }).check();
     const option = admin.locator("#pick-video option").filter({ hasText: `welcome-${tag}` });
@@ -223,7 +236,7 @@ test.describe.serial("Learning platform", () => {
     await admin.fill("#body-en", `Capstone brief. ${secret()}`);
     await saveAndPublish();
 
-    await admin.goto(`/admin/courses/${courseId}`);
+    await open(`/admin/courses/${courseId}`);
     await confirmAction(admin, "Publish", "Publish");
     await toast(admin, "Published.");
   });
@@ -408,7 +421,7 @@ test.describe.serial("Learning platform", () => {
     const fileId = `${webkit ? "STREAMMP4" : "STREAM"}${tag}`.padEnd(33, "x");
     const quota = `QUOTA${tag}`.padEnd(33, "x");
     const shared = `LINKSHARED${tag}`.padEnd(33, "x");
-    await admin.goto("/admin/drive");
+    await open("/admin/drive");
     await admin.getByRole("link", { name: /Connect Google Drive/ }).click();
     await admin.waitForURL(/\/admin\/drive\?google=/);
     await expect(admin.getByText("Connected", { exact: true })).toBeVisible();
@@ -460,14 +473,14 @@ test.describe.serial("Learning platform", () => {
     await expect(admin.getByText(/Anyone with the link can open this file in Drive/)).toBeVisible();
 
     // Leave Drive disconnected, as the other tests expect.
-    await admin.goto("/admin/drive");
+    await open("/admin/drive");
     await confirmAction(admin, /Disconnect/, "Disconnect");
     await toast(admin, "Disconnected.");
     expect((await student.request.get(`/api/learn/video/${L.drive.id}`)).status()).toBe(503);
   });
 
   test("the owner follows progress, quiz results and engagement", async ({}, info) => {
-    await admin.goto(`/admin/courses/${courseId}?tab=students`);
+    await open(`/admin/courses/${courseId}?tab=students`);
     const row = admin.getByRole("row").filter({ has: admin.getByRole("link", { name: `Learner ${tag}` }) });
     await expect(row).toBeVisible();
     await expect(row.getByText("100%").first()).toBeVisible();
@@ -478,7 +491,7 @@ test.describe.serial("Learning platform", () => {
   });
 
   test("access ends on its expiry date, reopens, grows by a module and is revoked", async () => {
-    await admin.goto(`/admin/students/${studentId}`);
+    await open(`/admin/students/${studentId}`);
     await admin.locator('input[name="expires_on"]').first().fill(day(-1));
     await admin.getByRole("button", { name: "Save access" }).click();
     await toast(admin, "Access saved.");

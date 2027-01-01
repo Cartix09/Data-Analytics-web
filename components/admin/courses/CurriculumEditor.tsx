@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FileDown, FileText, Link2, ListChecks, Loader2, Pencil, Plus, PlayCircle, PencilRuler, Trash2, Users } from "lucide-react";
 import { money, priceInput } from "@/lib/learn-format";
@@ -247,8 +247,11 @@ function ModuleDialog({ courseId, courseSlug, currency, module, trigger }: { cou
     setAccess(initialAccess());
     setErrors({});
     setRound((n) => n + 1);
-    ref.current?.showModal();
   };
+  // Shown only once the fresh form has rendered, so nothing typed straight away is reset.
+  useEffect(() => {
+    if (round > 0) ref.current?.showModal();
+  }, [round]);
   return (
     <>
       {trigger(open)}
