@@ -20,7 +20,8 @@
     "db:restore": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts restore",
     "admin:create-owner": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/db.ts create-owner",
     "test:e2e": "playwright test",
-    "test:worker": "node scripts/e2e-worker.mjs"
+    "test:worker": "node scripts/e2e-worker.mjs",
+    "og:render": "node scripts/og/render.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

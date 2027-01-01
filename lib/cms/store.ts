@@ -6,6 +6,7 @@ import type { RawBundle } from "@/lib/content-merge";
 import { assemble, type CourseRecord, type Entries, type MediaRef } from "./assemble";
 import { bootcampMediaIds, type BootcampEntries, type CourseModuleRow } from "@/lib/bootcamp/cms";
 import { BOOTCAMP_SETTINGS } from "@/content/bootcamp/settings";
+import { PREVIEW_COOKIE } from "@/lib/cookie-names";
 
 /**
  * Published website content from D1.
@@ -20,7 +21,7 @@ import { BOOTCAMP_SETTINGS } from "@/content/bootcamp/settings";
  * in the admin panel (System status). It is never silently swallowed.
  */
 
-export const PREVIEW_COOKIE = "anl_preview";
+export { PREVIEW_COOKIE };
 
 type Loaded = { version: string; raw: RawBundle; ui: UiOverrides; bootcamp: BootcampLoaded };
 

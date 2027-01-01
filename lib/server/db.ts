@@ -44,6 +44,15 @@ export async function first<T>(sql: string, ...params: SqlValue[]): Promise<T | 
   return (await stmt(sql, ...params).first<T>()) ?? null;
 }
 
+/**
+ * Marks the public website as changed. The edge cache (worker/edge-cache.ts)
+ * and the content cache (lib/cms/store.ts) are keyed on this number, so the
+ * next visit renders fresh. Add it to every write that changes what a public
+ * page shows: website content, courses, the bootcamp, and enrolments (the
+ * bootcamp's places left count paid enrolments).
+ */
+export const bumpContentVersion = (): D1PreparedStatement => stmt(`UPDATE app_meta SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) WHERE key = 'content_version'`);
+
 /** Runs a write and returns how many rows it changed. */
 export async function run(sql: string, ...params: SqlValue[]): Promise<number> {
   return (await stmt(sql, ...params).run()).meta.changes ?? 0;

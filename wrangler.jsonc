@@ -16,12 +16,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "anlytics-pl",
-  "main": ".open-next/worker.js",
+  /* The OpenNext worker behind the edge cache for public pages (worker/edge-cache.ts). */
+  "main": "worker/index.ts",
+  /* Minified: the compressed upload stays well under the 3 MiB Workers Free limit. Names are kept (keep_names). */
+  "minify": true,
+  /* The Next.js build id, imported as text by worker/index.ts. */
+  "rules": [{ "type": "Text", "globs": ["**/BUILD_ID"], "fallthrough": true }],
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "anlytics-pl" }],
   "observability": { "enabled": true },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "upload_source_maps": true,
   "vars": {
     "SITE_URL": "https://anlytics.pl"
@@ -47,6 +53,7 @@
     "preview": {
       "name": "anlytics-pl-preview",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "anlytics-pl-preview" }],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       // Replace SET-ME with the account's workers.dev subdomain (Workers & Pages > Overview).
       "vars": { "SITE_URL": "https://anlytics-pl-preview.SET-ME.workers.dev" },
       "d1_databases": [{ "binding": "DB", "database_name": "anlytics-preview", "database_id": "SET-ME-wrangler-d1-create-anlytics-preview", "migrations_dir": "migrations" }],

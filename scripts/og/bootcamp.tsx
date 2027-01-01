@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 /**
  * Link preview for /bootcamp (Instagram, WhatsApp and Telegram show it when
- * the link is shared). The built-in font has no Azerbaijani letters, so the
+ * the link is shared): public/og/bootcamp.png, rendered by `pnpm og:render`. The built-in font has no Azerbaijani letters, so the
  * text keeps to words that need none. The bars repeat the page's opening
  * example: five stores, two of them down.
  */

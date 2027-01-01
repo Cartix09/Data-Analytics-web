@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireCourse, requirePermission, revokeSessionsStmt, sendInvitation, type SessionUser } from "@/lib/server/auth";
-import { all, batch, first, stmt, type SqlValue } from "@/lib/server/db";
+import { all, batch, bumpContentVersion, first, stmt, type SqlValue } from "@/lib/server/db";
 import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
 import { parseAmount } from "@/lib/money";
@@ -63,7 +63,8 @@ export async function createStudent(fd: FormData): Promise<ActionResult<Created>
       const eid = newId();
       statements.push(
         stmt(`INSERT INTO enrollments (id, user_id, course_id, status, full_access, payment_status, granted_by, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?)`, eid, id, courseId, full ? 1 : 0, pay, user.id, now, now),
-        stmt(`INSERT INTO enrollment_events (enrollment_id, at, actor_id, action, summary) VALUES (?, ?, ?, 'enrolled', ?)`, eid, now, user.id, full ? "Enrolled with full course access" : "Enrolled. No modules granted yet")
+        stmt(`INSERT INTO enrollment_events (enrollment_id, at, actor_id, action, summary) VALUES (?, ?, ?, 'enrolled', ?)`, eid, now, user.id, full ? "Enrolled with full course access" : "Enrolled. No modules granted yet"),
+        bumpContentVersion()
       );
     }
     await batch(statements);
@@ -169,6 +170,7 @@ export async function deleteStudent(id: string, fd: FormData): Promise<ActionRes
       stmt(`UPDATE audit_log SET summary = '[deleted student] ' || action, detail = NULL WHERE entity_type IN ('student', 'user') AND entity_id = ?`, id),
       stmt(`UPDATE audit_log SET actor_email = NULL WHERE actor_id = ? OR actor_email = ?`, id, s.email),
       stmt(`DELETE FROM users WHERE id = ?`, id),
+      bumpContentVersion(),
       auditStmt(user, { action: "student.deleted", entityType: "student", entityId: id, summary: "Deleted a student account and its personal data" }),
     ]);
     // Their Drive access stays listed (without the person) until it is removed in Drive.
@@ -215,6 +217,7 @@ export async function enrollStudent(userId: string, fd: FormData): Promise<Actio
     await batch([
       stmt(`INSERT INTO enrollments (id, user_id, course_id, status, full_access, payment_status, granted_by, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?)`, id, userId, courseId, full ? 1 : 0, pay, user.id, now, now),
       eventStmt(id, user, "enrolled", full ? "Enrolled with full course access" : "Enrolled. No modules granted yet"),
+      bumpContentVersion(),
       auditStmt(user, { action: "enrollment.created", entityType: "student", entityId: userId, summary: `Enrolled ${label(s)} in "${enTitle(course.content)}"${full ? " with full access" : ""}` }),
     ]);
     await resyncDrive();
@@ -250,6 +253,7 @@ export async function saveEnrollment(enrollmentId: string, fd: FormData): Promis
       ...add.map((m) => stmt(`INSERT OR IGNORE INTO enrollment_modules (enrollment_id, module_id, granted_at, granted_by) VALUES (?, ?, ?, ?)`, enrollmentId, m, now, user.id)),
       ...remove.map((m) => stmt(`DELETE FROM enrollment_modules WHERE enrollment_id = ? AND module_id = ?`, enrollmentId, m)),
       eventStmt(enrollmentId, user, "access", changes.join(". ")),
+      bumpContentVersion(),
       auditStmt(user, { action: "enrollment.access", entityType: "student", entityId: e.user_id, summary: `${label(e)}, "${enTitle(e.course)}": ${changes.join(". ")}` }),
     ];
     await batch(statements);
@@ -266,6 +270,7 @@ export async function setEnrollmentStatus(enrollmentId: string, status: "active"
     await batch([
       stmt(`UPDATE enrollments SET status = ?, updated_at = ? WHERE id = ?`, status, Date.now(), enrollmentId),
       eventStmt(enrollmentId, user, status, `${word} access`),
+      bumpContentVersion(),
       auditStmt(user, { action: `enrollment.${status}`, entityType: "student", entityId: e.user_id, summary: `${word} access of ${label(e)} to "${enTitle(e.course)}"` }),
     ]);
     await resyncDrive();
@@ -308,7 +313,7 @@ export async function recordPayment(fd: FormData): Promise<ActionResult> {
     // Optional and explicit: update the enrollment's payment label. Never changes access.
     if (userId && courseId && bool(fd, "mark_paid") && status === "received") {
       const e = await first<{ id: string; payment_status: string }>(`SELECT id, payment_status FROM enrollments WHERE user_id = ? AND course_id = ?`, userId, courseId);
-      if (e && e.payment_status !== "paid") statements.push(stmt(`UPDATE enrollments SET payment_status = 'paid', updated_at = ? WHERE id = ?`, Date.now(), e.id), eventStmt(e.id, user, "payment", "Payment marked paid"));
+      if (e && e.payment_status !== "paid") statements.push(stmt(`UPDATE enrollments SET payment_status = 'paid', updated_at = ? WHERE id = ?`, Date.now(), e.id), eventStmt(e.id, user, "payment", "Payment marked paid"), bumpContentVersion());
     }
     await batch(statements);
     return { ok: true, message: "Payment recorded. Access is unchanged: grant modules in the enrollment." };

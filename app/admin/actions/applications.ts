@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireCourse, requirePermission, sendInvitation } from "@/lib/server/auth";
-import { all, batch, first, stmt } from "@/lib/server/db";
+import { all, batch, bumpContentVersion, first, stmt } from "@/lib/server/db";
 import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
 import { ActionError, bool, guarded, str, type ActionResult } from "@/lib/server/actions";
@@ -146,6 +146,7 @@ export async function convertApplication(id: string, fd: FormData): Promise<Acti
         id, courseId, course.slug, userId, enrollmentId, now
       ),
       stmt(`UPDATE enquiries SET status = 'closed', updated_at = ? WHERE id = ?`, now, id),
+      bumpContentVersion(),
       activity(id, user.id, "status", `Converted to a student: ${notes.join(", ").toLowerCase()} for "${enTitle(course.content)}"${full ? " with full access" : granted ? `, with ${granted}` : ""}`),
       auditStmt(user, { action: "application.converted", entityType: "student", entityId: userId, summary: `Converted application ${a.ref} into an enrollment in "${enTitle(course.content)}"` })
     );

@@ -45,12 +45,13 @@ for R2 beyond 10 GB, a first real test on phones):
 | Secret `RESEND_API_KEY` | Set on `anlytics-pl` (names checked only). |
 | Build token | `anlytics-deployment` has D1 Edit, Workers Scripts Edit and Workers R2 Storage Edit, so `pnpm run deploy` can apply migrations. |
 | Preview branch builds | "Builds for Preview branches" is off, so branch pushes never build against the production database. |
-| Worker size | 2.69 MiB compressed with the learning platform (`wrangler deploy --dry-run`, January 2027), under the 3 MiB Workers Free limit: about 0.3 MiB left. A large new dependency could cross it; check the size before merging one. |
+| Worker size | 1.67 MiB compressed (`wrangler deploy --dry-run`, January 2027; 2.69 MiB before the bundle was minified and the social images became static files), under the 3 MiB Workers Free limit. Check the size before merging a large new dependency. |
+| DMARC | `_dmarc` TXT `v=DMARC1; p=none;` added on 1 January 2027 (monitoring only: delivery is unchanged). No other email record was changed. |
 
 ### Remaining before launch (required)
 
-1. **Resend:** domain shows **Verified** in Resend (section E). Recommended:
-   add the DMARC record (not present yet).
+1. **Resend:** domain shows **Verified** in Resend (section E). The DMARC
+   record is in place.
 2. **Secrets:** `AUTH_SECRET` and `RESEND_FROM` (section F). Without them
    the admin and student sign-in stay off in production.
 3. **Workers Builds commands:** replace the old build and deploy commands
@@ -88,8 +89,8 @@ daily. Setting it later needs no deploy.
 - [x] **Data location:** D1 and R2 in Cloudflare's EU jurisdiction. Done.
 - [x] **Approval: R2.** Enabled. Usage within the free allowance (10 GB
       stored, 1 million writes and 10 million reads a month) is not charged.
-- [ ] **Approval: Resend DNS records.** The DKIM, SPF and MX records are in
-      place; DMARC is still to add (section E).
+- [x] **Approval: Resend DNS records.** The DKIM, SPF and MX records are in
+      place, and DMARC since 1 January 2027 (section E).
 - [ ] The owner's email address (Alish) and the inbox for enquiry
       notifications (waiting for the business mailbox).
 - [ ] The sender, for example `ANLYTICS <hello@anlytics.pl>`. Replies to it
@@ -152,9 +153,9 @@ npx wrangler r2 bucket dev-url get anlytics-media --jurisdiction eu    # "disabl
       `RESEND_API_KEY`.
 - [x] Domain `anlytics.pl` added; its DKIM, SPF and MX records are published.
 - [ ] Resend shows the domain as **Verified**.
-- [ ] Recommended, **Approval:** in Cloudflare > anlytics.pl > DNS > Records,
-      add DMARC: name `_dmarc`, type TXT, value `v=DMARC1; p=none;`, proxy
-      off. Do not edit or delete existing records.
+- [x] DMARC in Cloudflare > anlytics.pl > DNS > Records: name `_dmarc`,
+      type TXT, value `v=DMARC1; p=none;`, DNS only. Added 1 January 2027;
+      existing records unchanged.
 
 ## F. Secrets (Worker `anlytics-pl`)
 
