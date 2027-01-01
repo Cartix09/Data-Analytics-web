@@ -45,7 +45,7 @@ for R2 beyond 10 GB, a first real test on phones):
 | Secret `RESEND_API_KEY` | Set on `anlytics-pl` (names checked only). |
 | Build token | `anlytics-deployment` has D1 Edit, Workers Scripts Edit and Workers R2 Storage Edit, so `pnpm run deploy` can apply migrations. |
 | Preview branch builds | "Builds for Preview branches" is off, so branch pushes never build against the production database. |
-| Worker size | 2.45 MiB compressed (`wrangler deploy --dry-run`), under the 3 MiB Workers Free limit. |
+| Worker size | 2.69 MiB compressed with the learning platform (`wrangler deploy --dry-run`, January 2027), under the 3 MiB Workers Free limit: about 0.3 MiB left. A large new dependency could cross it; check the size before merging one. |
 
 ### Remaining before launch (required)
 
