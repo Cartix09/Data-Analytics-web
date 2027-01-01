@@ -21,6 +21,17 @@ Ground rules:
 
 ---
 
+## Learning platform (January 2027, branch `feature/integrated-lms`)
+
+Not merged or deployed yet: needs an explicit approval. Deploying through
+Workers Builds applies `migrations/0004_learning_platform.sql` (additive:
+new columns and tables only) before the new version goes live. What to set up
+afterwards (Google Cloud for Drive videos in the website's player, approval
+for R2 beyond 10 GB, a first real test on phones):
+[`LEARNING-PLATFORM.md`](LEARNING-PLATFORM.md), section 7.
+
+---
+
 ## Status at a glance (checked 23 December 2026, read-only)
 
 ### Done

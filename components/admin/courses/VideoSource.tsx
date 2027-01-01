@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ExternalLink, FolderSearch, Loader2, Play } from "lucide-react";
 import { setLessonVideo, setLessonVideoSource } from "@/app/admin/actions/courses";
@@ -28,7 +28,7 @@ export interface VideoSourceProps {
   published: boolean;
   /** How a Drive video reaches students: through the website ("stream") or Drive's player ("embed"). */
   delivery: "embed" | "stream";
-  /** Google Drive is connected in Settings: needed to stream through the website. */
+  /** Google Drive is connected on the Video sharing page: needed to stream through the website. */
   driveConnected: boolean;
   /** The last time Google refused to stream a video, in plain words. */
   streamError: { at: number; message: string } | null;
@@ -53,6 +53,9 @@ export function VideoSource(p: VideoSourceProps) {
   const [picking, setPicking] = useState(false);
   const [info, setInfo] = useState<{ name: string; size: number | null; durationSeconds: number | null; linkShared: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
+  // Saved straight away: shows the choice at once, and the saved one after the refresh.
+  const [delivery, setDelivery] = useState(p.delivery);
+  useEffect(() => setDelivery(p.delivery), [p.delivery]);
   const check = async () => {
     setChecking(true);
     const r = await checkDriveVideo(p.lessonId);
@@ -118,7 +121,7 @@ export function VideoSource(p: VideoSourceProps) {
             <label htmlFor="drive-link" className="block text-[13px] font-medium">
               Google Drive link of the video
             </label>
-            <input id="drive-link" value={drive} onChange={(e) => (setDrive(e.target.value), setPreview(null))} placeholder="https://drive.google.com/file/d/..." className={inputCls} aria-invalid={driveParsed?.ok === false || undefined} aria-describedby="drive-help" />
+            <input id="drive-link" value={drive} onChange={(e) => (setDrive(e.target.value), setPreview(null), setInfo(null))} placeholder="https://drive.google.com/file/d/..." className={inputCls} aria-invalid={driveParsed?.ok === false || undefined} aria-describedby="drive-help" />
             <p id="drive-help" className={cn("text-[12.5px]", driveParsed?.ok === false ? "text-danger" : "text-fg-subtle")} role={driveParsed?.ok === false ? "alert" : undefined}>
               {driveParsed?.ok === false ? driveParsed.error : driveParsed?.ok ? `File id: ${driveParsed.id}` : "In Drive: right-click the video, Share, Copy link. General access must stay Restricted."}
             </p>
@@ -153,8 +156,23 @@ export function VideoSource(p: VideoSourceProps) {
                       ["embed", "In Google Drive's player", "Each student's Google account is shared on the file. Students must be signed in to that account."],
                     ] as const
                   ).map(([value, label, hint]) => (
-                    <label key={value} className={cn("flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-[13px]", p.delivery === value ? "bg-paper/70" : "hover:bg-paper/40", value === "stream" && !p.driveConnected && "cursor-not-allowed opacity-60")}>
-                      <input type="radio" name="video-delivery" checked={p.delivery === value} disabled={pending || (value === "stream" && !p.driveConnected)} onChange={() => call(() => setVideoDelivery(p.lessonId, value))} className="mt-0.5 accent-[#0b6f80]" />
+                    <label key={value} className={cn("flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-[13px]", delivery === value ? "bg-paper/70" : "hover:bg-paper/40", value === "stream" && !p.driveConnected && "cursor-not-allowed opacity-60")}>
+                      <input
+                        type="radio"
+                        name="video-delivery"
+                        checked={delivery === value}
+                        disabled={pending || (value === "stream" && !p.driveConnected)}
+                        onChange={() => {
+                          const before = delivery;
+                          setDelivery(value);
+                          call(async () => {
+                            const r = await setVideoDelivery(p.lessonId, value);
+                            if (!r.ok) setDelivery(before);
+                            return r;
+                          });
+                        }}
+                        className="mt-0.5 accent-[#0b6f80]"
+                      />
                       <span>
                         <span className="font-medium">{label}</span>
                         <span className="block text-[12px] text-fg-subtle">{hint}</span>

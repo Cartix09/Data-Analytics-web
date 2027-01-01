@@ -287,7 +287,7 @@ test.describe.serial("ANLYTICS platform", () => {
     await student.getByRole("button", { name: /Sign in to the portal/ }).click();
     await expect(student).toHaveURL(/\/learn$/);
     await expect(student.getByText(courseTitle).first()).toBeVisible();
-    await expect(student.getByText("3 of 5 modules unlocked")).toBeVisible();
+    await expect(student.getByText("3 of 5 modules open").first()).toBeVisible();
     await shot(student, info, "12-portal-dashboard");
     await student.goto(`/learn/${courseSlug}/${modules[0].slug}/${lessons[0].slug}`);
     await expect(student.locator("video")).toHaveAttribute("src", new RegExp(`/api/learn/video/${lessons[0].id}`));
@@ -328,16 +328,20 @@ test.describe.serial("ANLYTICS platform", () => {
   test("13. modules without access stay locked and reveal no content", async ({}, info) => {
     await student.goto(`/learn/${courseSlug}`);
     await expect(student.getByText("Locked").first()).toBeVisible();
+    // An old module link opens the course page at that module.
     await student.goto(`/learn/${courseSlug}/${modules[3].slug}`);
-    await expect(student.getByText("This module is not in your enrollment.")).toBeVisible();
+    await expect(student).toHaveURL(new RegExp(`/learn/${courseSlug}#module-${modules[3].slug}$`));
+    await expect(student.getByText("Not included in your enrollment.").first()).toBeVisible();
     expect(await student.content()).not.toContain(secret());
     await shot(student, info, "13-locked-module");
   });
 
   test("14. direct links to locked lessons and media are refused", async () => {
     await student.goto(`/learn/${courseSlug}/${modules[3].slug}/${lessons[3].slug}`);
-    await expect(student).toHaveURL(new RegExp(`/learn/${courseSlug}/${modules[3].slug}$`));
+    await expect(student.getByText("This lesson is not in your enrollment.")).toBeVisible();
+    await expect(student.locator("video")).toHaveCount(0);
     expect(await student.content()).not.toContain(secret());
+    expect((await student.request.get(`/learn/${courseSlug}/${modules[3].slug}/no-such-lesson`)).status()).toBe(404);
     expect((await student.request.get(`/api/learn/video/${lessons[4].id}`)).status()).toBe(404);
     expect((await student.request.get(`/learn/${courseSlug}-missing`)).status()).toBe(404);
   });
@@ -370,7 +374,7 @@ test.describe.serial("ANLYTICS platform", () => {
     await student.goto(`/learn/${courseSlug}/${modules[3].slug}/${lessons[3].slug}`);
     await expect(student.getByText(secret())).toBeVisible();
     await student.goto("/learn");
-    await expect(student.getByText("4 of 5 modules unlocked")).toBeVisible();
+    await expect(student.getByText("4 of 5 modules open").first()).toBeVisible();
   });
 
   test("18. progress is saved to the account and shows on another device", async ({ browser }, info) => {

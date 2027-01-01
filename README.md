@@ -21,6 +21,7 @@ Documentation:
 | [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) | D1, R2, secrets, Workers Builds, deploying, costs and limits |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | backups, restores, incidents, personal data |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | how it is built, data model, auth, access, security, Sanity removal |
+| [`docs/LEARNING-PLATFORM.md`](docs/LEARNING-PLATFORM.md) | the learning portal: player, quizzes, exercises, access rules, video hosting and costs, analytics, what to set up |
 | [`docs/GOOGLE-DRIVE.md`](docs/GOOGLE-DRIVE.md) | course videos in Google Drive: sharing, the optional Drive API setup, limits, hosting options |
 | [`docs/GOOGLE-CALENDAR.md`](docs/GOOGLE-CALENDAR.md) | Alish's steps for the Google Calendar booking page |
 

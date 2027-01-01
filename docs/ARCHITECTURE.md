@@ -144,18 +144,32 @@ requests (`Sec-Fetch-Site`).
 `lib/server/learning.ts` decides access per request:
 
 - an enrollment must be active and not past its end date;
-- it grants either the full course or selected modules;
+- it grants either the full course or selected modules; a module marked
+  `free` is open to every enrolled student;
+- a module with `release_on` in the future stays closed (titles only);
+- a lesson marked `preview` opens to every enrolled student;
 - only published courses, modules and lessons count;
 - payments are recorded separately and never grant or remove access.
 
 Locked modules show their title and a short explanation, never their lessons'
-content. Video and file routes (`/api/learn/video/<lesson>`,
-`/api/learn/file/<resource>`) repeat the same check and answer 404 without
-access; video supports HTTP Range requests (206) for seeking and iOS playback.
+content. Video, caption and file routes (`/api/learn/video/<lesson>`,
+`/api/learn/captions/<caption>`, `/api/learn/file/<resource>`) and the
+progress, notes, quiz and solution APIs repeat the same check (through
+`lessonAccess()`) and answer 404 without access; video supports HTTP Range
+requests (206) for seeking and iOS playback. Quizzes are stored in
+`lessons.activity_data` and marked on the server (`lib/quiz.ts`); the browser
+gets the questions without the answers. Exercise solutions, and resources
+flagged `solution`, are served only after the student asks for them
+(recorded in `lesson_progress.revealed_at`; schema in
+`migrations/0004_learning_platform.sql`).
 Owners, administrators and a course's instructor can preview everything.
 
 Lesson videos come from one provider per lesson: `r2` (the private bucket,
-streamed by the route above), `gdrive`, `youtube` or `external`. Third-party
+streamed by the route above), `gdrive`, `youtube` or `external`. A `gdrive`
+lesson with `video_delivery = 'stream'` is streamed by the same route from the
+Drive API (`streamDriveFile()`, with the connected account's token, Range
+passed through) into the website's player (`components/learn/player/`);
+with `'embed'` it uses Google's player and per-student sharing (below). Third-party
 players are rendered only on the lesson page, after the access check, and
 load only when the student presses play (`components/learn/EmbedPlayer.tsx`).
 

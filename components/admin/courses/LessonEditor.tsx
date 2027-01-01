@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FileDown, Link2, Loader2, Lock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -60,6 +60,8 @@ export function LessonEditor({
   const [mode, setMode] = useState<LanguageMode>("both");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  // Saved straight away: shows the new state at once, and the saved one after the refresh.
+  const [preview, setPreview] = useSynced(lesson.preview);
   const stamp = useRef(lesson.updatedAt);
   const check = validateSection(lessonDef, data, { dashes: false });
 
@@ -154,7 +156,21 @@ export function LessonEditor({
               </p>
             ) : null}
             <label className="mt-5 flex cursor-pointer items-start gap-2.5 border-t border-line pt-4 text-[13.5px]">
-              <input type="checkbox" checked={lesson.preview} disabled={pending} onChange={(e) => call(() => setLessonPreview(lesson.id, e.target.checked))} className="mt-0.5 h-4 w-4 accent-[#0b6f80]" />
+              <input
+                type="checkbox"
+                checked={preview}
+                disabled={pending}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setPreview(next);
+                  call(async () => {
+                    const r = await setLessonPreview(lesson.id, next);
+                    if (!r.ok) setPreview(!next);
+                    return r;
+                  });
+                }}
+                className="mt-0.5 h-4 w-4 accent-[#0b6f80]"
+              />
               <span>
                 <span className="font-medium">Free preview</span>
                 <span className="block text-[12.5px] text-fg-subtle">Every enrolled student can open this lesson, also students who do not have this module. Saved straight away.</span>
@@ -225,8 +241,16 @@ export function LessonEditor({
   );
 }
 
+/** Local state that follows the saved value whenever the page refreshes. */
+function useSynced<T>(saved: T) {
+  const [value, setValue] = useState(saved);
+  useEffect(() => setValue(saved), [saved]);
+  return [value, setValue] as const;
+}
+
 function ResourceRow({ r, first, last, call, exercise }: { r: Resource; first: boolean; last: boolean; call: (fn: () => Promise<ActionResult>) => void; exercise: boolean }) {
   const [editing, setEditing] = useState(false);
+  const [solution, setSolution] = useSynced(!!r.solution);
   const [en, setEn] = useState(r.title_en);
   const [az, setAz] = useState(r.title_az ?? "");
   return (
@@ -249,7 +273,20 @@ function ResourceRow({ r, first, last, call, exercise }: { r: Resource; first: b
       <p className="mt-0.5 truncate pl-6 text-[12px] text-fg-subtle">{r.kind === "file" ? `${r.filename ?? ""}${r.size ? `, ${fmtBytes(r.size)}` : ""}` : r.url}</p>
       {exercise || r.solution ? (
         <label className="mt-1.5 flex cursor-pointer items-center gap-2 pl-6 text-[12.5px]">
-          <input type="checkbox" checked={!!r.solution} onChange={(e) => call(() => setResourceSolution(r.id, e.target.checked))} className="h-3.5 w-3.5 accent-[#0b6f80]" />
+          <input
+            type="checkbox"
+            checked={solution}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setSolution(next);
+              call(async () => {
+                const res = await setResourceSolution(r.id, next);
+                if (!res.ok) setSolution(!next);
+                return res;
+              });
+            }}
+            className="h-3.5 w-3.5 accent-[#0b6f80]"
+          />
           <Lock className="h-3 w-3 text-fg-subtle" aria-hidden />
           Solution file: hidden until the student asks for the solution
         </label>

@@ -18,7 +18,17 @@
 //   POST /__google/inherit        { fileId, email } marks that access as coming from a folder
 // Files whose id starts with NOTPICKED answer 404 (the app was not given the file).
 // Emails containing "nogoogle" are refused like an address without a Google account.
+//
+// Drive file metadata and downloads (GET /drive/v3/files/:id, with ?alt=media
+// and byte ranges) for the website's own player: ids starting with STREAM
+// serve e2e/fixtures/lesson.webm (STREAMMP4: lesson.mp4); QUOTA answers like
+// a file over Google's download limit; LINKSHARED files have an "anyone"
+// permission (shared with anyone who has the link).
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+
+const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+const VIDEOS = { webm: fixture("lesson.webm"), mp4: fixture("lesson.mp4") };
 
 const port = Number(process.env.MOCK_PORT || 4010);
 let emails = [];
@@ -81,13 +91,40 @@ createServer(async (req, res) => {
     return send(res, 400, { error: "invalid_grant" });
   }
   if (req.method === "POST" && url.pathname === "/revoke") return send(res, 200, {});
+  const file = /^\/drive\/v3\/files\/([^/]+)$/.exec(url.pathname);
+  if (file && req.method === "GET") {
+    if (req.headers.authorization !== "Bearer mock-access") return send(res, 401, { error: { message: "Invalid Credentials", errors: [{ reason: "authError" }] } });
+    const fileId = decodeURIComponent(file[1]);
+    const media = url.searchParams.get("alt") === "media";
+    google.calls.push({ method: "GET", fileId, media, range: req.headers.range ?? null, query: url.search });
+    if (fileId.startsWith("NOTPICKED")) return send(res, 404, { error: { message: `File not found: ${fileId}.`, errors: [{ reason: "notFound" }] } });
+    if (fileId.startsWith("QUOTA") && media)
+      return send(res, 403, { error: { message: "The download quota for this file has been exceeded.", errors: [{ reason: "downloadQuotaExceeded" }] } });
+    const kind = fileId.startsWith("STREAMMP4") ? "mp4" : "webm";
+    const bytes = VIDEOS[kind];
+    const type = `video/${kind}`;
+    if (!media) return send(res, 200, { id: fileId, name: `${fileId}.${kind}`, mimeType: type, size: String(bytes.length), videoMediaMetadata: { durationMillis: "24000" } });
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+    if (!m) {
+      res.writeHead(200, { "Content-Type": type, "Content-Length": bytes.length, "Accept-Ranges": "bytes", ETag: '"mock"' });
+      return res.end(bytes);
+    }
+    const start = m[1] === "" ? Math.max(0, bytes.length - Number(m[2])) : Number(m[1]);
+    const end = m[1] === "" || m[2] === "" ? bytes.length - 1 : Math.min(Number(m[2]), bytes.length - 1);
+    if (start >= bytes.length || start > end) {
+      res.writeHead(416, { "Content-Range": `bytes */${bytes.length}` });
+      return res.end();
+    }
+    res.writeHead(206, { "Content-Type": type, "Content-Length": end - start + 1, "Content-Range": `bytes ${start}-${end}/${bytes.length}`, "Accept-Ranges": "bytes", ETag: '"mock"' });
+    return res.end(bytes.subarray(start, end + 1));
+  }
   const drive = /^\/drive\/v3\/files\/([^/]+)\/permissions(?:\/([^/]+))?$/.exec(url.pathname);
   if (drive) {
     if (req.headers.authorization !== "Bearer mock-access") return send(res, 401, { error: { message: "Invalid Credentials", errors: [{ reason: "authError" }] } });
     const fileId = decodeURIComponent(drive[1]);
     google.calls.push({ method: req.method, fileId, permissionId: drive[2] ?? null, email: body?.emailAddress ?? null, query: url.search });
     if (fileId.startsWith("NOTPICKED")) return send(res, 404, { error: { message: `File not found: ${fileId}.`, errors: [{ reason: "notFound" }] } });
-    const perms = (google.files[fileId] ??= [{ id: "owner", type: "user", role: "owner", emailAddress: "alish.drive@example.test" }]);
+    const perms = (google.files[fileId] ??= [{ id: "owner", type: "user", role: "owner", emailAddress: "alish.drive@example.test" }, ...(fileId.startsWith("LINKSHARED") ? [{ id: "anyoneWithLink", type: "anyone", role: "reader" }] : [])]);
     if (req.method === "POST" && !drive[2]) {
       if (String(body?.emailAddress).includes("nogoogle"))
         return send(res, 400, { error: { message: "Bad Request. User message: \"You are trying to invite nogoogle. Since there is no Google account associated with this email address, you must check the 'Notify people' box.\"", errors: [{ reason: "invalidSharingRequest" }] } });

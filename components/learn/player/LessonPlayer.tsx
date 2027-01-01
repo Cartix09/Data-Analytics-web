@@ -195,6 +195,9 @@ export function LessonPlayer({
         save({ completed: true });
       }
     };
+    // A seek reports its time only once data there has loaded (with preload="metadata", not before
+    // playing): show the new position at once, for a resume and for taps on the seek bar.
+    const onSeeking = () => setTime(v.currentTime);
     const onProgress = () => {
       const b = v.buffered;
       for (let i = 0; i < b.length; i++) if (b.start(i) <= v.currentTime + 0.5 && b.end(i) >= v.currentTime) return setBuffered(b.end(i));
@@ -231,6 +234,7 @@ export function LessonPlayer({
     v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("durationchange", () => setDuration(v.duration));
     v.addEventListener("timeupdate", onTime);
+    v.addEventListener("seeking", onSeeking);
     v.addEventListener("progress", onProgress);
     v.addEventListener("play", onPlay);
     v.addEventListener("pause", onPause);
@@ -264,6 +268,7 @@ export function LessonPlayer({
       registerPlayer(null);
       v.removeEventListener("loadedmetadata", onMeta);
       v.removeEventListener("timeupdate", onTime);
+      v.removeEventListener("seeking", onSeeking);
       v.removeEventListener("progress", onProgress);
       v.removeEventListener("play", onPlay);
       v.removeEventListener("pause", onPause);

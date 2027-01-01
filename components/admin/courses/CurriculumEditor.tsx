@@ -229,25 +229,36 @@ function ModuleDialog({ courseId, courseSlug, currency, module, trigger }: { cou
   const ref = useRef<HTMLDialogElement>(null);
   const toast = useToast();
   const router = useRouter();
-  const [data, setData] = useState<Record<string, unknown>>(
-    module?.content ?? { title: { en: "", az: "" }, summary: { en: "", az: "" }, goals: { en: [], az: [] }, deliverable: { en: "", az: "" }, ...(isBootcampCourse(courseSlug) ? { campaign: BLANK_CAMPAIGN } : {}) }
-  );
+  const initialData = (): Record<string, unknown> =>
+    module?.content ?? { title: { en: "", az: "" }, summary: { en: "", az: "" }, goals: { en: [], az: [] }, deliverable: { en: "", az: "" }, ...(isBootcampCourse(courseSlug) ? { campaign: BLANK_CAMPAIGN } : {}) };
+  const initialAccess = () => ({ releaseOn: module?.releaseOn ?? "", free: module?.free ?? false, price: priceInput(module?.priceMinor ?? null) });
+  const [data, setData] = useState<Record<string, unknown>>(initialData);
   const [slug, setSlug] = useState(module?.slug ?? "");
-  const [access, setAccess] = useState({ releaseOn: module?.releaseOn ?? "", free: module?.free ?? false, price: priceInput(module?.priceMinor ?? null) });
+  const [access, setAccess] = useState(initialAccess);
+  // Bumped on every open, so the form starts from the saved module (or blank) and never from the last one added.
+  const [round, setRound] = useState(0);
   const fid = module?.id ?? "new";
   const [mode, setMode] = useState<LanguageMode>("both");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  const open = () => {
+    setData(initialData());
+    setSlug(module?.slug ?? "");
+    setAccess(initialAccess());
+    setErrors({});
+    setRound((n) => n + 1);
+    ref.current?.showModal();
+  };
   return (
     <>
-      {trigger(() => ref.current?.showModal())}
+      {trigger(open)}
       <dialog ref={ref} className="admin-dialog m-auto w-[min(48rem,calc(100vw-2rem))] rounded-xl border border-line bg-white p-0 text-fg shadow-lift" aria-label={module ? "Edit module" : "Add module"}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 className="text-[15.5px] font-semibold">{module ? "Edit module" : "Add module"}</h2>
           <LanguageSwitch mode={mode} onChange={setMode} />
         </div>
         <div className="max-h-[65vh] space-y-5 overflow-y-auto p-5">
-          <SchemaForm fields={def.fields} data={data} onChange={setData} mode={mode} images={[]} errors={errors} />
+          <SchemaForm key={round} fields={def.fields} data={data} onChange={setData} mode={mode} images={[]} errors={errors} />
           <fieldset className="rounded-lg border border-line p-4">
             <legend className="px-1 text-[14px] font-semibold">Access</legend>
             <div className="grid gap-4 sm:grid-cols-2">

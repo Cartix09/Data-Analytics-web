@@ -2,6 +2,13 @@
 
 How lesson videos are stored in Alish's Google Drive, how each student gets access to exactly the videos their enrollment opens, and what this can and cannot protect.
 
+**Two ways to play a Drive video** (chosen per lesson, under **How students watch**):
+
+- **In the website's player** (recommended when a video stays in Drive). The website fetches the file from Drive with the connected Google account, after checking the student's access, and streams it into its own player. Students need no Google account, never see Drive, and get resume, speeds, captions and progress. The file stays Restricted; nothing is shared with students, so sections 1 to 3 below do not apply to these lessons. Needs automatic sharing connected (section 3) and the video chosen once with **Choose from Google Drive**. Limit: Google caps how much one file may be downloaded per day (undocumented; it resets within about 24 hours). When that happens the lesson page in the admin panel shows the reason.
+- **In Google Drive's player**: the file is shared with each student's Google account and played in Google's player, as described below. Fallback only.
+
+Where else a video can live, with costs: [`LEARNING-PLATFORM.md`](LEARNING-PLATFORM.md), section 3.
+
 **Status (December 2026).** The website side is built and tested against a local stand-in for Google (`e2e/worker/business.spec.ts`). It has **not** been tried with a real Google account. Before relying on it, test it once with one real video and a test student (section 6).
 
 ---
@@ -93,7 +100,7 @@ Use the Google account that owns the course videos.
 - **Processing.** A newly uploaded video can show "still processing" for a while; long or large files take longer.
 - **Quality.** Drive's player streams at up to 1080p, whatever the original.
 - **Playback limits.** Google may limit how often a file can be played, especially without signing in.
-- **No progress tracking.** The website cannot see whether, or how much of, a Drive or YouTube video was watched. Students mark lessons complete themselves.
+- **No progress tracking in Drive's player.** The website cannot see whether, or how much of, a video played in Google's (or YouTube's) player was watched. Students mark those lessons complete themselves. Videos played in the website's player are tracked.
 - **Storage.** A free Google account has 15 GB, shared with Gmail and Google Photos. More storage is a paid Google One plan (needs Alish's approval).
 
 ---
@@ -104,7 +111,7 @@ Use the Google account that owns the course videos.
 - The portal checks access on every page load; a student without access never sees the lesson or the file id.
 - Removing access in the portal is immediate; **removing it in Drive is not** (manual work, or the next automatic check). Until then the student can still open the file directly in Drive.
 - There is **no DRM**. A viewer can record the screen, and anyone who knows a student's Google password can watch. Hiding the download button helps against casual copying only.
-- Videos are never made public, never proxied through the website, and the website stores only file ids and emails, not the videos.
+- Videos are never made public. In Drive's player they are not proxied through the website; in the website's player they are streamed through it to signed-in students with access, never cached. The website stores only file ids and emails, not the videos.
 
 ---
 
@@ -123,10 +130,10 @@ Use the Google account that owns the course videos.
 | | Google Drive | YouTube (unlisted) | Private upload (R2) | Streaming platform (Cloudflare Stream, Bunny Stream, Vimeo, Mux) |
 | --- | --- | --- | --- | --- |
 | Who can watch | Only the Google accounts it is shared with | **Anyone with the link** | Only signed-in students with access (checked by the website) | Depends on the platform's signed links |
-| Cost | Free up to 15 GB (shared with Gmail and Photos) | Free | Free tier, then paid storage (Cloudflare R2; needs approval) | Paid, usually per minute stored and watched (needs approval) |
-| Student needs | A Google account, third-party cookies or Open in Drive | Nothing | Nothing | Nothing |
+| Cost | Free up to 15 GB (shared with Gmail and Photos) | Free | Free up to 10 GB, then about US$0.015 per GB per month, no bandwidth charge (needs approval beyond 10 GB) | Paid, usually per minute stored and watched (needs approval) |
+| Student needs | Nothing in the website's player; in Drive's player a Google account, third-party cookies or Open in Drive | Nothing | Nothing | Nothing |
 | Playback | Google's player, up to 1080p, may need processing | Adaptive streaming | The original file, streamed in byte ranges through the website | Adaptive streaming, best quality on slow connections |
 | Revoking access | A task in Video sharing (manual or API) | Not possible | Immediate | Immediate |
-| Best for | Paid lessons today, at no cost | Free previews and marketing | Short files, few students | Many students, when budget allows |
+| Best for | Paid lessons kept in Drive, played in the website's player | Free previews and marketing | Paid lessons (recommended) | Many students on slow connections, when budget allows |
 
-Recommendation: Google Drive for paid lessons now; YouTube only for free material. Reconsider a streaming platform when there are many students or Drive's playback problems cost too much support time. No paid service is switched on.
+Recommendation (January 2027): private upload (R2) for paid lessons, Google Drive in the website's player when a video stays in Drive, Drive's own player only as a fallback, YouTube only for free material. Costs and reasons: [`LEARNING-PLATFORM.md`](LEARNING-PLATFORM.md), section 3. No paid service is switched on.

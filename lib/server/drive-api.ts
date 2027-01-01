@@ -286,7 +286,7 @@ export const explainStreamError = (e: Pick<StreamError, "status" | "reason">) =>
     : e.status === 404
       ? "The website cannot open this file in Drive. Choose it again with Choose from Google Drive, signed in as the connected account."
       : e.status === 401 || e.reason === "not_connected"
-        ? "The Google account connection is missing or no longer accepted. Connect Google Drive again in Settings."
+        ? "The Google account connection is missing or no longer accepted. Connect Google Drive again on the Video sharing page."
         : e.status === 429 || /rateLimit/i.test(e.reason)
           ? "Google asked the website to slow down. Playback usually recovers within minutes."
           : `Google Drive refused the video (${e.status || "no answer"}${e.reason ? `, ${e.reason}` : ""}).`;
