@@ -498,7 +498,8 @@ test.describe.serial("Learning platform", () => {
     expect((await student.goto(`/learn/${courseSlug}`))?.status()).toBe(404);
     expect((await student.request.get(`/api/learn/video/${L.video.id}`)).status()).toBe(404);
 
-    await admin.locator('input[name="expires_on"]').first().fill("");
+    await admin.getByRole("button", { name: "Remove end date" }).click();
+    await expect(admin.locator('input[name="expires_on"]').first()).toHaveValue("");
     await admin.getByRole("checkbox", { name: new RegExp(moduleTitle(2)) }).check();
     await admin.getByRole("button", { name: "Save access" }).click();
     await toast(admin, "Access saved.");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createStudent, enrollStudent, resendInvite, saveEnrollment } from "@/app/admin/actions/students";
 import { ActionButton, ActionForm, CopyButton, SubmitButton, TextInput, useFieldError } from "../client";
@@ -174,6 +174,8 @@ export interface EnrollmentFormProps {
 export function EnrollmentForm({ id, fullAccess, expiresOn, paymentStatus, modules, disabled }: EnrollmentFormProps) {
   const [full, setFull] = useState(fullAccess);
   const [picked, setPicked] = useState(() => new Set(modules.filter((m) => m.granted).map((m) => m.id)));
+  const [until, setUntil] = useState(expiresOn ?? "");
+  const untilRef = useRef<HTMLInputElement>(null);
   return (
     <ActionForm action={(fd) => saveEnrollment(id, fd)} className="space-y-4">
       <fieldset disabled={disabled} className="space-y-4">
@@ -240,7 +242,23 @@ export function EnrollmentForm({ id, fullAccess, expiresOn, paymentStatus, modul
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <FieldRow label="Access until" htmlFor={`expires-${id}`} help="Leave empty for no end date. Access ends after this day.">
-            <input id={`expires-${id}`} type="date" name="expires_on" defaultValue={expiresOn ?? ""} className={cn(inputCls, "h-10")} />
+            <div className="flex items-center gap-2">
+              <input ref={untilRef} id={`expires-${id}`} type="date" name="expires_on" value={until} onChange={(e) => setUntil(e.target.value)} className={cn(inputCls, "h-10 min-w-0 flex-1")} />
+              {/* Emptying a date field by hand is awkward in Safari (a half-cleared date blocks saving). */}
+              {until || expiresOn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // A half-typed date already reads as "", so clear the field itself too.
+                    if (untilRef.current) untilRef.current.value = "";
+                    setUntil("");
+                  }}
+                  className={cn(btn("ghost", "sm"), "shrink-0")}
+                >
+                  Remove end date
+                </button>
+              ) : null}
+            </div>
           </FieldRow>
           <FieldRow label="Payment" htmlFor={`pay-${id}`} help="For your records. Does not change access.">
             <PaymentSelect defaultValue={paymentStatus} id={`pay-${id}`} />
