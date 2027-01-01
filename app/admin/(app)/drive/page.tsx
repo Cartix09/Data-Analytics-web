@@ -69,7 +69,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
         <Stat label="Last checked" value={synced ? relTime(synced) : "Never"} hint="Also after every access change" />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           {requests.length ? (
             <Card title="Google account changes to confirm" description="Students asked for their videos to be shared with a different Google account. Nothing changes until you approve.">

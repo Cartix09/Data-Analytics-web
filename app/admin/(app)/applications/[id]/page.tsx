@@ -118,7 +118,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           </div>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Card title="Application">
             <dl className="grid gap-x-6 gap-y-3 text-[14px] sm:grid-cols-[11rem_1fr]">

@@ -241,11 +241,13 @@ export function EnrollmentForm({ id, fullAccess, expiresOn, paymentStatus, modul
           {full ? [...picked].map((m) => <input key={m} type="hidden" name="module" value={m} />) : null}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FieldRow label="Access until" htmlFor={`expires-${id}`} help="Leave empty for no end date. Access ends after this day.">
-            <div className="flex items-center gap-2">
-              <input ref={untilRef} id={`expires-${id}`} type="date" name="expires_on" value={until} onChange={(e) => setUntil(e.target.value)} className={cn(inputCls, "h-10 min-w-0 flex-1")} />
-              {/* Emptying a date field by hand is awkward in Safari (a half-cleared date blocks saving). */}
-              {until || expiresOn ? (
+          <FieldRow
+            label="Access until"
+            htmlFor={`expires-${id}`}
+            help="Leave empty for no end date. Access ends after this day."
+            aside={
+              // Emptying a date field by hand is awkward in Safari (a half-cleared date blocks saving).
+              until || expiresOn ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -253,12 +255,14 @@ export function EnrollmentForm({ id, fullAccess, expiresOn, paymentStatus, modul
                     if (untilRef.current) untilRef.current.value = "";
                     setUntil("");
                   }}
-                  className={cn(btn("ghost", "sm"), "shrink-0")}
+                  className="-my-1 rounded py-1 text-[12.5px] font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline"
                 >
                   Remove end date
                 </button>
-              ) : null}
-            </div>
+              ) : null
+            }
+          >
+            <input ref={untilRef} id={`expires-${id}`} type="date" name="expires_on" value={until} onChange={(e) => setUntil(e.target.value)} className={cn(inputCls, "h-10")} />
           </FieldRow>
           <FieldRow label="Payment" htmlFor={`pay-${id}`} help="For your records. Does not change access.">
             <PaymentSelect defaultValue={paymentStatus} id={`pay-${id}`} />

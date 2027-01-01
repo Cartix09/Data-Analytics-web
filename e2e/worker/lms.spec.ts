@@ -494,6 +494,8 @@ test.describe.serial("Learning platform", () => {
 
   test("access ends on its expiry date, reopens, grows by a module and is revoked", async () => {
     await open(`/admin/students/${studentId}`);
+    // Nothing on the page may push it wider than a phone screen.
+    expect(await admin.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await admin.locator('input[name="expires_on"]').first().fill(day(-1));
     await admin.getByRole("button", { name: "Save access" }).click();
     await toast(admin, "Access saved.");

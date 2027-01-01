@@ -89,7 +89,7 @@ export default async function OverviewPage() {
         </Card>
       ) : null}
 
-      <div className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {enq ? <Stat label="New enquiries" value={enq.fresh ?? 0} hint={`${enq.open ?? 0} open · ${enq.last30 ?? 0} in the last 30 days`} href="/admin/enquiries?status=new" /> : null}
         {learn ? <Stat label={instructor ? "Your students" : "Students with access"} value={learn.students ?? 0} hint={`${learn.active ?? 0} active enrollments`} href="/admin/students" /> : null}
         {learn ? <Stat label="Learning this week" value={learn.learning ?? 0} hint="Students who opened a lesson in 7 days" /> : null}
@@ -98,7 +98,7 @@ export default async function OverviewPage() {
         {sections.length ? <Stat label="Unpublished changes" value={changes.length} hint={`${missingAz} texts without Azerbaijani`} href="/admin/website" /> : null}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {recentEnquiries.length || can(r, "enquiries.view") ? (
           <Card
             title="Latest enquiries"

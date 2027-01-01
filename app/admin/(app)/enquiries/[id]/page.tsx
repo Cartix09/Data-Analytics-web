@@ -46,7 +46,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
           ) : null
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <Card title="Details">
             <dl className="grid gap-x-6 gap-y-3 text-[14px] sm:grid-cols-[11rem_1fr]">
