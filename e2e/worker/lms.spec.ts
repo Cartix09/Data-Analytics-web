@@ -292,10 +292,12 @@ test.describe.serial("Learning platform", () => {
     await student.getByRole("button", { name: "Play", exact: true }).first().click();
     const time = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
     await expect.poll(time, { timeout: 20_000 }).toBeGreaterThan(0.3);
-    await video.evaluate((v: HTMLVideoElement) => (v.currentTime = 9));
-    await expect.poll(time).toBeGreaterThan(9.3);
-    const saved = student.waitForResponse((r) => r.url().endsWith("/api/learn/progress") && r.request().method() === "POST");
-    await video.evaluate((v: HTMLVideoElement) => v.pause());
+    // Jump to 0:09 and pause in one step (a slow browser would otherwise keep playing), then wait for that save.
+    const saved = student.waitForResponse((r) => r.url().endsWith("/api/learn/progress") && ((JSON.parse(r.request().postData() ?? "{}") as { positionSeconds?: number }).positionSeconds ?? 0) >= 9);
+    await video.evaluate((v: HTMLVideoElement) => {
+      v.currentTime = 9;
+      v.pause();
+    });
     expect((await saved).status()).toBe(200);
     const [p] = await sql(`SELECT position_seconds AS at, completed_at FROM lesson_progress WHERE user_id = ${q(studentId)} AND lesson_id = ${q(L.video.id)}`);
     expect(Number(p.at)).toBeGreaterThanOrEqual(9);
@@ -329,7 +331,7 @@ test.describe.serial("Learning platform", () => {
     await student.getByLabel("Your answer").fill("100");
     await student.getByRole("button", { name: "Check my answers" }).click();
     await expect(student.getByText("0 of 2 correct, 0%")).toBeVisible();
-    await expect(student.getByText(/Not passed yet/)).toBeVisible();
+    await expect(student.getByText("Not passed yet. The pass mark is 70%.")).toBeVisible();
     await expect(student.getByText(`WHY${tag}`, { exact: false })).toBeVisible();
     await student.getByRole("button", { name: "Try again" }).click();
     await student.getByLabel("A line chart").check();

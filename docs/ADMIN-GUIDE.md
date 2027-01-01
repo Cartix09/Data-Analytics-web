@@ -244,7 +244,8 @@ open the student and click **Send sign-in invitation**.
 On a student's page, under **Enrollments and access**:
 
 - tick **Full course access**, or tick the individual modules they bought;
-- optionally set **Access until** (the last day of access);
+- optionally set **Access until** (the last day of access; **Remove end date**
+  clears it);
 - click **Save access**. It applies the next time they load a page.
 
 **Pause access** stops access temporarily and keeps the module choices;
