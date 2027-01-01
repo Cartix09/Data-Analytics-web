@@ -71,6 +71,7 @@ export default async function BootcampModulesPage() {
         <CurriculumEditor
           courseId={course.id}
           courseSlug={course.slug}
+          currency={course.currency || "AZN"}
           modules={mods.map((m) => ({
             id: m.id,
             slug: m.slug,
@@ -78,7 +79,10 @@ export default async function BootcampModulesPage() {
             title: enTitle(m.content),
             grants: m.grants,
             content: parseJson(m.content),
-            lessons: m.lessons.map((l) => ({ id: l.id, slug: l.slug, status: l.status, title: enTitle(l.content), type: l.type, minutes: l.minutes, hasVideo: !!l.video_media_id, resources: (l as { resources?: number }).resources ?? 0 })),
+            releaseOn: m.release_on,
+            free: !!m.free,
+            priceMinor: m.price_minor,
+            lessons: m.lessons.map((l) => ({ id: l.id, slug: l.slug, status: l.status, title: enTitle(l.content), type: l.activity ?? l.type, minutes: l.minutes, hasVideo: !!l.video_media_id || !!l.video_ref || !!l.video_url, resources: (l as { resources?: number }).resources ?? 0, preview: !!l.preview })),
           }))}
         />
       ) : (

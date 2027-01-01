@@ -27,7 +27,7 @@ const parse = (s: string | null | undefined) => {
 };
 
 export const bootcampCourse = () =>
-  first<{ id: string; slug: string; status: string; listed: number; content: string }>(`SELECT id, slug, status, listed, content FROM courses WHERE slug = ?`, BOOTCAMP_SETTINGS.courseSlug);
+  first<{ id: string; slug: string; status: string; listed: number; content: string; currency: string }>(`SELECT id, slug, status, listed, content, currency FROM courses WHERE slug = ?`, BOOTCAMP_SETTINGS.courseSlug);
 
 /** Every bootcamp section, published and draft, with what the editor and the page would use. */
 export async function bootcampSections() {

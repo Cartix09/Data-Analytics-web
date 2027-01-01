@@ -17,9 +17,9 @@ export interface ActivityBar {
  * a day for its value; the same values are in a table for screen
  * readers.
  */
-export function ActivityChart({ days, label, caption }: { days: ActivityBar[]; label: string; caption: string }) {
+export function ActivityChart({ days, label, caption, floor = 10 }: { days: ActivityBar[]; label: string; caption: string; /** The smallest top of the scale, so a few minutes do not fill the chart. */ floor?: number }) {
   const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(10, ...days.map((d) => d.minutes));
+  const max = Math.max(floor, ...days.map((d) => d.minutes));
   const shown = hover ?? null;
   return (
     <figure className="m-0">

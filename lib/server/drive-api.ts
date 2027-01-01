@@ -349,7 +349,7 @@ export interface DriveFileInfo {
 /** What the website can see of a Drive file, to check it before students stream it. */
 export async function driveFileInfo(fileId: string): Promise<{ ok: true; info: DriveFileInfo } | { ok: false; error: string }> {
   const token = await streamToken();
-  if (!token) return { ok: false, error: "Connect Google Drive in Settings first." };
+  if (!token) return { ok: false, error: "Connect Google Drive on the Video sharing page first." };
   const meta = await drive(token, "GET", `/files/${enc(fileId)}?supportsAllDrives=true&fields=${enc("id,name,mimeType,size,videoMediaMetadata(durationMillis)")}`);
   if (!meta.ok) return { ok: false, error: meta.error.status === 404 ? "The website cannot open this file. Choose it with Choose from Google Drive, signed in as the connected Google account." : explain(meta.error) };
   const perms = await drive(token, "GET", `/files/${enc(fileId)}/permissions?supportsAllDrives=true&fields=${enc("permissions(type)")}`);

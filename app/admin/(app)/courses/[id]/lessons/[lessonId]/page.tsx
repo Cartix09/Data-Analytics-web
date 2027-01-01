@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { canManageCourse, requireStaffPage } from "@/lib/server/auth";
-import { enTitle, getCourse, getLesson, getModule, lessonResources, parseJson, privateFiles } from "@/lib/server/courses-admin";
+import { captionFiles, enTitle, getCourse, getLesson, getModule, lessonCaptions, lessonResources, parseJson, privateFiles } from "@/lib/server/courses-admin";
 import { acceptFor, getMedia } from "@/lib/server/media";
 import { deleteLesson, setLessonStatus } from "@/app/admin/actions/courses";
 import { LessonEditor } from "@/components/admin/courses/LessonEditor";
 import { can } from "@/lib/auth/roles";
 import { fileSharing } from "@/lib/server/drive";
-import { driveApiStatus } from "@/lib/server/drive-api";
+import { driveApiStatus, explainStreamError, lastStreamError } from "@/lib/server/drive-api";
+import { parseExercise, parseQuiz } from "@/lib/quiz";
 import { ActionButton } from "@/components/admin/client";
 import { Badge, LinkButton, PageHeader, statusTone } from "@/components/admin/ui";
 
@@ -22,13 +23,16 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { id, lessonId } = await params;
   const lesson = await getLesson(lessonId);
   if (!lesson || lesson.course_id !== id || !(await canManageCourse(user, id))) notFound();
-  const [course, mod, resources, video, videos, files] = await Promise.all([
+  const [course, mod, resources, video, videos, files, captions, captionLibrary, streamError] = await Promise.all([
     getCourse(id),
     getModule(lesson.module_id),
     lessonResources(lessonId),
     lesson.video_media_id ? getMedia(lesson.video_media_id) : null,
     privateFiles("video"),
     privateFiles(),
+    lessonCaptions(lessonId),
+    captionFiles(),
+    lastStreamError(),
   ]);
   if (!course || !mod) notFound();
   // The Picker belongs to the person who connected Drive: owners and administrators.
@@ -76,7 +80,14 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         }
       />
       <LessonEditor
-        lesson={{ id: lesson.id, slug: lesson.slug, type: lesson.type, minutes: lesson.minutes, videoUrl: lesson.video_url, updatedAt: lesson.updated_at }}
+        lesson={{ id: lesson.id, slug: lesson.slug, type: lesson.type, minutes: lesson.minutes, videoUrl: lesson.video_url, updatedAt: lesson.updated_at, activity: lesson.activity, preview: !!lesson.preview, published: lesson.status === "published" }}
+        activity={{ quiz: lesson.activity === "quiz" ? parseQuiz(lesson.activity_data) : null, exercise: lesson.activity === "exercise" ? parseExercise(lesson.activity_data) : null }}
+        captions={{
+          list: captions.map((c) => ({ id: c.id, lang: c.lang, filename: c.filename, size: c.size })),
+          files: captionLibrary,
+          // The website's player shows them; Drive's and YouTube's own players do not.
+          applies: lesson.video_provider === "r2" || (lesson.video_provider === "gdrive" && lesson.video_delivery === "stream"),
+        }}
         initial={parseJson(lesson.content)}
         resources={resources}
         videoSource={{
@@ -90,6 +101,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           sharing: lesson.video_provider === "gdrive" && lesson.video_ref ? await fileSharing(lesson.video_ref) : null,
           picker: canPick ? api.picker : null,
           published: lesson.status === "published",
+          delivery: lesson.video_delivery,
+          driveConnected: api.connected,
+          // Only an error about this lesson's file, from the last two days.
+          streamError: streamError && streamError.fileId === lesson.video_ref && Date.now() - streamError.at < 2 * 86_400_000 ? { at: streamError.at, message: explainStreamError(streamError) } : null,
         }}
         privateFiles={files}
         accept={{ files: acceptFor("private").split(",").filter((e) => !videoExt.includes(e)).join(",") }}
