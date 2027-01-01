@@ -45,6 +45,8 @@ const isText = (b: Uint8Array) => {
   return !head.startsWith("<") && !head.startsWith("#!");
 };
 const isOle = (b: Uint8Array) => starts(b, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+// Captions: text with at least one cue timing (00:00:01.000 --> 00:00:04.000).
+const isCaptions = (b: Uint8Array) => isText(b) && /\d{2}[.,]\d{3}\s+-->\s+/.test(new TextDecoder().decode(b.subarray(0, 4096)));
 
 const TYPES: Record<string, TypeRule> = {
   jpg: { ext: ["jpg", "jpeg"], mime: "image/jpeg", kind: "image", sniff: (b) => starts(b, [0xff, 0xd8, 0xff]), max: 15 * MB },
@@ -64,6 +66,9 @@ const TYPES: Record<string, TypeRule> = {
   pbix: { ext: ["pbix", "pbit"], mime: "application/octet-stream", kind: "powerbi", sniff: isZip, max: 1 * GB },
   docx: { ext: ["docx"], mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", kind: "document", sniff: isZip, max: 200 * MB },
   pptx: { ext: ["pptx"], mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", kind: "document", sniff: isZip, max: 500 * MB },
+  ppt: { ext: ["ppt"], mime: "application/vnd.ms-powerpoint", kind: "document", sniff: isOle, max: 500 * MB },
+  vtt: { ext: ["vtt"], mime: "text/vtt", kind: "document", sniff: isCaptions, max: 5 * MB },
+  srt: { ext: ["srt"], mime: "text/plain", kind: "document", sniff: isCaptions, max: 5 * MB },
   zip: { ext: ["zip"], mime: "application/zip", kind: "archive", sniff: isZip, max: 2 * GB },
 };
 
@@ -78,6 +83,16 @@ export function ruleFor(filename: string, bucket: Bucket): TypeRule | null {
 }
 
 export const acceptFor = (bucket: Bucket) => (bucket === "public" ? PUBLIC_TYPES : PRIVATE_TYPES).flatMap((k) => TYPES[k].ext.map((e) => `.${e}`)).join(",");
+/** Caption files for the video player. */
+export const CAPTION_ACCEPT = ".vtt,.srt";
+export const isCaptionFile = (filename: string) => /\.(vtt|srt)$/i.test(filename);
+
+/** A small private text file (captions), or null when missing or larger than max bytes. */
+export async function readText(bucket: Bucket, key: string, max: number): Promise<string | null> {
+  const obj = await bucketBinding(bucket).get(key);
+  if (!obj || obj.size > max) return null;
+  return obj.text();
+}
 
 /** Rejects names with paths or control characters; keeps something readable. */
 export const cleanFilename = (name: string) =>
@@ -219,17 +234,19 @@ export async function cleanupStaleUploads() {
 /** Where a file is used; a file in use cannot be deleted. */
 export async function mediaUsage(id: string): Promise<string[]> {
   const like = `%"${id}"%`;
-  const [entries, courses, lessons, resources] = await Promise.all([
+  const [entries, courses, lessons, resources, captions] = await Promise.all([
     all<{ key: string }>(`SELECT key FROM content_entries WHERE draft LIKE ? OR published LIKE ?`, like, like),
     all<{ slug: string }>(`SELECT slug FROM courses WHERE image_id = ?`, id),
     all<{ slug: string }>(`SELECT slug FROM lessons WHERE video_media_id = ?`, id),
     all<{ title_en: string }>(`SELECT title_en FROM lesson_resources WHERE media_id = ?`, id),
+    all<{ slug: string; lang: string }>(`SELECT l.slug, c.lang FROM lesson_captions c JOIN lessons l ON l.id = c.lesson_id WHERE c.media_id = ?`, id),
   ]);
   return [
     ...entries.map((e) => `Website section "${e.key}"`),
     ...courses.map((c) => `Course image (${c.slug})`),
     ...lessons.map((l) => `Lesson video (${l.slug})`),
     ...resources.map((r) => `Lesson download "${r.title_en}"`),
+    ...captions.map((c) => `Captions (${c.lang === "az" ? "Azerbaijani" : "English"}) of lesson ${c.slug}`),
   ];
 }
 

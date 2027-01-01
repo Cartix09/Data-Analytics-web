@@ -123,7 +123,8 @@ export async function toast(page: Page, text: string | RegExp) {
           list.splice(i, 1);
           return "found";
         }, source),
-      { message: `toast ${String(text)}` }
+      // WebKit on a loaded test machine can take far longer than Chromium to show a confirmation.
+      { message: `toast ${String(text)}`, timeout: page.context().browser()?.browserType().name() === "webkit" ? 45_000 : undefined }
     )
     .toBe("found");
 }

@@ -4,8 +4,8 @@ import { getPageDict } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { inspectToken } from "@/lib/server/auth";
 import { confirmSignIn } from "@/app/actions/portal";
-import { PortalHero } from "@/components/learn/PortalHero";
-import { Section } from "@/components/ui/Section";
+import { LearnHeader } from "@/components/learn/LearnHeader";
+import { AuthScreen } from "@/components/learn/AuthScreen";
 import { Button } from "@/components/ui/Button";
 
 export const generateMetadata = () => pageMetadata("learn", "/learn/verify", { noindex: true });
@@ -16,20 +16,22 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const res = await inspectToken(token);
   if (res.state !== "valid") redirect(`/learn?error=${res.state}`);
 
-  const t = (await getPageDict(await getLocale())).learn;
+  const locale = await getLocale();
+  const dict = await getPageDict(locale);
+  const t = dict.learn;
   return (
     <>
-      <PortalHero kicker={t.eyebrow} title={t.verify.title} subtitle={t.verify.body} />
-      <Section tone="paper" spacing="tight">
-        <form action={confirmSignIn} className="mx-auto max-w-[30rem] rounded-xl border border-line bg-white p-6 shadow-card sm:p-8">
+      <LearnHeader locale={locale} dict={dict} />
+      <AuthScreen title={t.verify.title} subtitle={t.verify.body}>
+        <form action={confirmSignIn} className="rounded-xl border border-line bg-white p-6 sm:p-8">
           <input type="hidden" name="token" value={token} />
           <p className="text-[14px] text-fg-muted">{t.verify.for}</p>
           <p className="mt-1 break-all text-[16px] font-medium">{res.email}</p>
-          <Button type="submit" size="lg" className="w-full mt-6" arrow>
+          <Button type="submit" size="lg" className="mt-6 w-full" arrow>
             {t.verify.button}
           </Button>
         </form>
-      </Section>
+      </AuthScreen>
     </>
   );
 }

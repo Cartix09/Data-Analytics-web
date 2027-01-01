@@ -13,6 +13,13 @@ import { slugify } from "@/lib/cms/seed";
 import { getMedia } from "@/lib/server/media";
 import { resyncDrive } from "@/lib/server/drive";
 import { parseDriveFileId, parseYouTubeId, VIDEO_PROVIDERS, type VideoProvider } from "@/lib/video";
+import { moduleAccessProblem, parsePrice, type ModuleAccessInput } from "@/lib/learn-format";
+import { parseQuiz, quizProblem } from "@/lib/quiz";
+
+/** Lesson types offered in the editor. Quizzes and exercises are written lessons with an activity. */
+const EDITOR_TYPES = ["video", "text", "download", "external", "quiz", "exercise"] as const;
+const storedType = (t: string) => (t === "quiz" || t === "exercise" ? "text" : t);
+const activityOf = (t: string) => (t === "quiz" || t === "exercise" ? t : null);
 
 /**
  * Courses, modules, lessons and lesson files.
@@ -175,24 +182,30 @@ export async function duplicateCourse(courseId: string): Promise<ActionResult> {
     const content = parseJson<{ title?: { en?: string; az?: string } }>(course.content);
     content.title = { en: `${content.title?.en ?? "Course"} (copy)`, az: content.title?.az ? `${content.title.az} (surət)` : "" };
     const slug = await uniqueSlug(`${course.slug}-copy`, async (s) => !!(await first(`SELECT 1 FROM courses WHERE slug = ?`, s)));
-    const modules = await all<{ id: string; slug: string; position: number; content: string }>(`SELECT id, slug, position, content FROM course_modules WHERE course_id = ? AND status <> 'archived'`, courseId);
+    const modules = await all<{ id: string; slug: string; position: number; content: string; release_on: string | null; free: number; price_minor: number | null }>(`SELECT id, slug, position, content, release_on, free, price_minor FROM course_modules WHERE course_id = ? AND status <> 'archived'`, courseId);
     const statements = [
       stmt(
-        `INSERT INTO courses (id, slug, status, position, level, format, audience, category, featured, enrolling, instructor_id, image_id, content, created_at, updated_at) VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)`,
-        id, slug, course.position + 1, course.level, course.format, course.audience, course.category, course.instructor_id, course.image_id, JSON.stringify(content), now, now
+        `INSERT INTO courses (id, slug, status, position, level, format, audience, category, featured, enrolling, instructor_id, image_id, content, created_at, updated_at, price_minor, currency) VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`,
+        id, slug, course.position + 1, course.level, course.format, course.audience, course.category, course.instructor_id, course.image_id, JSON.stringify(content), now, now, course.price_minor, course.currency
       ),
     ];
     for (const m of modules) {
       const mid = newId();
-      statements.push(stmt(`INSERT INTO course_modules (id, course_id, slug, position, status, content, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)`, mid, id, m.slug, m.position, m.content, now, now));
-      const lessons = await all<{ id: string; slug: string; position: number; type: string; minutes: number | null; video_media_id: string | null; video_url: string | null; video_provider: string; video_ref: string | null; content: string }>(
-        `SELECT id, slug, position, type, minutes, video_media_id, video_url, video_provider, video_ref, content FROM lessons WHERE module_id = ? AND status <> 'archived'`,
+      statements.push(stmt(`INSERT INTO course_modules (id, course_id, slug, position, status, content, release_on, free, price_minor, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`, mid, id, m.slug, m.position, m.content, m.release_on, m.free, m.price_minor, now, now));
+      const lessons = await all<{ id: string; slug: string; position: number; type: string; minutes: number | null; video_media_id: string | null; video_url: string | null; video_provider: string; video_ref: string | null; content: string; activity: string | null; activity_data: string | null; preview: number; video_delivery: string }>(
+        `SELECT id, slug, position, type, minutes, video_media_id, video_url, video_provider, video_ref, content, activity, activity_data, preview, video_delivery FROM lessons WHERE module_id = ? AND status <> 'archived'`,
         m.id
       );
       for (const l of lessons) {
         const lid = newId();
-        statements.push(stmt(`INSERT INTO lessons (id, module_id, slug, position, type, status, minutes, video_media_id, video_url, video_provider, video_ref, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)`, lid, mid, l.slug, l.position, l.type, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, now, now));
-        statements.push(stmt(`INSERT INTO lesson_resources (id, lesson_id, position, kind, media_id, url, title_en, title_az, created_at) SELECT lower(hex(randomblob(16))), ?, position, kind, media_id, url, title_en, title_az, ? FROM lesson_resources WHERE lesson_id = ?`, lid, now, l.id));
+        statements.push(
+          stmt(
+            `INSERT INTO lessons (id, module_id, slug, position, type, status, minutes, video_media_id, video_url, video_provider, video_ref, content, activity, activity_data, preview, video_delivery, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            lid, mid, l.slug, l.position, l.type, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, l.activity, l.activity_data, l.preview, l.video_delivery, now, now
+          )
+        );
+        statements.push(stmt(`INSERT INTO lesson_captions (id, lesson_id, lang, media_id, created_at) SELECT lower(hex(randomblob(16))), ?, lang, media_id, ? FROM lesson_captions WHERE lesson_id = ?`, lid, now, l.id));
+        statements.push(stmt(`INSERT INTO lesson_resources (id, lesson_id, position, kind, media_id, url, title_en, title_az, solution, created_at) SELECT lower(hex(randomblob(16))), ?, position, kind, media_id, url, title_en, title_az, solution, ? FROM lesson_resources WHERE lesson_id = ?`, lid, now, l.id));
       }
     }
     statements.push(auditStmt(user, { action: "course.duplicated", entityType: "course", entityId: id, summary: `Duplicated course "${enTitle(course.content)}"` }));
@@ -226,10 +239,13 @@ export async function deleteCourse(courseId: string): Promise<ActionResult> {
 /* Modules                                                             */
 /* ------------------------------------------------------------------ */
 
-export async function saveModule(courseId: string, moduleId: string | null, json: string, slugInput: string): Promise<ActionResult> {
+export async function saveModule(courseId: string, moduleId: string | null, json: string, slugInput: string, access?: ModuleAccessInput): Promise<ActionResult> {
   return guarded(async () => {
     const user = await forCourse(courseId);
     const data = parsePayload(json);
+    const problem = access ? moduleAccessProblem(access) : null;
+    if (problem) throw new ActionError(problem);
+    const acc = access ? { releaseOn: access.releaseOn || null, free: access.free ? 1 : 0, price: parsePrice(access.price) ?? null } : null;
     const course = await getCourse(courseId);
     if (!course) throw new ActionError("This course no longer exists.");
     const check = validateSection(moduleDefFor(course.slug), data);
@@ -243,17 +259,20 @@ export async function saveModule(courseId: string, moduleId: string | null, json
       if (!SLUG.test(slug)) throw new ActionError("The module web address may only contain lowercase letters, numbers and hyphens.");
       await batch([
         stmt(`UPDATE course_modules SET content = ?, slug = ?, updated_at = ? WHERE id = ?`, JSON.stringify(data), slug, now, moduleId),
+        ...(acc ? [stmt(`UPDATE course_modules SET release_on = ?, free = ?, price_minor = ? WHERE id = ?`, acc.releaseOn, acc.free, acc.price, moduleId)] : []),
         bump(),
-        auditStmt(user, { action: "module.saved", entityType: "module", entityId: moduleId, summary: `Saved module "${title}"` }),
+        auditStmt(user, { action: "module.saved", entityType: "module", entityId: moduleId, summary: `Saved module "${title}"${acc?.free ? " (free)" : ""}${acc?.releaseOn ? `, opens ${acc.releaseOn}` : ""}` }),
       ]);
+      // A free module or a new release date changes who may open its Drive videos.
+      if (acc && (acc.free !== m.free || acc.releaseOn !== m.release_on)) await resyncDrive();
       return { ok: true, message: "Module saved." };
     }
     const id = newId();
     const slug = await uniqueSlug(slugInput || title, async (s) => !!(await first(`SELECT 1 FROM course_modules WHERE course_id = ? AND slug = ?`, courseId, s)));
     await batch([
       stmt(
-        `INSERT INTO course_modules (id, course_id, slug, position, status, content, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)`,
-        id, courseId, slug, await nextPos(`SELECT MAX(position) AS n FROM course_modules WHERE course_id = ?`, courseId), JSON.stringify(data), now, now
+        `INSERT INTO course_modules (id, course_id, slug, position, status, content, release_on, free, price_minor, created_at, updated_at) VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`,
+        id, courseId, slug, await nextPos(`SELECT MAX(position) AS n FROM course_modules WHERE course_id = ?`, courseId), JSON.stringify(data), acc?.releaseOn ?? null, acc?.free ?? 0, acc?.price ?? null, now, now
       ),
       // A draft module can already be announced on /bootcamp.
       bump(),
@@ -319,14 +338,14 @@ export async function createLesson(moduleId: string, fd: FormData): Promise<Acti
     const title = str(fd, "title");
     const type = str(fd, "type");
     if (title.length < 2) throw new ActionError("Enter a lesson title.", { title: "Required." });
-    if (!["video", "text", "download", "external"].includes(type)) throw new ActionError("Choose the lesson type.");
+    if (!(EDITOR_TYPES as readonly string[]).includes(type)) throw new ActionError("Choose the lesson type.");
     const id = newId();
     const slug = await uniqueSlug(title, async (s) => !!(await first(`SELECT 1 FROM lessons WHERE module_id = ? AND slug = ?`, moduleId, s)));
     const now = Date.now();
     await batch([
       stmt(
-        `INSERT INTO lessons (id, module_id, slug, position, type, status, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
-        id, moduleId, slug, await nextPos(`SELECT MAX(position) AS n FROM lessons WHERE module_id = ?`, moduleId), type, JSON.stringify({ title: { en: title, az: "" } }), now, now
+        `INSERT INTO lessons (id, module_id, slug, position, type, status, content, activity, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)`,
+        id, moduleId, slug, await nextPos(`SELECT MAX(position) AS n FROM lessons WHERE module_id = ?`, moduleId), storedType(type), JSON.stringify({ title: { en: title, az: "" } }), activityOf(type), now, now
       ),
       auditStmt(user, { action: "lesson.created", entityType: "lesson", entityId: id, summary: `Added lesson "${title}"` }),
     ]);
@@ -350,7 +369,8 @@ export async function saveLesson(lessonId: string, json: string, meta: { slug: s
     if (check.errors.length) return { ok: false, error: `${check.errors[0].label}: ${check.errors[0].message}`, fields: Object.fromEntries(check.errors.map((e) => [e.path, e.message])) };
     const slug = meta.slug.trim();
     if (!SLUG.test(slug)) throw new ActionError("The lesson web address may only contain lowercase letters, numbers and hyphens.");
-    if (!["video", "text", "download", "external"].includes(meta.type)) throw new ActionError("Choose the lesson type.");
+    if (!(EDITOR_TYPES as readonly string[]).includes(meta.type)) throw new ActionError("Choose the lesson type.");
+    if (lesson.status === "published" && activityOf(meta.type) === "quiz" && lesson.activity !== "quiz") throw new ActionError("Unpublish the lesson before turning it into a quiz, then add its questions.");
     const minutes = meta.minutes.trim() ? Math.round(Number(meta.minutes)) : null;
     if (minutes !== null && (!Number.isFinite(minutes) || minutes < 0 || minutes > 1000)) throw new ActionError("Duration must be a number of minutes.");
     const url = meta.videoUrl.trim();
@@ -359,7 +379,11 @@ export async function saveLesson(lessonId: string, json: string, meta: { slug: s
     const now = Date.now();
     await batch([
       // The link field belongs to external lessons; a video lesson's source is set in the Video panel (setLessonVideoSource).
-      stmt(`UPDATE lessons SET content = ?, slug = ?, type = ?, minutes = ?, video_url = CASE WHEN ? = 'external' THEN ? ELSE video_url END, updated_at = ? WHERE id = ?`, JSON.stringify(data), slug, meta.type, minutes, meta.type, url || null, now, lessonId),
+      // Switching away from a quiz or exercise keeps its questions or solution, so switching back restores them.
+      stmt(
+        `UPDATE lessons SET content = ?, slug = ?, type = ?, activity = ?, minutes = ?, video_url = CASE WHEN ? = 'external' THEN ? ELSE video_url END, updated_at = ? WHERE id = ?`,
+        JSON.stringify(data), slug, storedType(meta.type), activityOf(meta.type), minutes, meta.type, url || null, now, lessonId
+      ),
       auditStmt(user, { action: "lesson.saved", entityType: "lesson", entityId: lessonId, summary: `Saved lesson "${enTitle(JSON.stringify(data))}"` }),
     ]);
     return { ok: true, message: "Lesson saved.", data: { savedAt: now } };
@@ -378,7 +402,12 @@ export async function setLessonStatus(lessonId: string, status: "draft" | "publi
         if (!ready) throw new ActionError("Choose the video in the Video panel (Google Drive, YouTube, an upload or a player link) before publishing this video lesson.");
       }
       if (lesson.type === "external" && !lesson.video_url) throw new ActionError("Add the external link before publishing.");
-      if (lesson.type === "text" && !c.body?.en?.trim()) throw new ActionError("Write the lesson text before publishing.");
+      if (lesson.activity === "quiz") {
+        const problem = quizProblem(parseQuiz(lesson.activity_data));
+        if (problem) throw new ActionError(`Finish the quiz before publishing. ${problem}`);
+      } else if (lesson.activity === "exercise") {
+        if (!c.body?.en?.trim()) throw new ActionError("Write the exercise instructions (the lesson text) before publishing.");
+      } else if (lesson.type === "text" && !c.body?.en?.trim()) throw new ActionError("Write the lesson text before publishing.");
       if (lesson.type === "download" && !(await first(`SELECT 1 FROM lesson_resources WHERE lesson_id = ?`, lessonId))) throw new ActionError("Attach at least one file before publishing this download lesson.");
     }
     await batch([

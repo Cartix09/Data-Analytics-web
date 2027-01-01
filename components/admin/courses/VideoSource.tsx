@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ExternalLink, FolderSearch, Loader2, Play } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, FolderSearch, Loader2, Play } from "lucide-react";
 import { setLessonVideo, setLessonVideoSource } from "@/app/admin/actions/courses";
+import { checkDriveVideo, setVideoDelivery } from "@/app/admin/actions/learning";
 import { drivePreviewUrl, driveViewUrl, parseDriveFileId, parseYouTubeId, toEmbed, youTubeEmbedUrl, youTubeWatchUrl, type VideoProvider } from "@/lib/video";
 import { ActionButton } from "../client";
 import { Uploader } from "../Uploader";
@@ -25,12 +26,18 @@ export interface VideoSourceProps {
   /** Google Picker, when the Drive API is connected and the Picker is configured. */
   picker: { clientId: string; apiKey: string; appId: string } | null;
   published: boolean;
+  /** How a Drive video reaches students: through the website ("stream") or Drive's player ("embed"). */
+  delivery: "embed" | "stream";
+  /** Google Drive is connected on the Video sharing page: needed to stream through the website. */
+  driveConnected: boolean;
+  /** The last time Google refused to stream a video, in plain words. */
+  streamError: { at: number; message: string } | null;
 }
 
 const OPTIONS: { value: Exclude<VideoProvider, "none">; label: string; hint: string }[] = [
-  { value: "gdrive", label: "Google Drive", hint: "Recommended. Stays private in your Drive, shared only with enrolled students." },
-  { value: "youtube", label: "YouTube", hint: "Not private: anyone with the link can watch." },
-  { value: "r2", label: "Private upload", hint: "Stored by ANLYTICS. Uses paid storage beyond the free allowance." },
+  { value: "gdrive", label: "Google Drive", hint: "Free. The file stays private in your Drive and plays in the website's player. Google limits how often one file can be played per day." },
+  { value: "r2", label: "Private upload", hint: "Most reliable on every device. Free up to 10 GB, then about US$0.015 per GB a month (about US$0.60 for 50 GB)." },
+  { value: "youtube", label: "YouTube", hint: "Not private: anyone with the link can watch. Suits free previews only." },
   { value: "external", label: "Other player", hint: "Vimeo, Bunny Stream, Mux or another https player link." },
 ];
 
@@ -44,6 +51,18 @@ export function VideoSource(p: VideoSourceProps) {
   const [ext, setExt] = useState(p.videoUrl ?? "");
   const [preview, setPreview] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [info, setInfo] = useState<{ name: string; size: number | null; durationSeconds: number | null; linkShared: boolean } | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Saved straight away: shows the choice at once, and the saved one after the refresh.
+  const [delivery, setDelivery] = useState(p.delivery);
+  useEffect(() => setDelivery(p.delivery), [p.delivery]);
+  const check = async () => {
+    setChecking(true);
+    const r = await checkDriveVideo(p.lessonId);
+    setChecking(false);
+    if (!r.ok) return toast("error", r.error);
+    if (r.data) setInfo(r.data);
+  };
 
   const call = (fn: () => Promise<{ ok: boolean; error?: string; message?: string }>) =>
     start(async () => {
@@ -102,7 +121,7 @@ export function VideoSource(p: VideoSourceProps) {
             <label htmlFor="drive-link" className="block text-[13px] font-medium">
               Google Drive link of the video
             </label>
-            <input id="drive-link" value={drive} onChange={(e) => (setDrive(e.target.value), setPreview(null))} placeholder="https://drive.google.com/file/d/..." className={inputCls} aria-invalid={driveParsed?.ok === false || undefined} aria-describedby="drive-help" />
+            <input id="drive-link" value={drive} onChange={(e) => (setDrive(e.target.value), setPreview(null), setInfo(null))} placeholder="https://drive.google.com/file/d/..." className={inputCls} aria-invalid={driveParsed?.ok === false || undefined} aria-describedby="drive-help" />
             <p id="drive-help" className={cn("text-[12.5px]", driveParsed?.ok === false ? "text-danger" : "text-fg-subtle")} role={driveParsed?.ok === false ? "alert" : undefined}>
               {driveParsed?.ok === false ? driveParsed.error : driveParsed?.ok ? `File id: ${driveParsed.id}` : "In Drive: right-click the video, Share, Copy link. General access must stay Restricted."}
             </p>
@@ -125,8 +144,87 @@ export function VideoSource(p: VideoSourceProps) {
                 </button>
               ) : null}
             </div>
-            {p.picker ? <p className="text-[12px] text-fg-subtle">Automatic sharing works only for videos chosen with Choose from Google Drive (once per video).</p> : null}
-            {current("gdrive") && p.sharing ? (
+            {p.picker ? <p className="text-[12px] text-fg-subtle">The website can only stream or share videos chosen with Choose from Google Drive (once per video).</p> : null}
+
+            {current("gdrive") ? (
+              <fieldset className="rounded-md border border-line p-3">
+                <legend className="px-1 text-[13px] font-medium">How students watch</legend>
+                <div className="space-y-1.5">
+                  {(
+                    [
+                      ["stream", "In the website's player", "Students need no Google account and never see Drive. Resume, speeds and captions work."],
+                      ["embed", "In Google Drive's player", "Each student's Google account is shared on the file. Students must be signed in to that account."],
+                    ] as const
+                  ).map(([value, label, hint]) => (
+                    <label key={value} className={cn("flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-[13px]", delivery === value ? "bg-paper/70" : "hover:bg-paper/40", value === "stream" && !p.driveConnected && "cursor-not-allowed opacity-60")}>
+                      <input
+                        type="radio"
+                        name="video-delivery"
+                        checked={delivery === value}
+                        disabled={pending || (value === "stream" && !p.driveConnected)}
+                        onChange={() => {
+                          const before = delivery;
+                          setDelivery(value);
+                          call(async () => {
+                            const r = await setVideoDelivery(p.lessonId, value);
+                            if (!r.ok) setDelivery(before);
+                            return r;
+                          });
+                        }}
+                        className="mt-0.5 accent-[#0b6f80]"
+                      />
+                      <span>
+                        <span className="font-medium">{label}</span>
+                        <span className="block text-[12px] text-fg-subtle">{hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {!p.driveConnected ? (
+                  <p className="mt-2 text-[12px] text-fg-muted">
+                    To play videos in the website&apos;s player, connect Google Drive on the{" "}
+                    <Link href="/admin/drive" className="font-medium text-accent-ink hover:underline">
+                      Video sharing
+                    </Link>{" "}
+                    page.
+                  </p>
+                ) : null}
+                {p.delivery === "stream" && p.streamError ? (
+                  <p role="status" className="mt-2 flex gap-2 rounded-md border border-warning/40 bg-warning/5 px-2.5 py-2 text-[12px] leading-relaxed">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7a5410]" aria-hidden />
+                    <span>
+                      {new Date(p.streamError.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}: {p.streamError.message}
+                    </span>
+                  </p>
+                ) : null}
+                {p.driveConnected ? (
+                  <div className="mt-3 border-t border-line pt-3">
+                    <button type="button" className={btn("secondary", "sm")} disabled={checking} onClick={check}>
+                      {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />} Check the file
+                    </button>
+                    {info ? (
+                      <div role="status" className="mt-2 space-y-1.5 text-[12.5px]">
+                        <p className="text-fg-muted">
+                          {info.name}
+                          {info.size ? `, ${fmtBytes(info.size)}` : ""}
+                          {info.durationSeconds ? `, ${Math.floor(info.durationSeconds / 60)} min ${info.durationSeconds % 60} s` : ""}
+                        </p>
+                        {info.linkShared ? (
+                          <p className="flex gap-2 rounded-md border border-danger/30 bg-danger/5 px-2.5 py-2 leading-relaxed">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" aria-hidden />
+                            <span>Anyone with the link can open this file in Drive. In Drive, set General access to Restricted: the website still streams it to enrolled students.</span>
+                          </p>
+                        ) : (
+                          <p className="text-success">Private in Drive: only the website and people you shared it with can open it.</p>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </fieldset>
+            ) : null}
+
+            {current("gdrive") && p.delivery === "embed" && p.sharing ? (
               <p className="rounded-md bg-paper/70 px-3 py-2 text-[12.5px] text-fg-muted">
                 Shared with {p.sharing.granted} Google {p.sharing.granted === 1 ? "account" : "accounts"}
                 {p.sharing.pending ? `, ${p.sharing.pending} waiting to be shared` : ""}

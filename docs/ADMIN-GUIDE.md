@@ -180,16 +180,28 @@ The course page has two tabs:
   enrolling. Click **Save course**.
 - **Curriculum**: modules and lessons.
 
-Modules: **Add module**, give it a title and summary. Use the arrows to
-reorder. Each module has its own status (draft, published, archived): students
-only ever see published modules.
+Modules: **Add module**, give it a title and summary. Under **Access**: a
+date it opens, a price shown to students who do not have it, and **Free for
+every enrolled student**. Use the arrows to reorder. Each module has its own
+status (draft, published, archived): students only ever see published modules.
+
+**Free preview** on a lesson opens it to every enrolled student, also those
+without the module. The **price in the learning portal** (course Details tab)
+is shown beside modules a student does not have; no payment is taken.
+
+**Students and progress** (a tab on each course) shows who is enrolled, their
+progress and last activity, who may need a nudge, module completion, lesson
+engagement and quiz results. More in
+[`LEARNING-PLATFORM.md`](LEARNING-PLATFORM.md).
 
 Lessons: **Add lesson** in a module, choose its type, then **Add and edit**.
 
 | Type | What to add |
 | --- | --- |
-| Video | choose where it plays from in the **Video** panel (below) |
+| Video | choose where it plays from in the **Video** panel (below), and add captions (.vtt or .srt) per language |
 | Text | write in the editor: `## Heading`, `**bold**`, `- list item`, `[link text](https://...)` |
+| Quiz | add questions (one answer, several answers, or a number), mark the correct answers, set the pass mark |
+| Exercise | the task in the text, data files in Materials, the solution below; tick **Solution file** on files to hide until the student asks |
 | Download | upload the files (PDF, Excel, Power BI, datasets, ZIP) |
 | External | a link to an outside resource |
 
@@ -200,14 +212,18 @@ Click **Publish lesson** when it is ready.
 
 The **Video** panel of a lesson offers:
 
-- **Google Drive** (recommended): paste the video's Drive link. The panel
-  checks it (a folder, a Docs link or another site is refused with the
-  reason), shows the file id, **Preview** and **Open in Drive**, and how many
-  students it is shared with. Keep the file's General access on Restricted.
+- **Google Drive**: paste the video's Drive link (or **Choose from Google
+  Drive**). The panel checks it (a folder, a Docs link or another site is
+  refused with the reason), shows the file id, **Preview** and **Open in
+  Drive**. **How students watch**: in the website's player (no Google account
+  needed; needs Google Drive connected) or in Drive's player (shared with each
+  student). **Check the file** warns when anyone with the link can open it.
+  Keep the file's General access on Restricted.
 - **YouTube**: only for free material. An unlisted video can be watched by
   anyone with the link.
-- **Private upload**: the file is stored by ANLYTICS (Cloudflare R2, paid
-  beyond the free allowance).
+- **Private upload** (recommended for paid lessons): the file is stored by
+  ANLYTICS (Cloudflare R2: free up to 10 GB, then about US$0.015 per GB per
+  month; ask before going beyond 10 GB). Use MP4 (H.264, AAC).
 - **Other player**: a Vimeo, Bunny Stream, Mux or other https player link.
 
 How Drive videos are shared with students:
@@ -228,7 +244,8 @@ open the student and click **Send sign-in invitation**.
 On a student's page, under **Enrollments and access**:
 
 - tick **Full course access**, or tick the individual modules they bought;
-- optionally set **Access until** (the last day of access);
+- optionally set **Access until** (the last day of access; **Remove end date**
+  clears it);
 - click **Save access**. It applies the next time they load a page.
 
 **Pause access** stops access temporarily and keeps the module choices;

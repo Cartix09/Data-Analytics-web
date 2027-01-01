@@ -21,6 +21,9 @@ export interface CourseRow {
   created_at: number;
   updated_at: number;
   published_at: number | null;
+  /** Full-course price for students' information (migration 0004); no payment is taken. */
+  price_minor: number | null;
+  currency: string;
 }
 export interface ModuleRow {
   id: string;
@@ -29,6 +32,11 @@ export interface ModuleRow {
   position: number;
   status: "draft" | "published" | "archived";
   content: string;
+  /** Opens to students on this day (YYYY-MM-DD, UTC); null: as soon as it is published. */
+  release_on: string | null;
+  /** Open to every enrolled student of the course. */
+  free: number;
+  price_minor: number | null;
 }
 export interface LessonRow {
   id: string;
@@ -44,6 +52,11 @@ export interface LessonRow {
   video_ref: string | null;
   content: string;
   updated_at: number;
+  /** A written lesson can be a quiz or an exercise (migration 0004). */
+  activity: "quiz" | "exercise" | null;
+  activity_data: string | null;
+  preview: number;
+  video_delivery: "embed" | "stream";
 }
 
 export const parseJson = <T = Record<string, unknown>>(s: string | null | undefined): T => {
@@ -73,21 +86,22 @@ export async function listCourses(user: SessionUser) {
 }
 
 export const getCourse = (id: string) => first<CourseRow>(`SELECT * FROM courses WHERE id = ?`, id);
-export const getModule = (id: string) => first<ModuleRow>(`SELECT id, course_id, slug, position, status, content FROM course_modules WHERE id = ?`, id);
+const MODULE_COLS = `m.id, m.course_id, m.slug, m.position, m.status, m.content, m.release_on, m.free, m.price_minor`;
+export const getModule = (id: string) => first<ModuleRow>(`SELECT ${MODULE_COLS} FROM course_modules m WHERE m.id = ?`, id);
 export const getLesson = (id: string) =>
   first<LessonRow & { course_id: string }>(
-    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, l.updated_at, m.course_id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
+    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.content, l.updated_at, l.activity, l.activity_data, l.preview, l.video_delivery, m.course_id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
     id
   );
 
 export async function curriculum(courseId: string) {
   const modules = await all<ModuleRow & { grants: number }>(
-    `SELECT m.id, m.course_id, m.slug, m.position, m.status, m.content, (SELECT COUNT(*) FROM enrollment_modules g WHERE g.module_id = m.id) AS grants FROM course_modules m WHERE m.course_id = ? ORDER BY m.position`,
+    `SELECT ${MODULE_COLS}, (SELECT COUNT(*) FROM enrollment_modules g WHERE g.module_id = m.id) AS grants FROM course_modules m WHERE m.course_id = ? ORDER BY m.position`,
     courseId
   );
   const lessons = modules.length
     ? await all<LessonRow & { resources: number }>(
-        `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.content, l.updated_at, (SELECT COUNT(*) FROM lesson_resources r WHERE r.lesson_id = l.id) AS resources
+        `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.content, l.updated_at, l.activity, l.preview, (SELECT COUNT(*) FROM lesson_resources r WHERE r.lesson_id = l.id) AS resources
            FROM lessons l WHERE l.module_id IN (SELECT id FROM course_modules WHERE course_id = ?) ORDER BY l.position`,
         courseId
       )
@@ -101,8 +115,8 @@ export async function instructorOptions() {
 }
 
 export async function lessonResources(lessonId: string) {
-  return all<{ id: string; kind: "file" | "link"; title_en: string; title_az: string | null; url: string | null; media_id: string | null; filename: string | null; size: number | null; position: number }>(
-    `SELECT r.id, r.kind, r.title_en, r.title_az, r.url, r.media_id, m.filename, m.size, r.position FROM lesson_resources r LEFT JOIN media m ON m.id = r.media_id WHERE r.lesson_id = ? ORDER BY r.position`,
+  return all<{ id: string; kind: "file" | "link"; title_en: string; title_az: string | null; url: string | null; media_id: string | null; filename: string | null; size: number | null; position: number; solution: number }>(
+    `SELECT r.id, r.kind, r.title_en, r.title_az, r.url, r.media_id, m.filename, m.size, r.position, r.solution FROM lesson_resources r LEFT JOIN media m ON m.id = r.media_id WHERE r.lesson_id = ? ORDER BY r.position`,
     lessonId
   );
 }
@@ -112,3 +126,14 @@ export async function privateFiles(kind?: "video") {
     `SELECT id, filename, size, kind, created_at FROM media WHERE bucket = 'private' AND status = 'ready' ${kind ? "AND kind = 'video'" : "AND kind <> 'video'"} ORDER BY created_at DESC LIMIT 300`
   );
 }
+
+/** A lesson's captions, one per language. */
+export const lessonCaptions = (lessonId: string) =>
+  all<{ id: string; lang: "en" | "az"; media_id: string; filename: string; size: number }>(
+    `SELECT c.id, c.lang, c.media_id, m.filename, m.size FROM lesson_captions c JOIN media m ON m.id = c.media_id WHERE c.lesson_id = ? ORDER BY c.lang`,
+    lessonId
+  );
+
+/** Caption files in the private library, to attach again. */
+export const captionFiles = () =>
+  all<{ id: string; filename: string; size: number }>(`SELECT id, filename, size FROM media WHERE bucket = 'private' AND status = 'ready' AND (filename LIKE '%.vtt' OR filename LIKE '%.srt') ORDER BY created_at DESC LIMIT 100`);

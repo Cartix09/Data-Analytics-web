@@ -77,7 +77,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Card title="Enrollments and access" description="Students can open only the published modules you tick here (or every module with full access), and only while the enrollment is active and not expired. Payments never change access by themselves.">
             {enrollments.length ? (

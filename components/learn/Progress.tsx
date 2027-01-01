@@ -6,7 +6,7 @@ import { Check, CircleCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /** Sends progress to the student's account. Errors are shown, never hidden. */
-export async function saveProgress(body: { lessonId: string; completed?: boolean; positionSeconds?: number }, keepalive = false) {
+export async function saveProgress(body: { lessonId: string; completed?: boolean; positionSeconds?: number; durationSeconds?: number; watchedSeconds?: number }, keepalive = false) {
   const res = await fetch("/api/learn/progress", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

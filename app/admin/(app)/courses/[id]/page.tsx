@@ -11,6 +11,9 @@ import { courseDef } from "@/lib/cms/course-schema";
 import { deleteCourse, duplicateCourse, setCourseStatus } from "@/app/admin/actions/courses";
 import { CourseEditor } from "@/components/admin/courses/CourseEditor";
 import { CurriculumEditor } from "@/components/admin/courses/CurriculumEditor";
+import { CourseProgress } from "@/components/admin/courses/CourseProgress";
+import { CoursePrice } from "@/components/admin/courses/CoursePrice";
+import { courseAnalytics } from "@/lib/server/learning-stats";
 import { ActionButton } from "@/components/admin/client";
 import { FlashToast } from "@/components/admin/toast";
 import { Badge, LinkButton, PageHeader, statusTone } from "@/components/admin/ui";
@@ -30,7 +33,8 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   if (!course || !(await canManageCourse(user, id))) notFound();
   const content = parseJson(course.content);
   const title = enTitle(course.content);
-  const [mods, instructors, images] = await Promise.all([curriculum(id), instructorOptions(), publicImages()]);
+  const canSeeStudents = can(user.role, "students.view");
+  const [mods, instructors, images, analytics] = await Promise.all([curriculum(id), instructorOptions(), publicImages(), tab === "students" && canSeeStudents ? courseAnalytics(id) : null]);
   const canPublish = can(user.role, "courses.publish") && user.role !== "instructor";
   const initial = {
     content,
@@ -50,6 +54,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const tabs = [
     { key: "details", label: "Details and course page" },
     { key: "curriculum", label: `Modules and lessons (${mods.length})` },
+    ...(canSeeStudents ? [{ key: "students", label: "Students and progress" }] : []),
   ];
   return (
     <>
@@ -107,10 +112,13 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           </Link>
         ))}
       </div>
-      {tab === "curriculum" ? (
+      {tab === "students" && analytics ? (
+        <CourseProgress data={analytics} courseId={id} />
+      ) : tab === "curriculum" ? (
         <CurriculumEditor
           courseId={id}
           courseSlug={course.slug}
+          currency={course.currency || "AZN"}
           modules={mods.map((m) => ({
             id: m.id,
             slug: m.slug,
@@ -118,12 +126,18 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
             title: enTitle(m.content),
             grants: m.grants,
             content: parseJson(m.content),
-            lessons: m.lessons.map((l) => ({ id: l.id, slug: l.slug, status: l.status, title: enTitle(l.content), type: l.type, minutes: l.minutes, hasVideo: !!l.video_media_id, resources: (l as { resources?: number }).resources ?? 0 })),
+            releaseOn: m.release_on,
+            free: !!m.free,
+            priceMinor: m.price_minor,
+            lessons: m.lessons.map((l) => ({ id: l.id, slug: l.slug, status: l.status, title: enTitle(l.content), type: l.activity ?? l.type, minutes: l.minutes, hasVideo: !!l.video_media_id || !!l.video_ref || !!l.video_url, resources: (l as { resources?: number }).resources ?? 0, preview: !!l.preview })),
           }))}
         />
       ) : (
         <>
           <CourseEditor courseId={id} def={courseDef(instructors)} initial={initial} since={course.updated_at} images={images.map((i) => ({ id: i.id, url: publicMediaUrl(i.storage_key), filename: i.filename, alt: i.alt_en ?? "" }))} />
+          <div className="mt-8">
+            <CoursePrice courseId={id} priceMinor={course.price_minor} currency={course.currency} />
+          </div>
           {canPublish ? (
             <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-6">
               {course.status !== "archived" ? (

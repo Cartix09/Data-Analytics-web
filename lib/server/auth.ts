@@ -10,7 +10,7 @@ import { emailConfigured, sendEmail, senderVerified } from "@/lib/email";
 import { signInEmail } from "@/lib/email-templates";
 import { can, isStaff, type Permission, type Role } from "@/lib/auth/roles";
 import { resolveSiteUrl } from "@/content/site";
-import { isSecureRequest } from "@/lib/secure-request";
+import { isLocalHost, isSecureRequest } from "@/lib/secure-request";
 import { getDict } from "@/lib/i18n";
 import type { Locale } from "@/content/types";
 
@@ -196,8 +196,20 @@ async function issueToken(userId: string, purpose: "signin" | "invite", nextPath
   return token;
 }
 
+/**
+ * Where sign-in links point: the configured site address. Only under `next dev`, opened
+ * at a local address (localhost, 127.0.0.1, the LAN address), the link returns to that
+ * address instead, because the browser keeps the sign-in per address. A production build
+ * never lets the Host header decide where a sign-in link goes.
+ */
+async function linkBase(): Promise<string> {
+  if (process.env.NODE_ENV !== "development") return resolveSiteUrl();
+  const host = (await headers()).get("host") ?? "";
+  return host && isLocalHost(host) ? `http://${host}` : resolveSiteUrl();
+}
+
 /** Staff confirm on the admin's own page, students on the portal's. */
-const linkFor = (token: string, role: Role) => `${resolveSiteUrl()}/${isStaff(role) ? "admin" : "learn"}/verify?token=${encodeURIComponent(token)}`;
+const linkFor = async (token: string, role: Role) => `${await linkBase()}/${isStaff(role) ? "admin" : "learn"}/verify?token=${encodeURIComponent(token)}`;
 
 async function deliverLink(to: string, url: string, kind: "signin" | "invite-staff" | "invite-student", locale: Locale, name?: string) {
   if (!authConfigured()) {
@@ -232,7 +244,7 @@ export async function requestSignInLink(emailInput: string, area: Area, next: st
   const eligible = user && user.status !== "suspended" && (area === "admin" ? isStaff(user.role) : true);
   if (user && eligible) {
     const token = await issueToken(user.id, "signin", next ? safeNext(next, user.role) : null);
-    const res = await deliverLink(email, linkFor(token, user.role), "signin", area === "learn" ? locale : user.locale);
+    const res = await deliverLink(email, await linkFor(token, user.role), "signin", area === "learn" ? locale : user.locale);
     if (!res.ok) console.error("[auth] sign-in email could not be sent");
   }
   return "sent";
@@ -243,7 +255,7 @@ export async function sendInvitation(userId: string): Promise<{ ok: boolean; dev
   const user = await first<{ email: string; name: string; role: Role; locale: Locale }>(`SELECT email, name, role, locale FROM users WHERE id = ?`, userId);
   if (!user) return { ok: false };
   const token = await issueToken(userId, "invite", null);
-  const url = linkFor(token, user.role);
+  const url = await linkFor(token, user.role);
   const res = await deliverLink(user.email, url, isStaff(user.role) ? "invite-staff" : "invite-student", user.locale, user.name);
   // Local development without email only: the admin shows the link to copy.
   return { ok: !!res.ok, devUrl: !authConfigured() && devLinks() ? url : undefined };

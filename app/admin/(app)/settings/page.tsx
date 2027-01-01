@@ -60,7 +60,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings and status" description="Whether each part of the platform is connected and working. Secret values are never shown here." />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Card title="Platform">
             <ul className="divide-y divide-line">

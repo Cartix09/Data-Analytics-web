@@ -46,9 +46,12 @@ const key = (fileId: string, email: string) => `${fileId}|${normEmail(email)}`;
 /**
  * Every (student, Drive file, Google account) the portal's own rules allow
  * today: active student account, active and unexpired enrollment in a
- * published course, a published module that is fully or individually
- * granted, and a published Drive video lesson in it. The same conditions
- * as courseAccess() in lib/server/learning.ts.
+ * published course, a published module whose release date has come, and a
+ * published Drive video lesson in it that the enrollment opens (full
+ * access, the module granted, a free module, or a free preview lesson).
+ * The same conditions as courseAccess() and lessonAccess() in
+ * lib/server/learning.ts. Videos streamed by the website ('stream') are
+ * never shared: students watch them without a Google account.
  */
 export async function desiredGrants() {
   return all<{ user_id: string; file_id: string; google_email: string }>(
@@ -56,10 +59,10 @@ export async function desiredGrants() {
        FROM enrollments e
        JOIN users u ON u.id = e.user_id AND u.role = 'student' AND u.status <> 'suspended'
        JOIN courses c ON c.id = e.course_id AND c.status = 'published'
-       JOIN course_modules m ON m.course_id = c.id AND m.status = 'published'
-       JOIN lessons l ON l.module_id = m.id AND l.status = 'published' AND l.video_provider = 'gdrive' AND l.video_ref IS NOT NULL AND l.video_ref <> ''
-      WHERE e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?)
-        AND (e.full_access = 1 OR EXISTS (SELECT 1 FROM enrollment_modules em WHERE em.enrollment_id = e.id AND em.module_id = m.id))`,
+       JOIN course_modules m ON m.course_id = c.id AND m.status = 'published' AND (m.release_on IS NULL OR m.release_on <= ?1)
+       JOIN lessons l ON l.module_id = m.id AND l.status = 'published' AND l.video_provider = 'gdrive' AND l.video_delivery = 'embed' AND l.video_ref IS NOT NULL AND l.video_ref <> ''
+      WHERE e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?1)
+        AND (e.full_access = 1 OR m.free = 1 OR l.preview = 1 OR EXISTS (SELECT 1 FROM enrollment_modules em WHERE em.enrollment_id = e.id AND em.module_id = m.id))`,
     today()
   );
 }

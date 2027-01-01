@@ -1,12 +1,16 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, FileDown, Link2, Loader2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileDown, Link2, Loader2, Lock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { lessonDef } from "@/lib/cms/course-schema";
 import { validateSection } from "@/lib/cms/validate";
 import { addLessonFile, addLessonLink, moveResource, removeResource, renameResource, saveLesson } from "@/app/admin/actions/courses";
+import { setLessonPreview, setResourceSolution } from "@/app/admin/actions/learning";
+import type { ExerciseData, QuizData } from "@/lib/quiz";
+import { CaptionsCard } from "./CaptionsCard";
+import { ExerciseSolution, QuizBuilder } from "./LessonActivity";
 import { LanguageSwitch, SchemaForm, type LanguageMode } from "../content/SectionEditor";
 import { ActionForm, SubmitButton, UnsavedGuard, type ActionResult } from "../client";
 import { Uploader } from "../Uploader";
@@ -23,6 +27,7 @@ interface Resource {
   media_id: string | null;
   filename: string | null;
   size: number | null;
+  solution: number;
 }
 
 export function LessonEditor({
@@ -32,8 +37,13 @@ export function LessonEditor({
   videoSource,
   privateFiles,
   accept,
+  activity,
+  captions,
 }: {
-  lesson: { id: string; slug: string; type: string; minutes: number | null; videoUrl: string | null; updatedAt: number };
+  lesson: { id: string; slug: string; type: string; minutes: number | null; videoUrl: string | null; updatedAt: number; activity: "quiz" | "exercise" | null; preview: boolean; published: boolean };
+  /** The saved questions of a quiz, or the solution of an exercise. */
+  activity: { quiz: QuizData | null; exercise: ExerciseData | null };
+  captions: { list: { id: string; lang: "en" | "az"; filename: string; size: number }[]; files: { id: string; filename: string; size: number }[]; applies: boolean };
   initial: Record<string, unknown>;
   resources: Resource[];
   videoSource: VideoSourceProps;
@@ -43,11 +53,15 @@ export function LessonEditor({
   const toast = useToast();
   const router = useRouter();
   const [data, setData] = useState(initial);
-  const [meta, setMeta] = useState({ slug: lesson.slug, type: lesson.type, minutes: lesson.minutes?.toString() ?? "", videoUrl: lesson.videoUrl ?? "" });
+  // Quizzes and exercises are written lessons with an activity; the editor shows them as their own types.
+  const savedType = lesson.activity ?? lesson.type;
+  const [meta, setMeta] = useState({ slug: lesson.slug, type: savedType, minutes: lesson.minutes?.toString() ?? "", videoUrl: lesson.videoUrl ?? "" });
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<LanguageMode>("both");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  // Saved straight away: shows the new state at once, and the saved one after the refresh.
+  const [preview, setPreview] = useSynced(lesson.preview);
   const stamp = useRef(lesson.updatedAt);
   const check = validateSection(lessonDef, data, { dashes: false });
 
@@ -81,7 +95,7 @@ export function LessonEditor({
   };
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div>
         <UnsavedGuard dirty={dirty} />
         <div className="sticky top-14 z-20 -mx-4 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 xl:mr-0">
@@ -106,6 +120,8 @@ export function LessonEditor({
                 <select id="lesson-type" value={meta.type} onChange={(e) => setM("type", e.target.value)} className={cn(inputCls, "h-10")}>
                   <option value="video">Video</option>
                   <option value="text">Written lesson</option>
+                  <option value="quiz">Quiz</option>
+                  <option value="exercise">Exercise</option>
                   <option value="download">Download</option>
                   <option value="external">External link</option>
                 </select>
@@ -133,10 +149,36 @@ export function LessonEditor({
               </div>
             ) : meta.type === "video" ? (
               <p className="mt-4 text-[12.5px] text-fg-subtle">Choose the video in the Video panel{dirty ? " (save the lesson first if you just changed its type)" : ""}.</p>
+            ) : meta.type === "quiz" || meta.type === "exercise" ? (
+              <p className="mt-4 text-[12.5px] text-fg-subtle">
+                {meta.type === "quiz" ? "Questions are added below. The lesson text is optional: use it for instructions." : "Write the task in the lesson text below, attach datasets in Materials and add the solution below."}
+                {meta.type !== savedType ? " Save the lesson first to add them." : ""}
+              </p>
             ) : null}
+            <label className="mt-5 flex cursor-pointer items-start gap-2.5 border-t border-line pt-4 text-[13.5px]">
+              <input
+                type="checkbox"
+                checked={preview}
+                disabled={pending}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setPreview(next);
+                  call(async () => {
+                    const r = await setLessonPreview(lesson.id, next);
+                    if (!r.ok) setPreview(!next);
+                    return r;
+                  });
+                }}
+                className="mt-0.5 h-4 w-4 accent-[#0b6f80]"
+              />
+              <span>
+                <span className="font-medium">Free preview</span>
+                <span className="block text-[12.5px] text-fg-subtle">Every enrolled student can open this lesson, also students who do not have this module. Saved straight away.</span>
+              </span>
+            </label>
           </Card>
 
-          <Card title="Text">
+          <Card title={meta.type === "exercise" ? "Task and instructions" : meta.type === "quiz" ? "Introduction (optional)" : "Text"}>
             <div className="space-y-5">
               <SchemaForm
                 fields={lessonDef.fields}
@@ -151,17 +193,21 @@ export function LessonEditor({
               />
             </div>
           </Card>
+
+          {savedType === "quiz" && meta.type === "quiz" ? <QuizBuilder lessonId={lesson.id} initial={activity.quiz ?? { passPercent: 70, reveal: "always", questions: [] }} published={lesson.published} /> : null}
+          {savedType === "exercise" && meta.type === "exercise" ? <ExerciseSolution lessonId={lesson.id} initial={activity.exercise ?? { solution: { en: "", az: "" } }} /> : null}
         </div>
       </div>
 
       <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
         {meta.type === "video" ? <VideoSource {...videoSource} /> : null}
+        {meta.type === "video" && savedType === "video" ? <CaptionsCard lessonId={lesson.id} captions={captions.list} files={captions.files} applies={captions.applies} /> : null}
 
         <Card title="Materials" description="Files and links students can download or open from this lesson.">
           {resources.length ? (
             <ul className="mb-4 space-y-2">
               {resources.map((r, i) => (
-                <ResourceRow key={r.id} r={r} first={i === 0} last={i === resources.length - 1} call={call} />
+                <ResourceRow key={r.id} r={r} first={i === 0} last={i === resources.length - 1} call={call} exercise={savedType === "exercise"} />
               ))}
             </ul>
           ) : (
@@ -195,8 +241,16 @@ export function LessonEditor({
   );
 }
 
-function ResourceRow({ r, first, last, call }: { r: Resource; first: boolean; last: boolean; call: (fn: () => Promise<ActionResult>) => void }) {
+/** Local state that follows the saved value whenever the page refreshes. */
+function useSynced<T>(saved: T) {
+  const [value, setValue] = useState(saved);
+  useEffect(() => setValue(saved), [saved]);
+  return [value, setValue] as const;
+}
+
+function ResourceRow({ r, first, last, call, exercise }: { r: Resource; first: boolean; last: boolean; call: (fn: () => Promise<ActionResult>) => void; exercise: boolean }) {
   const [editing, setEditing] = useState(false);
+  const [solution, setSolution] = useSynced(!!r.solution);
   const [en, setEn] = useState(r.title_en);
   const [az, setAz] = useState(r.title_az ?? "");
   return (
@@ -216,7 +270,27 @@ function ResourceRow({ r, first, last, call }: { r: Resource; first: boolean; la
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mt-0.5 truncate pl-6 text-[12px] text-fg-subtle">{r.kind === "file" ? `${r.filename ?? ""}${r.size ? ` · ${fmtBytes(r.size)}` : ""}` : r.url}</p>
+      <p className="mt-0.5 truncate pl-6 text-[12px] text-fg-subtle">{r.kind === "file" ? `${r.filename ?? ""}${r.size ? `, ${fmtBytes(r.size)}` : ""}` : r.url}</p>
+      {exercise || r.solution ? (
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2 pl-6 text-[12.5px]">
+          <input
+            type="checkbox"
+            checked={solution}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setSolution(next);
+              call(async () => {
+                const res = await setResourceSolution(r.id, next);
+                if (!res.ok) setSolution(!next);
+                return res;
+              });
+            }}
+            className="h-3.5 w-3.5 accent-[#0b6f80]"
+          />
+          <Lock className="h-3 w-3 text-fg-subtle" aria-hidden />
+          Solution file: hidden until the student asks for the solution
+        </label>
+      ) : null}
       {editing ? (
         <div className="mt-2 space-y-2 pl-6">
           <input value={en} onChange={(e) => setEn(e.target.value)} className={cn(inputBase, "block h-8 w-full px-2 text-[13px]")} aria-label="Title in English" />

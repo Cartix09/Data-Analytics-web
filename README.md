@@ -21,6 +21,7 @@ Documentation:
 | [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) | D1, R2, secrets, Workers Builds, deploying, costs and limits |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | backups, restores, incidents, personal data |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | how it is built, data model, auth, access, security, Sanity removal |
+| [`docs/LEARNING-PLATFORM.md`](docs/LEARNING-PLATFORM.md) | the learning portal: player, quizzes, exercises, access rules, video hosting and costs, analytics, what to set up |
 | [`docs/GOOGLE-DRIVE.md`](docs/GOOGLE-DRIVE.md) | course videos in Google Drive: sharing, the optional Drive API setup, limits, hosting options |
 | [`docs/GOOGLE-CALENDAR.md`](docs/GOOGLE-CALENDAR.md) | Alish's steps for the Google Calendar booking page |
 
@@ -37,6 +38,8 @@ pnpm dev                                                # http://localhost:3000
 ```
 
 In `pnpm dev`, sign-in links are printed in the terminal (development only, while email is not configured). Open `/admin`, enter the owner address, and use the printed link.
+
+In `pnpm dev`, a sign-in link returns to the address you requested it from (`localhost`, `127.0.0.1`, the Mac's LAN address or its `.local` name), whatever `SITE_URL` says. A browser keeps one sign-in per address, so to be signed in as a student and as an admin in the same browser, use `http://localhost:3000` for one and `http://127.0.0.1:3000` for the other.
 
 Checks:
 

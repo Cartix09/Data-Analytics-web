@@ -14,7 +14,11 @@ export async function isSecureRequest(): Promise<boolean> {
   if (visitor) return visitor.includes('"https"');
   const proto = h.get("x-forwarded-proto");
   if (proto) return proto.split(",")[0].trim() === "https";
-  const host = (h.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
-  const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local") || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host);
-  return !local;
+  return !isLocalHost(h.get("host") ?? "");
+}
+
+/** A Host header naming this computer or the local network (localhost, 127.0.0.1, a .local name, a private address). */
+export function isLocalHost(hostHeader: string): boolean {
+  const host = hostHeader.replace(/:\d+$/, "").toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local") || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host);
 }
