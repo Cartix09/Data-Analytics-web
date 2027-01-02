@@ -405,7 +405,9 @@ const enc = encodeURIComponent;
  * that has ended. Never removes owner or editor access, nor access that
  * comes from a shared folder; those are reported for manual handling.
  */
-export async function processDriveQueue(limit = 25) {
+// Eight shares and eight removals a run: on the Workers Free plan one request may make 50
+// outside requests and 50 database queries; the rest is done by the next run.
+export async function processDriveQueue(limit = 8) {
   const token = await accessToken();
   if (!token) return { done: 0, failed: 0 };
   let done = 0;

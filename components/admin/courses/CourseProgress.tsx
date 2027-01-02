@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CourseAnalytics, StudentProgress } from "@/lib/server/learning-stats";
 import { STALLED_DAYS } from "@/lib/server/learning-stats";
 import { ActivityChart } from "@/components/learn/ActivityChart";
-import { Badge, Card, EmptyState, relTime, Stat, Table, Td, Th } from "../ui";
+import { Badge, Card, EmptyState, Pagination, relTime, Stat, Table, Td, Th } from "../ui";
 import { cn } from "@/lib/cn";
 
 /**
@@ -36,8 +36,16 @@ function StudentState({ s }: { s: StudentProgress }) {
   return <Badge tone="info">Learning</Badge>;
 }
 
-export function CourseProgress({ data, courseId }: { data: CourseAnalytics; courseId: string }) {
+/** Students per page in the table; the totals above it cover every student. */
+const PAGE_SIZE = 50;
+/** Stalled students listed at once; the count covers all of them. */
+const STALLED_SHOWN = 30;
+
+export function CourseProgress({ data, courseId, page: rawPage = 1 }: { data: CourseAnalytics; courseId: string; page?: number }) {
   const { totals, students, modules, lessons, quizzes, weeks } = data;
+  const pages = Math.max(1, Math.ceil(students.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, Math.floor(rawPage) || 1), pages);
+  const shown = students.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   if (!students.length)
     return (
       <EmptyState
@@ -66,9 +74,9 @@ export function CourseProgress({ data, courseId }: { data: CourseAnalytics; cour
       {stalled.length ? (
         <Card title="Students who may need a nudge" description={`They have lessons left and no activity for ${STALLED_DAYS} days (or never started a week after enrolling). Contact them from their student page.`}>
           <ul className="divide-y divide-line">
-            {stalled.map((s) => (
+            {stalled.slice(0, STALLED_SHOWN).map((s) => (
               <li key={s.userId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
-                <Link href={`/admin/students/${s.userId}`} className="min-w-0 flex-1 truncate text-[14px] font-medium underline-offset-4 hover:underline">
+                <Link href={`/admin/students/${s.userId}`} prefetch={false} className="min-w-0 flex-1 truncate text-[14px] font-medium underline-offset-4 hover:underline">
                   {s.name || s.email}
                 </Link>
                 <Meter value={s.percent} />
@@ -76,6 +84,7 @@ export function CourseProgress({ data, courseId }: { data: CourseAnalytics; cour
               </li>
             ))}
           </ul>
+          {stalled.length > STALLED_SHOWN ? <p className="mt-3 text-[13px] text-fg-muted">And {stalled.length - STALLED_SHOWN} more. The Students table below shows everyone, with their state.</p> : null}
         </Card>
       ) : null}
 
@@ -106,10 +115,10 @@ export function CourseProgress({ data, courseId }: { data: CourseAnalytics; cour
             </tr>
           </thead>
           <tbody>
-            {students.map((s) => (
+            {shown.map((s) => (
               <tr key={s.userId} className={cn(s.enrollmentStatus !== "active" && "text-fg-muted")}>
                 <Td>
-                  <Link href={`/admin/students/${s.userId}`} className="font-medium underline-offset-4 hover:underline">
+                  <Link href={`/admin/students/${s.userId}`} prefetch={false} className="font-medium underline-offset-4 hover:underline">
                     {s.name || s.email}
                   </Link>
                   {s.name ? <span className="block text-[12.5px] text-fg-subtle">{s.email}</span> : null}
@@ -128,6 +137,7 @@ export function CourseProgress({ data, courseId }: { data: CourseAnalytics; cour
             ))}
           </tbody>
         </Table>
+        {pages > 1 ? <Pagination page={page} pageSize={PAGE_SIZE} total={students.length} params={{ tab: "students" }} base={`/admin/courses/${courseId}`} /> : null}
       </Card>
 
       <Card title="Module completion" description="Students with each module open, and how far they are on average." padded={false}>
@@ -180,7 +190,7 @@ export function CourseProgress({ data, courseId }: { data: CourseAnalytics; cour
               .map((l) => (
                 <tr key={l.id}>
                   <Td>
-                    <Link href={`/admin/courses/${courseId}/lessons/${l.id}`} className="font-medium underline-offset-4 hover:underline">
+                    <Link href={`/admin/courses/${courseId}/lessons/${l.id}`} prefetch={false} className="font-medium underline-offset-4 hover:underline">
                       {l.title}
                     </Link>
                     <span className="block text-[12.5px] text-fg-subtle">

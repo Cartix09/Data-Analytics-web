@@ -1,7 +1,7 @@
 import { api } from "@/lib/server/api";
 import { currentUser } from "@/lib/server/auth";
-import { lessonAccess } from "@/lib/server/learning";
-import { getMedia, serveObject } from "@/lib/server/media";
+import { videoAccess } from "@/lib/server/learning";
+import { serveObject } from "@/lib/server/media";
 import { streamDriveFile } from "@/lib/server/drive-api";
 
 /**
@@ -15,7 +15,8 @@ import { streamDriveFile } from "@/lib/server/drive-api";
 export const GET = api(async (req: Request, { params }: { params: Promise<{ lessonId: string }> }) => {
   const user = await currentUser();
   if (!user) return new Response("Not found", { status: 404 });
-  const lesson = await lessonAccess(user, (await params).lessonId);
+  // One query: the access check and the uploaded file (ready, private storage).
+  const lesson = await videoAccess(user, (await params).lessonId);
   if (!lesson || lesson.type !== "video") return new Response("Not found", { status: 404 });
   if (lesson.video_provider === "gdrive") {
     if (lesson.video_delivery !== "stream" || !lesson.video_ref) return new Response("Not found", { status: 404 });
@@ -23,7 +24,7 @@ export const GET = api(async (req: Request, { params }: { params: Promise<{ less
   }
   // Uploads, and lessons saved before video sources existed.
   if (!lesson.video_media_id || (lesson.video_provider !== "r2" && lesson.video_provider !== "none" && lesson.video_provider)) return new Response("Not found", { status: 404 });
-  const m = await getMedia(lesson.video_media_id);
-  if (!m || m.status !== "ready" || m.bucket !== "private") return new Response("Not found", { status: 404 });
-  return serveObject("private", m.storage_key, req, { contentType: m.content_type });
+  const m = lesson.file;
+  if (!m) return new Response("Not found", { status: 404 });
+  return serveObject("private", m.storage_key, req, { contentType: m.content_type, size: m.size });
 });

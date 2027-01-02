@@ -53,7 +53,8 @@ export function NotesPanel({ lessonId, initial, video, t }: { lessonId: string; 
   // Keeps the "Add timestamp" label on the video's current time.
   useEffect(() => {
     if (!video) return;
-    const id = window.setInterval(() => setNow(player()?.time() ?? 0), 1000);
+    // Whole seconds, so a paused video or a hidden tab does not re-render the panel.
+    const id = window.setInterval(() => !document.hidden && setNow(Math.floor(player()?.time() ?? 0)), 1000);
     return () => window.clearInterval(id);
   }, [video]);
 

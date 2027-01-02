@@ -38,7 +38,7 @@ export interface PlayerLabels {
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 /** Share of the video after which the lesson counts as watched. */
 const COMPLETE_AT = 0.9;
-const SAVE_EVERY = 15_000;
+const SAVE_EVERY = 30_000;
 const NEXT_COUNTDOWN = 8;
 const PREFS = "anl-player";
 
@@ -49,6 +49,12 @@ const readPrefs = (): Prefs => {
   } catch {
     return {};
   }
+};
+let prefsTimer: ReturnType<typeof setTimeout> | undefined;
+/** For the volume slider: saved once the thumb rests, not for every step of a drag. */
+const writePrefsSoon = (p: Prefs) => {
+  clearTimeout(prefsTimer);
+  prefsTimer = setTimeout(() => writePrefs(p), 250);
 };
 const writePrefs = (p: Prefs) => {
   try {
@@ -116,6 +122,18 @@ export function LessonPlayer({
 
   const lastSaved = useRef(start);
   const watched = useRef(0);
+  const flashTimer = useRef<number | null>(null);
+  // Dragging the seek bar: seeks at most four times a second (each seek to a part not yet
+  // loaded is a new request for the video), and once more where the drag ends.
+  const scrub = useRef({ active: false, lastSeek: 0, lastInput: 0, pending: null as number | null });
+  const scrubbing = () => scrub.current.active && performance.now() - scrub.current.lastInput < 1000;
+  const endScrub = () => {
+    const sc = scrub.current;
+    if (!sc.active) return;
+    sc.active = false;
+    if (sc.pending !== null && video.current) video.current.currentTime = sc.pending;
+    sc.pending = null;
+  };
   const tick = useRef<number | null>(null);
   const doneRef = useRef(initiallyCompleted);
   const hideTimer = useRef<number | null>(null);
@@ -124,15 +142,24 @@ export function LessonPlayer({
 
   /* ---------------- Saving ---------------- */
 
+  // Saves while playing (every 30 seconds), on pause, at the end, when the page is hidden or
+  // left, and when the player unmounts (going to another lesson in the app). The video element
+  // is passed in by the effect, because React clears the ref before the effect's cleanup runs.
   const save = useCallback(
-    (opts: { keepalive?: boolean; completed?: boolean; force?: boolean } = {}) => {
-      const v = video.current;
+    (opts: { keepalive?: boolean; completed?: boolean; force?: boolean } = {}, el?: HTMLVideoElement | null) => {
+      const v = el ?? video.current;
       if (!v) return;
       const pos = Math.floor(v.currentTime);
       const secs = Math.floor(watched.current);
       if (!opts.force && !opts.completed && secs < 1 && Math.abs(pos - lastSaved.current) < 5) return;
+      const before = lastSaved.current;
       watched.current -= secs;
       lastSaved.current = pos;
+      // A failed save is sent again with the next one.
+      const restore = () => {
+        watched.current += secs;
+        if (lastSaved.current === pos) lastSaved.current = before;
+      };
       void saveProgress(
         {
           lessonId,
@@ -144,9 +171,10 @@ export function LessonPlayer({
         opts.keepalive
       )
         .then((ok) => {
-          if (opts.completed && ok) router.refresh();
+          if (!ok) return restore();
+          if (opts.completed) router.refresh();
         })
-        .catch(() => {});
+        .catch(restore);
     },
     [lessonId, router]
   );
@@ -180,7 +208,7 @@ export function LessonPlayer({
       if (params.get("autoplay") === "1") v.play().catch(() => {});
     };
     const onTime = () => {
-      setTime(v.currentTime);
+      if (!scrubbing()) setTime(v.currentTime);
       if (!v.paused && tick.current !== null) {
         const now = performance.now();
         const d = (now - tick.current) / 1000;
@@ -191,13 +219,14 @@ export function LessonPlayer({
         doneRef.current = true;
         setDone(true);
         setFlash(true);
-        window.setTimeout(() => setFlash(false), 3500);
+        if (flashTimer.current) window.clearTimeout(flashTimer.current);
+        flashTimer.current = window.setTimeout(() => setFlash(false), 3500);
         save({ completed: true });
       }
     };
     // A seek reports its time only once data there has loaded (with preload="metadata", not before
     // playing): show the new position at once, for a resume and for taps on the seek bar.
-    const onSeeking = () => setTime(v.currentTime);
+    const onSeeking = () => !scrubbing() && setTime(v.currentTime);
     const onProgress = () => {
       const b = v.buffered;
       for (let i = 0; i < b.length; i++) if (b.start(i) <= v.currentTime + 0.5 && b.end(i) >= v.currentTime) return setBuffered(b.end(i));
@@ -232,7 +261,8 @@ export function LessonPlayer({
       setMuted(v.muted);
     };
     v.addEventListener("loadedmetadata", onMeta);
-    v.addEventListener("durationchange", () => setDuration(v.duration));
+    const onDuration = () => setDuration(v.duration);
+    v.addEventListener("durationchange", onDuration);
     v.addEventListener("timeupdate", onTime);
     v.addEventListener("seeking", onSeeking);
     v.addEventListener("progress", onProgress);
@@ -261,8 +291,10 @@ export function LessonPlayer({
       },
     });
     return () => {
-      save({ keepalive: true });
+      save({ keepalive: true }, v);
       window.clearInterval(timer);
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
+      v.removeEventListener("durationchange", onDuration);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onLeave);
       registerPlayer(null);
@@ -482,8 +514,9 @@ export function LessonPlayer({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-x-0 z-[5] flex justify-center px-4 transition-[bottom] duration-200 ease-out",
-            showChrome ? "bottom-[5.25rem]" : "bottom-5",
+            // Raised above the controls with a transform (4rem = 5.25rem - 1.25rem), so the move is composited, not laid out every frame.
+            "pointer-events-none absolute inset-x-0 bottom-5 z-[5] flex justify-center px-4 transition-transform duration-200 ease-out",
+            showChrome ? "-translate-y-16" : "translate-y-0",
             full ? "text-[clamp(1.1rem,2.4vw,2rem)]" : "text-[clamp(0.9rem,2.1vw,1.45rem)]"
           )}
         >
@@ -594,10 +627,29 @@ export function LessonPlayer({
             value={Math.min(time, duration || 0)}
             aria-label={t.seek}
             aria-valuetext={`${clock(time)} / ${clock(duration)}`}
+            onPointerDown={() => {
+              scrub.current.active = true;
+              const end = () => {
+                window.removeEventListener("pointerup", end);
+                window.removeEventListener("pointercancel", end);
+                endScrub();
+              };
+              window.addEventListener("pointerup", end);
+              window.addEventListener("pointercancel", end);
+            }}
+            onBlur={endScrub}
             onChange={(e) => {
-              const v = video.current;
-              if (v) v.currentTime = Number(e.target.value);
-              setTime(Number(e.target.value));
+              const s = Number(e.target.value);
+              const sc = scrub.current;
+              const now = performance.now();
+              setTime(s);
+              sc.lastInput = now;
+              if (!sc.active || now - sc.lastSeek >= 250) {
+                const v = video.current;
+                if (v) v.currentTime = s;
+                sc.lastSeek = now;
+                sc.pending = null;
+              } else sc.pending = s;
             }}
           />
         </div>
@@ -633,7 +685,7 @@ export function LessonPlayer({
                   if (!v) return;
                   v.volume = Number(e.target.value);
                   v.muted = v.volume === 0;
-                  writePrefs({ volume: v.volume, muted: v.muted });
+                  writePrefsSoon({ volume: v.volume, muted: v.muted });
                 }}
               />
             </div>

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { canManageCourse, requireStaffPage } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";
-import { curriculum, enTitle, getCourse, instructorOptions, parseJson } from "@/lib/server/courses-admin";
+import { curriculum, enTitle, getCourse as readCourse, instructorOptions, moduleCount, parseJson } from "@/lib/server/courses-admin";
 import { publicImages } from "@/lib/server/content-admin";
 import { publicMediaUrl } from "@/lib/cms/store";
 import { courseDef } from "@/lib/cms/course-schema";
@@ -19,6 +20,9 @@ import { FlashToast } from "@/components/admin/toast";
 import { Badge, LinkButton, PageHeader, statusTone } from "@/components/admin/ui";
 import { cn } from "@/lib/cn";
 
+// Read once for the title and the page in the same request.
+const getCourse = cache(readCourse);
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const c = await getCourse((await params).id);
   return { title: c ? enTitle(c.content) : "Course" };
@@ -26,15 +30,24 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 const FLASH: Record<string, string> = { created: "Course created as a draft.", duplicated: "Copy created as a draft.", "lesson-deleted": "Lesson deleted." };
 
-export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; flash?: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; flash?: string; page?: string }> }) {
   const user = await requireStaffPage("courses.view");
-  const [{ id }, { tab = "details", flash }] = await Promise.all([params, searchParams]);
+  const [{ id }, { tab = "details", flash, page }] = await Promise.all([params, searchParams]);
   const course = await getCourse(id);
   if (!course || !(await canManageCourse(user, id))) notFound();
   const content = parseJson(course.content);
   const title = enTitle(course.content);
   const canSeeStudents = can(user.role, "students.view");
-  const [mods, instructors, images, analytics] = await Promise.all([curriculum(id), instructorOptions(), publicImages(), tab === "students" && canSeeStudents ? courseAnalytics(id) : null]);
+  // Each tab loads only what it shows.
+  const students = tab === "students" && canSeeStudents;
+  const details = !students && tab !== "curriculum";
+  const [mods, count, instructors, images, analytics] = await Promise.all([
+    tab === "curriculum" ? curriculum(id) : [],
+    tab === "curriculum" ? 0 : moduleCount(id),
+    details ? instructorOptions() : [],
+    details ? publicImages() : [],
+    students ? courseAnalytics(id) : null,
+  ]);
   const canPublish = can(user.role, "courses.publish") && user.role !== "instructor";
   const initial = {
     content,
@@ -53,7 +66,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   };
   const tabs = [
     { key: "details", label: "Details and course page" },
-    { key: "curriculum", label: `Modules and lessons (${mods.length})` },
+    { key: "curriculum", label: `Modules and lessons (${tab === "curriculum" ? mods.length : count})` },
     ...(canSeeStudents ? [{ key: "students", label: "Students and progress" }] : []),
   ];
   return (
@@ -113,7 +126,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
         ))}
       </div>
       {tab === "students" && analytics ? (
-        <CourseProgress data={analytics} courseId={id} />
+        <CourseProgress data={analytics} courseId={id} page={Number(page) || 1} />
       ) : tab === "curriculum" ? (
         <CurriculumEditor
           courseId={id}

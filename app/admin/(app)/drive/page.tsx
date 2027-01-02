@@ -47,8 +47,14 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
     ),
     driveApiStatus(),
   ]);
-  const toShare = group(queue.filter((r) => r.state === "pending"));
-  const toRemove = group(queue.filter((r) => r.state === "revoke_pending"));
+  // Long lists show the first accounts; the totals above count everything.
+  const SHOWN = 60;
+  const shareGroups = group(queue.filter((r) => r.state === "pending"));
+  const removeGroups = group(queue.filter((r) => r.state === "revoke_pending"));
+  const toShare = shareGroups.slice(0, SHOWN);
+  const toRemove = removeGroups.slice(0, SHOWN);
+  const moreNote = (shown: number, total: number) =>
+    total > shown ? <p className="border-t border-line px-5 py-3 text-[13px] text-fg-muted sm:px-6">Showing the first {shown} of {total} items. Record these and the next ones appear.</p> : null;
 
   return (
     <>
@@ -112,7 +118,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
                           {[...g.students.entries()].map(([id, name], i) => (
                             <span key={id}>
                               {i ? ", " : ""}
-                              <Link href={`/admin/students/${id}`} className="hover:underline">
+                              <Link href={`/admin/students/${id}`} prefetch={false} className="hover:underline">
                                 {name}
                               </Link>
                             </span>
@@ -140,6 +146,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
             ) : (
               <EmptyState icon={<CheckCircle2 className="h-5 w-5" />} title="Nothing to share" body="Every student with access to a Drive video has been given viewer access." />
             )}
+            {toShare.length ? moreNote(toShare.reduce((n, g) => n + g.files.size, 0), counts.pending) : null}
           </Card>
 
           <Card title="To remove in Drive" description="Access that has ended: the enrollment expired, was paused or revoked, the module was removed, or the student changed Google account. Remove the person from the file's sharing, then record it." padded={false}>
@@ -166,6 +173,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
             ) : (
               <EmptyState icon={<CheckCircle2 className="h-5 w-5" />} title="Nothing to remove" body="No one has Drive access they should no longer have." />
             )}
+            {toRemove.length ? moreNote(toRemove.reduce((n, g) => n + g.files.size, 0), counts.revoke) : null}
           </Card>
         </div>
 

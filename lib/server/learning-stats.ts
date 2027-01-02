@@ -97,6 +97,14 @@ export async function studentNotes(userId: string, courses: PortalCourse[]): Pro
   return rows.filter((r) => open.has(r.lesson_id)).map((r) => ({ lessonId: r.lesson_id, ...open.get(r.lesson_id)!, body: r.body, updatedAt: r.updated_at }));
 }
 
+/** How many notes the dashboard counts: the same lessons as studentNotes, without reading the notes themselves. */
+export async function studentNoteCount(userId: string, courses: PortalCourse[]): Promise<number> {
+  const open = new Set<string>();
+  for (const c of courses) for (const m of c.modules) for (const l of m.lessons) if (l.open) open.add(l.id);
+  const rows = await all<{ lesson_id: string }>(`SELECT lesson_id FROM lesson_notes WHERE user_id = ? ORDER BY updated_at DESC LIMIT 500`, userId);
+  return rows.reduce((n, r) => n + (open.has(r.lesson_id) ? 1 : 0), 0);
+}
+
 /* ------------------------------------------------------------------ */
 /* Course analytics (staff)                                            */
 /* ------------------------------------------------------------------ */
@@ -168,68 +176,110 @@ export interface CourseAnalytics {
   totals: { enrolled: number; active7: number; averagePercent: number; stalled: number; completedCourse: number; minutes: number };
 }
 
+/**
+ * The totals are grouped in SQL, so the Worker handles one row per student
+ * and module (not one per lesson watched): a course with a thousand
+ * students and hundreds of lessons stays well inside the CPU limit.
+ */
 export async function courseAnalytics(courseId: string, locale: Locale = "en"): Promise<CourseAnalytics> {
   const now = Date.now();
   const todayKey = today();
   const weeksBack = 12;
-  const [enrollments, grants, modules, lessons, progress, attempts, days] = await Promise.all([
+  const since = dayKey(now - weeksBack * 7 * DAY);
+  const inCourse = `JOIN lessons l ON l.id = x.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN users u ON u.id = x.user_id WHERE m.course_id = ? AND u.role = 'student'`;
+  const [enrollments, grants, modules, lessons, byModule, byLesson, quizBest, quizQuestions, minutesRows, weekRowsRaw] = await Promise.all([
     all<{ id: string; user_id: string; status: "active" | "suspended" | "revoked"; full_access: number; expires_on: string | null; created_at: number; name: string; email: string }>(
       `SELECT e.id, e.user_id, e.status, e.full_access, e.expires_on, e.created_at, u.name, u.email FROM enrollments e JOIN users u ON u.id = e.user_id WHERE e.course_id = ? AND u.role = 'student' ORDER BY u.name, u.email`,
       courseId
     ),
     all<{ enrollment_id: string; module_id: string }>(`SELECT em.enrollment_id, em.module_id FROM enrollment_modules em JOIN enrollments e ON e.id = em.enrollment_id WHERE e.course_id = ?`, courseId),
     all<{ id: string; position: number; status: string; content: string; release_on: string | null; free: number }>(`SELECT id, position, status, content, release_on, free FROM course_modules WHERE course_id = ? AND status <> 'archived' ORDER BY position`, courseId),
-    all<{ id: string; module_id: string; status: string; type: string; activity: string | null; content: string; activity_data: string | null; preview: number }>(
-      `SELECT l.id, l.module_id, l.status, l.type, l.activity, l.content, l.activity_data, l.preview FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id = ? AND l.status <> 'archived' ORDER BY m.position, l.position`,
+    all<{ id: string; module_id: string; status: string; type: string; activity: string | null; title_json: string | null; activity_data: string | null; preview: number }>(
+      `SELECT l.id, l.module_id, l.status, l.type, l.activity, CASE WHEN json_valid(l.content) THEN json_extract(l.content, '$.title') END AS title_json, CASE WHEN l.activity = 'quiz' THEN l.activity_data END AS activity_data, l.preview
+         FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id = ? AND l.status <> 'archived' ORDER BY m.position, l.position`,
       courseId
     ),
-    all<{ user_id: string; lesson_id: string; completed_at: number | null; position_seconds: number; duration_seconds: number | null; watched_seconds: number; updated_at: number }>(
-      `SELECT p.user_id, p.lesson_id, p.completed_at, p.position_seconds, p.duration_seconds, p.watched_seconds, p.updated_at
-         FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN users u ON u.id = p.user_id
-        WHERE m.course_id = ? AND u.role = 'student'`,
+    // Per student and module: published lessons completed, and the latest activity on any lesson not archived.
+    all<{ user_id: string; module_id: string; done: number; last: number | null }>(
+      `SELECT x.user_id, l.module_id, SUM(CASE WHEN l.status = 'published' AND x.completed_at IS NOT NULL THEN 1 ELSE 0 END) AS done, MAX(CASE WHEN l.status <> 'archived' THEN x.updated_at END) AS last
+         FROM lesson_progress x ${inCourse} GROUP BY x.user_id, l.module_id`,
       courseId
     ),
-    all<{ user_id: string; lesson_id: string; score: number; total: number; passed: number; answers: string; created_at: number }>(
-      `SELECT a.user_id, a.lesson_id, a.score, a.total, a.passed, a.answers, a.created_at
-         FROM quiz_attempts a JOIN lessons l ON l.id = a.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN users u ON u.id = a.user_id
-        WHERE m.course_id = ? AND u.role = 'student' ORDER BY a.created_at DESC LIMIT 3000`,
+    // Per lesson: students who started and completed it, watched time, and how far videos got.
+    all<{ lesson_id: string; started: number; completed: number; watched: number; reach: number | null; reach_n: number }>(
+      `SELECT x.lesson_id, COUNT(*) AS started, SUM(CASE WHEN x.completed_at IS NOT NULL THEN 1 ELSE 0 END) AS completed, SUM(x.watched_seconds) AS watched,
+              SUM(CASE WHEN x.duration_seconds > 0 THEN MIN(1.0, (CASE WHEN x.completed_at IS NOT NULL THEN x.duration_seconds ELSE x.position_seconds END) * 1.0 / x.duration_seconds) END) AS reach,
+              SUM(CASE WHEN x.duration_seconds > 0 THEN 1 ELSE 0 END) AS reach_n
+         FROM lesson_progress x ${inCourse} GROUP BY x.lesson_id`,
       courseId
     ),
-    all<{ user_id: string; day: string; seconds: number; completed: number }>(`SELECT user_id, day, seconds, completed FROM study_days WHERE course_id = ? AND day >= ?`, courseId, dayKey(now - weeksBack * 7 * DAY)),
+    // Each student's best result per quiz, and whether any attempt passed.
+    all<{ user_id: string; lesson_id: string; best: number; passed: number; attempts: number }>(
+      `SELECT x.user_id, x.lesson_id, MAX(CASE WHEN x.total > 0 THEN x.score * 1.0 / x.total ELSE 0 END) AS best, MAX(x.passed) AS passed, COUNT(*) AS attempts
+         FROM quiz_attempts x ${inCourse} GROUP BY x.user_id, x.lesson_id`,
+      courseId
+    ),
+    // Answers per question, for the question answered wrongly most often.
+    all<{ lesson_id: string; qid: string | null; n: number; ok: number }>(
+      `SELECT x.lesson_id, json_extract(r.value, '$.id') AS qid, COUNT(*) AS n, SUM(CASE WHEN json_extract(r.value, '$.correct') THEN 1 ELSE 0 END) AS ok
+         FROM quiz_attempts x JOIN lessons l ON l.id = x.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN users u ON u.id = x.user_id,
+              json_each(CASE WHEN json_valid(x.answers) THEN x.answers ELSE '{}' END, '$.result.results') r
+        WHERE m.course_id = ? AND u.role = 'student' GROUP BY x.lesson_id, qid`,
+      courseId
+    ),
+    all<{ user_id: string; seconds: number }>(`SELECT user_id, SUM(seconds) AS seconds FROM study_days WHERE course_id = ? AND day >= ? GROUP BY user_id`, courseId, since),
+    // Weeks start on Monday (UTC).
+    all<{ week: string; active: number; seconds: number }>(
+      `SELECT date(day, '-6 days', 'weekday 1') AS week, COUNT(DISTINCT user_id) AS active, SUM(seconds) AS seconds FROM study_days WHERE course_id = ? AND day >= ? AND (seconds > 0 OR completed > 0) GROUP BY week`,
+      courseId,
+      since
+    ),
   ]);
 
   const released = (m: { release_on: string | null }) => !m.release_on || m.release_on <= todayKey;
   const liveModules = modules.filter((m) => m.status === "published" && released(m));
   const liveLessons = lessons.filter((l) => l.status === "published");
   const lessonsByModule = new Map<string, typeof liveLessons>();
-  for (const l of liveLessons) lessonsByModule.set(l.module_id, [...(lessonsByModule.get(l.module_id) ?? []), l]);
+  for (const l of liveLessons) {
+    const list = lessonsByModule.get(l.module_id);
+    if (list) list.push(l);
+    else lessonsByModule.set(l.module_id, [l]);
+  }
   const grantsBy = new Map<string, Set<string>>();
   for (const g of grants) grantsBy.set(g.enrollment_id, (grantsBy.get(g.enrollment_id) ?? new Set()).add(g.module_id));
-  const prog = new Map<string, (typeof progress)[number]>();
-  for (const p of progress) prog.set(`${p.user_id}|${p.lesson_id}`, p);
-  const minutesBy = new Map<string, number>();
-  for (const d of days) minutesBy.set(d.user_id, (minutesBy.get(d.user_id) ?? 0) + d.seconds / 60);
+  const doneBy = new Map<string, Map<string, number>>();
+  const lastBy = new Map<string, number>();
+  for (const r of byModule) {
+    const per = doneBy.get(r.user_id) ?? new Map<string, number>();
+    per.set(r.module_id, r.done);
+    doneBy.set(r.user_id, per);
+    if (r.last !== null && r.last > (lastBy.get(r.user_id) ?? -1)) lastBy.set(r.user_id, r.last);
+  }
+  const minutesBy = new Map(minutesRows.map((r) => [r.user_id, r.seconds / 60]));
+  const quizBy = new Map<string, number[]>();
+  for (const q of quizBest) {
+    const list = quizBy.get(q.user_id);
+    if (list) list.push(q.best);
+    else quizBy.set(q.user_id, [q.best]);
+  }
 
-  // Which lessons each student can open now: open modules' lessons, and free previews.
-  const openFor = new Map<string, { modules: Set<string>; lessons: Set<string> }>();
+  // Which modules each student can open now; lessons open with them, and free previews.
+  const openFor = new Map<string, Set<string>>();
   const students: StudentProgress[] = enrollments.map((e) => {
     const expired = !!e.expires_on && e.expires_on < todayKey;
     const live = e.status === "active" && !expired;
     const mods = new Set(live ? liveModules.filter((m) => e.full_access || m.free || grantsBy.get(e.id)?.has(m.id)).map((m) => m.id) : []);
-    const ls = new Set<string>();
-    if (live) for (const m of liveModules) for (const l of lessonsByModule.get(m.id) ?? []) if (mods.has(m.id) || l.preview) ls.add(l.id);
-    openFor.set(e.user_id, { modules: mods, lessons: ls });
-    const counted = [...mods].flatMap((m) => (lessonsByModule.get(m) ?? []).map((l) => l.id));
-    const completed = counted.filter((id) => prog.get(`${e.user_id}|${id}`)?.completed_at).length;
-    let last: number | null = null;
-    for (const l of lessons) {
-      const p = prog.get(`${e.user_id}|${l.id}`);
-      if (p && (last === null || p.updated_at > last)) last = p.updated_at;
+    openFor.set(e.user_id, mods);
+    let counted = 0;
+    let completed = 0;
+    const done = doneBy.get(e.user_id);
+    for (const m of mods) {
+      counted += lessonsByModule.get(m)?.length ?? 0;
+      completed += done?.get(m) ?? 0;
     }
-    const mine = attempts.filter((a) => a.user_id === e.user_id);
-    const best = new Map<string, number>();
-    for (const a of mine) best.set(a.lesson_id, Math.max(best.get(a.lesson_id) ?? 0, a.total ? a.score / a.total : 0));
-    const percent = counted.length ? Math.round((completed / counted.length) * 100) : 0;
+    const last = lastBy.get(e.user_id) ?? null;
+    const best = quizBy.get(e.user_id) ?? [];
+    const percent = counted ? Math.round((completed / counted) * 100) : 0;
     const quiet = last === null ? now - e.created_at > 7 * DAY : now - last > STALLED_DAYS * DAY;
     return {
       userId: e.user_id,
@@ -239,22 +289,25 @@ export async function courseAnalytics(courseId: string, locale: Locale = "en"): 
       expired,
       fullAccess: !!e.full_access,
       modules: mods.size,
-      lessons: counted.length,
+      lessons: counted,
       completed,
       percent,
       lastActive: last,
       minutes: Math.round(minutesBy.get(e.user_id) ?? 0),
-      quizAverage: best.size ? Math.round(([...best.values()].reduce((s, v) => s + v, 0) / best.size) * 100) : null,
-      stalled: live && counted.length > 0 && completed < counted.length && quiet,
+      quizAverage: best.length ? Math.round((best.reduce((s, v) => s + v, 0) / best.length) * 100) : null,
+      stalled: live && counted > 0 && completed < counted && quiet,
       enrolledAt: e.created_at,
     };
   });
   const liveStudents = students.filter((s) => s.enrollmentStatus === "active" && !s.expired);
 
+  const liveIds = new Set(liveModules.map((m) => m.id));
+  const withAccessBy = new Map<string, number>();
   const moduleStats: ModuleStat[] = modules.map((m) => {
     const ls = lessonsByModule.get(m.id) ?? [];
-    const withAccess = liveStudents.filter((s) => openFor.get(s.userId)?.modules.has(m.id));
-    const pct = withAccess.map((s) => (ls.length ? ls.filter((l) => prog.get(`${s.userId}|${l.id}`)?.completed_at).length / ls.length : 0));
+    const withAccess = liveStudents.filter((s) => openFor.get(s.userId)?.has(m.id));
+    withAccessBy.set(m.id, withAccess.length);
+    const pct = withAccess.map((s) => (ls.length ? (doneBy.get(s.userId)?.get(m.id) ?? 0) / ls.length : 0));
     return {
       id: m.id,
       title: tr(parse<{ title?: L<string> }>(m.content).title, locale) || "Untitled module",
@@ -269,46 +322,36 @@ export async function courseAnalytics(courseId: string, locale: Locale = "en"): 
     };
   });
 
+  const lessonRows = new Map(byLesson.map((r) => [r.lesson_id, r]));
   const lessonStats: LessonStat[] = lessons.map((l) => {
-    const eligible = liveStudents.filter((s) => openFor.get(s.userId)?.lessons.has(l.id));
-    const rows = progress.filter((p) => p.lesson_id === l.id);
+    // Open to a student: a published lesson of a live module they have open, or a free preview in a live module.
+    const eligible = l.status !== "published" || !liveIds.has(l.module_id) ? 0 : l.preview ? liveStudents.length : (withAccessBy.get(l.module_id) ?? 0);
+    const r = lessonRows.get(l.id);
     const video = l.type === "video" && !l.activity;
-    const watched = video ? rows.filter((p) => p.duration_seconds).map((p) => Math.min(1, (p.completed_at ? p.duration_seconds! : p.position_seconds) / p.duration_seconds!)) : [];
     return {
       id: l.id,
       moduleId: l.module_id,
-      title: tr(parse<{ title?: L<string> }>(l.content).title, locale) || "Untitled lesson",
+      title: tr(parse<L<string>>(l.title_json), locale) || "Untitled lesson",
       kind: l.activity ?? l.type,
       status: l.status,
-      eligible: eligible.length,
-      started: rows.length,
-      completed: rows.filter((p) => p.completed_at).length,
-      averageWatched: watched.length ? Math.round((watched.reduce((s, v) => s + v, 0) / watched.length) * 100) : null,
-      watchedMinutes: Math.round(rows.reduce((s, p) => s + p.watched_seconds, 0) / 60),
+      eligible,
+      started: r?.started ?? 0,
+      completed: r?.completed ?? 0,
+      averageWatched: video && r?.reach_n ? Math.round(((r.reach ?? 0) / r.reach_n) * 100) : null,
+      watchedMinutes: Math.round((r?.watched ?? 0) / 60),
     };
   });
 
+  const quizRows = new Map<string, typeof quizBest>();
+  for (const q of quizBest) quizRows.set(q.lesson_id, [...(quizRows.get(q.lesson_id) ?? []), q]);
+  const questionRows = new Map<string, typeof quizQuestions>();
+  for (const q of quizQuestions) questionRows.set(q.lesson_id, [...(questionRows.get(q.lesson_id) ?? []), q]);
   const quizzes: QuizStat[] = lessons
     .filter((l) => l.activity === "quiz")
     .map((l) => {
-      const mine = attempts.filter((a) => a.lesson_id === l.id);
-      const best = new Map<string, { score: number; total: number; passed: boolean }>();
-      for (const a of mine) {
-        const b = best.get(a.user_id);
-        if (!b || a.score > b.score) best.set(a.user_id, { score: a.score, total: a.total, passed: !!a.passed || !!b?.passed });
-        else if (a.passed) b.passed = true;
-      }
+      const best = quizRows.get(l.id) ?? [];
+      const right = new Map((questionRows.get(l.id) ?? []).filter((q) => q.qid).map((q) => [q.qid!, q]));
       const quiz = parseQuiz(l.activity_data);
-      const right = new Map<string, { ok: number; n: number }>();
-      for (const a of mine) {
-        const res = parse<{ result?: { results?: { id: string; correct: boolean }[] } }>(a.answers).result?.results ?? [];
-        for (const r of res) {
-          const x = right.get(r.id) ?? { ok: 0, n: 0 };
-          x.n++;
-          if (r.correct) x.ok++;
-          right.set(r.id, x);
-        }
-      }
       let hardest: QuizStat["hardest"] = null;
       for (const q of quiz.questions) {
         const x = right.get(q.id);
@@ -316,14 +359,13 @@ export async function courseAnalytics(courseId: string, locale: Locale = "en"): 
         const share = Math.round((x.ok / x.n) * 100);
         if (!hardest || share < hardest.correct) hardest = { prompt: tr(q.prompt, locale), correct: share };
       }
-      const bests = [...best.values()];
       return {
         lessonId: l.id,
-        title: tr(parse<{ title?: L<string> }>(l.content).title, locale) || "Untitled quiz",
-        attempts: mine.length,
-        students: best.size,
-        passed: bests.filter((b) => b.passed).length,
-        averageBest: bests.length ? Math.round((bests.reduce((s, b) => s + (b.total ? b.score / b.total : 0), 0) / bests.length) * 100) : 0,
+        title: tr(parse<L<string>>(l.title_json), locale) || "Untitled quiz",
+        attempts: best.reduce((s, b) => s + b.attempts, 0),
+        students: best.length,
+        passed: best.filter((b) => b.passed).length,
+        averageBest: best.length ? Math.round((best.reduce((s, b) => s + b.best, 0) / best.length) * 100) : 0,
         hardest: hardest && hardest.correct < 100 ? hardest : null,
       };
     });
@@ -333,11 +375,10 @@ export async function courseAnalytics(courseId: string, locale: Locale = "en"): 
     const t = new Date(`${d}T00:00:00Z`);
     return dayKey(t.getTime() - ((t.getUTCDay() + 6) % 7) * DAY);
   };
+  const byWeek = new Map(weekRowsRaw.map((w) => [w.week, w]));
   const weeks = Array.from({ length: weeksBack }, (_, i) => monday(dayKey(now - (weeksBack - 1 - i) * 7 * DAY)));
-  const weekRows = weeks.map((w) => {
-    const inWeek = days.filter((d) => monday(d.day) === w && (d.seconds > 0 || d.completed > 0));
-    return { week: w, active: new Set(inWeek.map((d) => d.user_id)).size, minutes: Math.round(inWeek.reduce((s, d) => s + d.seconds, 0) / 60) };
-  });
+  const weekRows = weeks.map((w) => ({ week: w, active: byWeek.get(w)?.active ?? 0, minutes: Math.round((byWeek.get(w)?.seconds ?? 0) / 60) }));
+  const totalSeconds = minutesRows.reduce((s, r) => s + r.seconds, 0);
 
   return {
     students,
@@ -351,7 +392,7 @@ export async function courseAnalytics(courseId: string, locale: Locale = "en"): 
       averagePercent: liveStudents.length ? Math.round(liveStudents.reduce((s, x) => s + x.percent, 0) / liveStudents.length) : 0,
       stalled: liveStudents.filter((s) => s.stalled).length,
       completedCourse: liveStudents.filter((s) => s.lessons > 0 && s.completed >= s.lessons).length,
-      minutes: Math.round(days.reduce((s, d) => s + d.seconds, 0) / 60),
+      minutes: Math.round(totalSeconds / 60),
     },
   };
 }

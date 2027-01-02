@@ -25,8 +25,13 @@
  * the Next.js navigation headers.
  *
  * Enrolment changes bump the content version as well (the bootcamp's places
- * left). Pages expire after an hour anyway (the footer year); the bootcamp
- * pages after a minute, because their offer prices change on set dates.
+ * left). Pages are fresh for an hour (the footer year); the bootcamp pages
+ * for a minute, because their offer prices change on set dates. After that,
+ * for up to a day, a website page's stored copy is still served at once
+ * while a fresh one renders in the background (stale-while-revalidate): on
+ * a quiet site most visits used to find the hour had passed and waited for
+ * a full render. Only the time passing can make such a copy out of date
+ * (every edit changes the key), and the bootcamp pages are never served stale.
  * If anything here fails, the request is rendered as if there were no cache.
  */
 import { LOCALE_COOKIE, isLocale } from "../lib/locale";
@@ -52,6 +57,11 @@ const FILE = /^\/(sitemap\.xml|robots\.txt)$/;
 const MEDIA = /^\/media\/img\/[0-9]{4}-[0-9]{2}\/[A-Za-z0-9_-]+\.[a-z0-9]+$/;
 
 export const TTL: Record<Kind, number> = { page: 3600, bootcamp: 60, file: 3600, media: 86400 };
+/** How long after TTL a stored copy may still be served while a fresh one renders (0: never). */
+export const STALE: Record<Kind, number> = { page: 86400, bootcamp: 0, file: 86400, media: 0 };
+const FRESH_UNTIL = "x-anl-fresh-until";
+/** Copies this Worker instance is already rendering again, so a burst of visits starts one render. */
+const refreshing = new Set<string>();
 
 /** Ad and analytics parameters: no page reads them, so they are left out of the key. */
 const TRACKING = /^(utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|dclid|msclkid|igshid|ttclid|twclid|li_fat_id|mc_cid|mc_eid|yclid|srsltid|_ga|_gl)$/i;
@@ -132,27 +142,29 @@ function storable(res: Response, kind: Kind): boolean {
   return CONTENT_TYPES[kind].test(res.headers.get("content-type") ?? "");
 }
 
-/** The stored copy: cacheable for `ttl` seconds, with the browser-facing headers kept aside. */
-function forStorage(res: Response, body: ArrayBuffer, ttl: number): Response {
+/** The stored copy: fresh for TTL seconds and kept STALE seconds more, with the browser-facing headers kept aside. */
+function forStorage(res: Response, body: ArrayBuffer, kind: Kind): Response {
   const h = new Headers(res.headers);
   h.set("x-anl-cc", res.headers.get("cache-control") ?? "");
   h.set("x-anl-vary", res.headers.get("vary") ?? "");
   h.delete("vary");
-  h.set("cache-control", `public, max-age=${ttl}`);
+  h.set("cache-control", `public, max-age=${TTL[kind] + STALE[kind]}`);
+  h.set(FRESH_UNTIL, String(Date.now() + TTL[kind] * 1000));
   return new Response(body, { status: 200, headers: h });
 }
 
 /** What the browser gets back from a stored copy: the headers the page was rendered with. */
-function fromStorage(hit: Response): Response {
+function fromStorage(hit: Response, state: "HIT" | "STALE" = "HIT"): Response {
   const h = new Headers(hit.headers);
   const cc = h.get("x-anl-cc");
   const vary = h.get("x-anl-vary");
+  h.delete(FRESH_UNTIL);
   h.delete("x-anl-cc");
   h.delete("x-anl-vary");
   if (cc) h.set("cache-control", cc);
   else h.delete("cache-control");
   if (vary) h.set("vary", vary);
-  h.set("x-anl-cache", "HIT");
+  h.set("x-anl-cache", state);
   return new Response(hit.body, { status: hit.status, headers: h });
 }
 
@@ -184,7 +196,22 @@ export async function withEdgeCache(request: Request, env: CacheEnv, ctx: Execut
     if (version === null) return render();
     key = await cacheKey(request, url, kind, build, version);
     const hit = await cache.match(key);
-    if (hit) return fromStorage(hit);
+    if (hit) {
+      const freshUntil = Number(hit.headers.get(FRESH_UNTIL) ?? 0);
+      if (!freshUntil || Date.now() < freshUntil || !STALE[kind]) return fromStorage(hit);
+      // Past its hour: served now, and rendered again once in the background for the next visit.
+      if (!refreshing.has(key.url)) {
+        refreshing.add(key.url);
+        const again = key;
+        ctx.waitUntil(
+          render()
+            .then((res) => (storable(res, kind) ? store(cache, again, res, kind, request, url) : res.body?.cancel()))
+            .catch((e) => console.error("[edge-cache] refresh failed:", (e as Error).message))
+            .finally(() => refreshing.delete(again.url))
+        );
+      }
+      return fromStorage(hit, "STALE");
+    }
   } catch (e) {
     console.error("[edge-cache] lookup failed; rendering instead:", (e as Error).message);
     return render();
@@ -192,25 +219,25 @@ export async function withEdgeCache(request: Request, env: CacheEnv, ctx: Execut
 
   const res = await render();
   if (!storable(res, kind)) return marked(res, "SKIP");
-  const copy = res.clone();
-  const locale = localeOf(request, url);
-  ctx.waitUntil(
-    (async () => {
-      try {
-        const body = await copy.arrayBuffer();
-        if (/^text\/html/.test(copy.headers.get("content-type") ?? "")) {
-          // Defence in depth: the page must be in the language of its key.
-          const head = new TextDecoder().decode(body.slice(0, 4096));
-          if (!new RegExp(`<html[^>]*\\slang="${locale}"`).test(head)) {
-            console.error(`[edge-cache] not stored: ${url.pathname} did not render in "${locale}"`);
-            return;
-          }
-        }
-        await cache.put(key, forStorage(copy, body, TTL[kind]));
-      } catch (e) {
-        console.error("[edge-cache] store failed:", (e as Error).message);
-      }
-    })()
-  );
+  ctx.waitUntil(store(cache, key, res.clone(), kind, request, url));
   return marked(res, "MISS");
+}
+
+/** Stores a rendered answer under `key`. Never throws. */
+async function store(cache: Cache, key: Request, copy: Response, kind: Kind, request: Request, url: URL): Promise<void> {
+  try {
+    const body = await copy.arrayBuffer();
+    if (/^text\/html/.test(copy.headers.get("content-type") ?? "")) {
+      // Defence in depth: the page must be in the language of its key.
+      const locale = localeOf(request, url);
+      const head = new TextDecoder().decode(body.slice(0, 4096));
+      if (!new RegExp(`<html[^>]*\\slang="${locale}"`).test(head)) {
+        console.error(`[edge-cache] not stored: ${url.pathname} did not render in "${locale}"`);
+        return;
+      }
+    }
+    await cache.put(key, forStorage(copy, body, kind));
+  } catch (e) {
+    console.error("[edge-cache] store failed:", (e as Error).message);
+  }
 }

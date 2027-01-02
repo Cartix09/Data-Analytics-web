@@ -19,6 +19,12 @@ export async function saveProgress(body: { lessonId: string; completed?: boolean
 export function MarkComplete({ lessonId, done: initial, label, doneLabel, savingLabel, errorLabel }: { lessonId: string; done: boolean; label: string; doneLabel: string; savingLabel: string; errorLabel: string }) {
   const [done, setDone] = useState(initial);
   const [error, setError] = useState(false);
+  // The player can complete the lesson too (then the page refreshes): follow the saved state.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setDone(initial);
+  }
   const [pending, start] = useTransition();
   const router = useRouter();
   const toggle = () =>

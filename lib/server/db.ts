@@ -64,6 +64,30 @@ export async function batch(statements: D1PreparedStatement[]): Promise<D1Result
   return db().batch(statements);
 }
 
+/**
+ * SQL that reads only the title of a stored JSON content column, as
+ * {"title": ...}. Lists and labels need nothing else, and a lesson's content
+ * holds its whole written text in two languages.
+ */
+export const titleOnly = (col: string) => `CASE WHEN json_valid(${col}) THEN json_object('title', json_extract(${col}, '$.title')) ELSE '{}' END`;
+
+/**
+ * A LIKE pattern matching text that contains q, with %, _ and \ escaped
+ * (use with ESCAPE '\\'). D1 refuses LIKE patterns over 50 bytes, so a long
+ * search keeps its first characters (the results then include everything
+ * that starts the same way) instead of failing the whole page.
+ */
+export function likeParam(q: string) {
+  const enc = new TextEncoder();
+  let body = "";
+  for (const ch of q) {
+    const next = body + (ch === "\\" || ch === "%" || ch === "_" ? `\\${ch}` : ch);
+    if (enc.encode(next).length > 48) break;
+    body = next;
+  }
+  return `%${body}%`;
+}
+
 /** Builds "?, ?, ?" for an IN list. */
 export const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 

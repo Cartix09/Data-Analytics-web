@@ -8,10 +8,10 @@ export const PUT = api(async (req: Request, { params }: { params: Promise<{ id: 
   assertSameOrigin(req);
   const user = await requirePermission("media.manage");
   const { id, n } = await params;
-  await assertOwnUpload(id, user.id);
+  const upload = await assertOwnUpload(id, user.id);
   if (Number(req.headers.get("content-length") ?? 0) > PART_SIZE) throw new UploadError("Part too large.");
   const body = await req.arrayBuffer();
   if (body.byteLength > PART_SIZE) throw new UploadError("Part too large.");
-  const res = await uploadPart(id, Number(n), body);
+  const res = await uploadPart(id, Number(n), body, upload);
   return NextResponse.json({ ok: true, ...res });
 });

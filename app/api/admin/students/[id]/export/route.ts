@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertNotCrossSite, requirePermission } from "@/lib/server/auth";
 import { api } from "@/lib/server/api";
-import { all, first } from "@/lib/server/db";
+import { all, first, titleOnly } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { enTitle } from "@/lib/server/courses-admin";
 
@@ -16,12 +16,12 @@ export const GET = api(async (req: Request, { params }: { params: Promise<{ id: 
   if (!profile) return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
   const [enrollments, modules, events, progress, payments, notes, sessions, driveAccess, applications] = await Promise.all([
     all<{ id: string; course: string; status: string; full_access: number; payment_status: string; expires_on: string | null; created_at: number; updated_at: number }>(
-      `SELECT e.id, c.content AS course, e.status, e.full_access, e.payment_status, e.expires_on, e.created_at, e.updated_at FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.user_id = ?`,
+      `SELECT e.id, ${titleOnly("c.content")} AS course, e.status, e.full_access, e.payment_status, e.expires_on, e.created_at, e.updated_at FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.user_id = ?`,
       id
     ),
     all<{ enrollment_id: string; module: string; granted_at: number }>(`SELECT g.enrollment_id, m.content AS module, g.granted_at FROM enrollment_modules g JOIN course_modules m ON m.id = g.module_id JOIN enrollments e ON e.id = g.enrollment_id WHERE e.user_id = ?`, id),
     all<{ enrollment_id: string; at: number; summary: string }>(`SELECT ev.enrollment_id, ev.at, ev.summary FROM enrollment_events ev JOIN enrollments e ON e.id = ev.enrollment_id WHERE e.user_id = ?`, id),
-    all<{ lesson: string; completed_at: number | null; position_seconds: number; updated_at: number }>(`SELECT l.content AS lesson, p.completed_at, p.position_seconds, p.updated_at FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id WHERE p.user_id = ?`, id),
+    all<{ lesson: string; completed_at: number | null; position_seconds: number; updated_at: number }>(`SELECT ${titleOnly("l.content")} AS lesson, p.completed_at, p.position_seconds, p.updated_at FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id WHERE p.user_id = ?`, id),
     all<Record<string, unknown>>(`SELECT payer_label, amount_minor, currency, paid_on, method, reference, status, notes, created_at FROM payments WHERE user_id = ?`, id),
     all<Record<string, unknown>>(`SELECT body, created_at FROM user_notes WHERE user_id = ?`, id),
     all<Record<string, unknown>>(`SELECT created_at, last_seen_at, expires_at, revoked_at, user_agent FROM sessions WHERE user_id = ?`, id),

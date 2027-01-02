@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { SectionDef } from "@/lib/cms/schema";
@@ -21,7 +21,7 @@ export function CourseEditor({ courseId, def, initial, since, images: initialIma
   const [images, setImages] = useState(initialImages);
   const [pending, start] = useTransition();
   const stamp = useRef(since);
-  const check = validateSection(def, data);
+  const check = useMemo(() => validateSection(def, data), [def, data]);
 
   const save = () =>
     start(async () => {

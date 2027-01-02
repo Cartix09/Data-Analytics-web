@@ -1,5 +1,5 @@
 import "server-only";
-import { all, first } from "./db";
+import { all, first, titleOnly, likeParam } from "./db";
 import { enTitle } from "./courses-admin";
 import type { EnquiryRow } from "./enquiries";
 import { STAGES, type Stage } from "@/lib/applications";
@@ -32,7 +32,7 @@ export interface ApplicationRow extends EnquiryRow {
 }
 
 const COLUMNS = `e.*, COALESCE(a.stage, 'new') AS stage, a.course_id, a.course_slug, a.phone, a.experience, a.learning_format,
-  a.user_id AS app_user_id, a.enrollment_id, a.stage_changed_at, a.campaign, c.content AS course_content,
+  a.user_id AS app_user_id, a.enrollment_id, a.stage_changed_at, a.campaign, ${titleOnly("c.content")} AS course_content,
   COALESCE(NULLIF(u.name, ''), u.email) AS assignee`;
 const FROM = `FROM enquiries e
   LEFT JOIN course_applications a ON a.enquiry_id = e.id
@@ -70,7 +70,7 @@ export function applicationQuery(f: ApplicationFilter, opts: { ignoreStage?: boo
     params.push(f.kind);
   }
   if (f.q) {
-    const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    const like = likeParam(f.q);
     where.push(`(e.name LIKE ? ESCAPE '\\' OR e.email LIKE ? ESCAPE '\\' OR e.ref LIKE ? ESCAPE '\\' OR COALESCE(a.phone, '') LIKE ? ESCAPE '\\' OR COALESCE(e.message, '') LIKE ? ESCAPE '\\')`);
     params.push(like, like, like, like, like);
   }
@@ -106,11 +106,8 @@ export const getApplication = (id: string) => first<ApplicationRow>(`SELECT ${CO
 
 export const isApplicationKind = (kind: string) => (APPLICATION_KINDS as readonly string[]).includes(kind);
 
-export const countNewApplications = async () =>
-  (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries e LEFT JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND ${NOT_CAMPAIGN} AND COALESCE(a.stage, 'new') = 'new'`))?.n ?? 0;
-
-export const countNewBootcampApplications = async () =>
-  (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries e JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND a.campaign IS NOT NULL AND a.stage = 'new'`))?.n ?? 0;
+export const NEW_APPLICATIONS_SQL = `SELECT COUNT(*) AS n FROM enquiries e LEFT JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND ${NOT_CAMPAIGN} AND COALESCE(a.stage, 'new') = 'new'`;
+export const NEW_BOOTCAMP_APPLICATIONS_SQL = `SELECT COUNT(*) AS n FROM enquiries e JOIN course_applications a ON a.enquiry_id = e.id WHERE ${KINDS_SQL} AND a.campaign IS NOT NULL AND a.stage = 'new'`;
 
 /** Courses for the filter and the conversion form, with their English titles. */
 export async function applicationCourses() {

@@ -135,10 +135,14 @@ export const getMedia = (id: string) => first<MediaRow>(`SELECT * FROM media WHE
 
 export class UploadError extends Error {}
 
-/** An upload in progress can only be continued, finished or cancelled by the person who started it. */
+/**
+ * An upload in progress can only be continued, finished or cancelled by the
+ * person who started it. Returns the upload's row.
+ */
 export async function assertOwnUpload(id: string, userId: string) {
   const m = await getMedia(id);
   if (!m || m.status !== "uploading" || m.created_by !== userId) throw new UploadError("This upload is no longer active. Start it again.");
+  return m;
 }
 
 export async function createUpload(input: { filename: string; size: number; bucket: Bucket; width?: number; height?: number; userId: string }) {
@@ -180,8 +184,9 @@ export async function uploadStatus(id: string) {
   return { status: m.status, partSize: m.part_size ?? PART_SIZE, partCount: Math.ceil(m.size / (m.part_size ?? PART_SIZE)), uploaded: [...new Set(partsOf(m).map((p) => p.partNumber))] };
 }
 
-export async function uploadPart(id: string, partNumber: number, body: ArrayBuffer) {
-  const m = await getMedia(id);
+/** `known`: the row the caller just checked (assertOwnUpload), so it is not read again for every part. */
+export async function uploadPart(id: string, partNumber: number, body: ArrayBuffer, known?: MediaRow) {
+  const m = known ?? (await getMedia(id));
   if (!m || m.status !== "uploading" || !m.upload_id) throw new UploadError("This upload is no longer active. Start it again.");
   const partSize = m.part_size ?? PART_SIZE;
   const count = Math.ceil(m.size / partSize);
@@ -281,10 +286,14 @@ export function parseRange(header: string | null, size: number): { offset: numbe
 
 /**
  * Streams an R2 object with HTTP Range support (Safari and iOS require it
- * for video). Private files are never cached by shared caches.
+ * for video). Private files are never cached by shared caches. `size`, when
+ * the database has it (checked when the upload completed), saves a lookup in
+ * storage before each range; a stored size that no longer matches falls
+ * back to that lookup.
  */
-export async function serveObject(bucket: Bucket, key: string, req: Request, opts: { filename?: string; download?: boolean; contentType?: string }) {
+export async function serveObject(bucket: Bucket, key: string, req: Request, opts: { filename?: string; download?: boolean; contentType?: string; size?: number }): Promise<Response> {
   const b = bucketBinding(bucket);
+  if (opts.size && opts.size > 0 && bucket === "private" && !opts.download) return serveKnownSize(b, key, req, opts as typeof opts & { size: number });
   const head = await b.head(key);
   if (!head) return new Response("Not found", { status: 404 });
   const size = head.size;
@@ -305,6 +314,37 @@ export async function serveObject(bucket: Bucket, key: string, req: Request, opt
   if (bucket === "public" && req.headers.get("if-none-match") === head.httpEtag) return new Response(null, { status: 304, headers });
   const obj = await b.get(key, range ? { range } : undefined);
   if (!obj || !("body" in obj)) return new Response("Not found", { status: 404 });
+  if (range) {
+    headers.set("Content-Range", `bytes ${range.offset}-${range.offset + range.length - 1}/${size}`);
+    headers.set("Content-Length", String(range.length));
+    return new Response(obj.body, { status: 206, headers });
+  }
+  headers.set("Content-Length", String(size));
+  return new Response(obj.body, { status: 200, headers });
+}
+
+async function serveKnownSize(b: R2Bucket, key: string, req: Request, opts: { contentType?: string; size: number }): Promise<Response> {
+  const size = opts.size;
+  const range = parseRange(req.headers.get("range"), size);
+  const headers = new Headers({
+    "Accept-Ranges": "bytes",
+    "Content-Type": opts.contentType ?? "application/octet-stream",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "private, no-store",
+    "Content-Security-Policy": "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+  });
+  if (range === "invalid") {
+    headers.set("Content-Range", `bytes */${size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  const obj = await b.get(key, range ? { range } : undefined);
+  if (!obj || !("body" in obj)) return new Response("Not found", { status: 404 });
+  if (obj.size !== size) {
+    // The stored size is out of date: read it from storage instead.
+    await obj.body.cancel();
+    return serveObject("private", key, req, { contentType: opts.contentType });
+  }
+  headers.set("ETag", obj.httpEtag);
   if (range) {
     headers.set("Content-Range", `bytes ${range.offset}-${range.offset + range.length - 1}/${size}`);
     headers.set("Content-Length", String(range.length));

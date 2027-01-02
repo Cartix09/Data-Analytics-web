@@ -30,13 +30,15 @@ export default async function OverviewPage() {
           now - 30 * 86_400_000
         )
       : null,
+    // "Learning this week" looks up each person through the lesson_progress_recent index
+    // (user, updated_at) instead of reading every progress row.
     can(r, "students.view")
       ? first<{ students: number; active: number; expiring: number; learning: number }>(
           `SELECT
              (SELECT COUNT(DISTINCT e.user_id) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.status = 'active'${courseFilter}) AS students,
              (SELECT COUNT(*) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?)${courseFilter}) AS active,
              (SELECT COUNT(*) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.status = 'active' AND e.expires_on BETWEEN ? AND ?${courseFilter}) AS expiring,
-             (SELECT COUNT(DISTINCT p.user_id) FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id WHERE p.updated_at > ?${courseFilter}) AS learning`,
+             (SELECT COUNT(*) FROM users u WHERE EXISTS (SELECT 1 FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id WHERE p.user_id = u.id AND p.updated_at > ?${courseFilter})) AS learning`,
           ...cp,
           today,
           ...cp,
@@ -53,7 +55,13 @@ export default async function OverviewPage() {
       : [],
     can(r, "audit.view") ? all<{ id: number; at: number; summary: string; actor: string | null }>(`SELECT a.id, a.at, a.summary, COALESCE(NULLIF(u.name, ''), u.email, a.actor_email) AS actor FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.at DESC, a.id DESC LIMIT 8`) : [],
     can(r, "content.edit") ? sectionOverview() : [],
-    can(r, "courses.view") ? all<{ id: string; content: string; status: string }>(`SELECT c.id, c.content, c.status FROM courses c WHERE c.status <> 'archived'${courseFilter} ORDER BY c.position`, ...cp) : [],
+    // The course title only, not the whole course page content.
+    can(r, "courses.view")
+      ? all<{ id: string; content: string; status: string }>(
+          `SELECT c.id, CASE WHEN json_valid(c.content) THEN json_object('title', json_extract(c.content, '$.title')) ELSE '{}' END AS content, c.status FROM courses c WHERE c.status <> 'archived'${courseFilter} ORDER BY c.position`,
+          ...cp
+        )
+      : [],
   ]);
 
   const env = cfEnv();

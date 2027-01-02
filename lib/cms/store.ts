@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { all, first, hasDb, placeholders } from "@/lib/server/db";
+import { batch, first, hasDb, placeholders, stmt } from "@/lib/server/db";
 import type { RawBundle } from "@/lib/content-merge";
 import { assemble, type CourseRecord, type Entries, type MediaRef } from "./assemble";
 import { bootcampMediaIds, type BootcampEntries, type CourseModuleRow } from "@/lib/bootcamp/cms";
@@ -60,25 +60,36 @@ function mediaIds(entries: Entries): string[] {
 export const publicMediaUrl = (storageKey: string) => `/media/${storageKey.split("/").map(encodeURIComponent).join("/")}`;
 
 async function load(mode: "published" | "draft", version: string): Promise<Loaded> {
-  const rows = await all<{ key: string; data: string | null }>(
-    mode === "published" ? `SELECT key, published AS data FROM content_entries` : `SELECT key, COALESCE(draft, published) AS data FROM content_entries`
-  );
+  const statuses = mode === "published" ? ["published"] : ["published", "draft"];
+  const st = placeholders(statuses.length);
+  // One round trip for the content, the listed courses with their modules, and the bootcamp
+  // course. Modules are joined to their course rather than listed by id: D1 allows 100 bound
+  // parameters, and a catalogue can have more courses than that.
+  const [entryRes, courseRes, moduleRes, bcCourseRes, bcModuleRes] = await batch([
+    stmt(mode === "published" ? `SELECT key, published AS data FROM content_entries` : `SELECT key, COALESCE(draft, published) AS data FROM content_entries`),
+    // Unlisted courses (listed = 0) have no public page or card; students still open them in the portal.
+    stmt(`SELECT id, slug, status, position, level, format, audience, featured, enrolling, content FROM courses WHERE status IN (${st}) AND listed = 1 ORDER BY position`, ...statuses),
+    stmt(
+      `SELECT m.course_id, m.position, m.status, m.content FROM course_modules m JOIN courses c ON c.id = m.course_id
+        WHERE c.status IN (${st}) AND c.listed = 1 AND m.status IN (${st})`,
+      ...statuses,
+      ...statuses
+    ),
+    // The bootcamp campaign: its sections, photos and the modules of its course (any status but archived).
+    stmt(`SELECT id, slug, status FROM courses WHERE slug = ? AND status <> 'archived'`, BOOTCAMP_SETTINGS.courseSlug),
+    stmt(
+      `SELECT m.id, m.position, m.status, m.content FROM course_modules m JOIN courses c ON c.id = m.course_id WHERE c.slug = ? AND c.status <> 'archived' AND m.status <> 'archived' ORDER BY m.position`,
+      BOOTCAMP_SETTINGS.courseSlug
+    ),
+  ]);
+  const rows = (entryRes?.results ?? []) as { key: string; data: string | null }[];
+  const courseRows = (courseRes?.results ?? []) as { id: string; slug: string; status: string; position: number; level: string; format: string; audience: string; featured: number; enrolling: number; content: string }[];
+  const moduleRows = (moduleRes?.results ?? []) as { course_id: string; position: number; status: string; content: string }[];
   const entries: Entries = {};
   for (const r of rows) entries[r.key] = parse(r.data);
 
-  const statuses = mode === "published" ? ["published"] : ["published", "draft"];
-  // Unlisted courses (listed = 0) have no public page or card; students still open them in the portal.
-  const courseRows = await all<{ id: string; slug: string; status: string; position: number; level: string; format: string; audience: string; featured: number; enrolling: number; content: string }>(
-    `SELECT id, slug, status, position, level, format, audience, featured, enrolling, content FROM courses WHERE status IN (${placeholders(statuses.length)}) AND listed = 1 ORDER BY position`,
-    ...statuses
-  );
-  const moduleRows = courseRows.length
-    ? await all<{ course_id: string; position: number; status: string; content: string }>(
-        `SELECT course_id, position, status, content FROM course_modules WHERE course_id IN (${placeholders(courseRows.length)}) AND status IN (${placeholders(statuses.length)})`,
-        ...courseRows.map((c) => c.id),
-        ...statuses
-      )
-    : [];
+  const modulesBy = new Map<string, typeof moduleRows>();
+  for (const m of moduleRows) modulesBy.set(m.course_id, [...(modulesBy.get(m.course_id) ?? []), m]);
   const courses: CourseRecord[] = courseRows.map((c) => ({
     slug: c.slug,
     // A draft course shows in preview as if it were published.
@@ -90,24 +101,24 @@ async function load(mode: "published" | "draft", version: string): Promise<Loade
     featured: !!c.featured,
     enrolling: !!c.enrolling,
     content: parse(c.content) ?? {},
-    modules: moduleRows.filter((m) => m.course_id === c.id).map((m) => ({ position: m.position, status: "published", content: parse(m.content) ?? {} })),
+    modules: (modulesBy.get(c.id) ?? []).map((m) => ({ position: m.position, status: "published", content: parse(m.content) ?? {} })),
   }));
 
   const ids = mediaIds(entries);
   const media = new Map<string, MediaRef>();
   if (ids.length) {
-    const found = await all<{ id: string; storage_key: string; width: number | null; height: number | null; alt_en: string | null; alt_az: string | null }>(
-      `SELECT id, storage_key, width, height, alt_en, alt_az FROM media WHERE bucket = 'public' AND status = 'ready' AND id IN (${placeholders(ids.length)})`,
-      ...ids
-    );
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90));
+    const found = (
+      await batch(chunks.map((ch) => stmt(`SELECT id, storage_key, width, height, alt_en, alt_az FROM media WHERE bucket = 'public' AND status = 'ready' AND id IN (${placeholders(ch.length)})`, ...ch)))
+    ).flatMap((r) => (r.results ?? []) as { id: string; storage_key: string; width: number | null; height: number | null; alt_en: string | null; alt_az: string | null }[]);
     for (const m of found) media.set(m.id, { url: publicMediaUrl(m.storage_key), width: m.width, height: m.height, alt_en: m.alt_en, alt_az: m.alt_az });
   }
 
-  // The bootcamp campaign: its sections, photos and the modules of its course (any status but archived).
   const bootcampEntries: BootcampEntries = Object.fromEntries(Object.entries(entries).filter(([k]) => k.startsWith("bootcamp")));
-  const bcCourse = await first<{ id: string; slug: string; status: string }>(`SELECT id, slug, status FROM courses WHERE slug = ? AND status <> 'archived'`, BOOTCAMP_SETTINGS.courseSlug);
+  const bcCourse = ((bcCourseRes?.results ?? [])[0] as { id: string; slug: string; status: string } | undefined) ?? null;
   const bcModules = bcCourse
-    ? (await all<{ id: string; position: number; status: string; content: string }>(`SELECT id, position, status, content FROM course_modules WHERE course_id = ? AND status <> 'archived' ORDER BY position`, bcCourse.id)).map((m) => ({
+    ? ((bcModuleRes?.results ?? []) as { id: string; position: number; status: string; content: string }[]).map((m) => ({
         id: m.id,
         position: m.position,
         status: m.status,
