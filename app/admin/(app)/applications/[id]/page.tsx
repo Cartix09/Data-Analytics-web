@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { notFound } from "next/navigation";
 import { Mail, RefreshCw } from "lucide-react";
 import { requireStaffPage } from "@/lib/server/auth";

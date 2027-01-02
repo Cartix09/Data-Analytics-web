@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { canManageCourse, requireStaffPage } from "@/lib/server/auth";

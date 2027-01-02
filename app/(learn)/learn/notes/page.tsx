@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { getLocale } from "@/lib/i18n";
 import { getPageDict } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { authConfigured, requireStaffPage } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";

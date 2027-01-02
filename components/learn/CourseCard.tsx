@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { cn } from "@/lib/cn";
 import { CourseStrip, type StripModule } from "./CourseStrip";
 

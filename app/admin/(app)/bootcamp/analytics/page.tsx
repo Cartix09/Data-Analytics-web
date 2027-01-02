@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { requireStaffPage } from "@/lib/server/auth";
 import { EVENT_LABELS, RANGES, campaignAnalytics, type RangeKey } from "@/lib/server/bootcamp-admin";
 import { BootcampNav } from "@/components/admin/bootcamp/BootcampNav";

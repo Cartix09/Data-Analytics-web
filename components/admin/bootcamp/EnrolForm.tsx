@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { useRouter } from "next/navigation";
 import { enrolBootcampStudent } from "@/app/admin/actions/bootcamp";
 import { ActionForm, CopyButton, SubmitButton, useFieldError } from "../client";

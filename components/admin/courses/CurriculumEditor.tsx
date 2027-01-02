@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FileDown, FileText, Link2, ListChecks, Loader2, Pencil, Plus, PlayCircle, PencilRuler, Trash2, Users } from "lucide-react";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, PlayCircle } from "lucide-react";
 import { getLocale } from "@/lib/i18n";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Download, ExternalLink, FileCheck2, Lock } from "lucide-react";
 import { ContactLink } from "@/components/forms/FormStatus";

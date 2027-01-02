@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { NotebookPen, PlayCircle } from "lucide-react";
 import { ContactLink } from "@/components/forms/FormStatus";
 import { getLocale } from "@/lib/i18n";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import type { Locale } from "@/content/types";
 import type { Dictionary } from "@/content/i18n/en";
 import { Logo } from "@/components/ui/Logo";

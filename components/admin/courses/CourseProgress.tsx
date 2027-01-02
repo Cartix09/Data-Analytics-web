@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import type { CourseAnalytics, StudentProgress } from "@/lib/server/learning-stats";
 import { STALLED_DAYS } from "@/lib/server/learning-stats";
 import { ActivityChart } from "@/components/learn/ActivityChart";

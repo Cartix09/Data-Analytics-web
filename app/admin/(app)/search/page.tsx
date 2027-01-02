@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { requireStaffPage } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";
 import { all, likeParam, titleOnly } from "@/lib/server/db";

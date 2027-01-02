@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { KeyRound } from "lucide-react";
 import { requireStaffPage } from "@/lib/server/auth";
 import { enrollableCourses, listEnrollments, PAGE_SIZE, today } from "@/lib/server/students-admin";

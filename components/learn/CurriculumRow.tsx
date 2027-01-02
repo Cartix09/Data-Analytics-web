@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { CircleCheck, FileDown, FileText, Link2, ListChecks, Lock, PencilRuler, PlayCircle } from "lucide-react";
 import type { LessonKind, PortalLesson } from "@/lib/server/learning";
 import { fmt } from "@/lib/locale";
