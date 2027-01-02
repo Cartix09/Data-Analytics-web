@@ -6,6 +6,7 @@ import type { ContentBundle, Course, Locale } from "@/content/types";
 import { getDict, type Dictionary } from "@/lib/i18n";
 import { deliveryConfigured } from "@/lib/forms";
 import { loadContent } from "@/lib/cms/store";
+import { afterResponse } from "@/lib/server/db";
 import { applyUiOverrides } from "@/lib/cms/ui-text";
 import { merge, tr, type RawBundle, type RawHero } from "@/lib/content-merge";
 import { hostAllowed } from "@/lib/cms/validate";
@@ -73,28 +74,50 @@ export interface DirectContact {
 
 /** Recent booking page checks in this Worker instance (its data cache is read-only, so it cannot hold them). */
 const bookingChecks = new Map<string, { at: number; usable: boolean }>();
+const bookingPending = new Map<string, Promise<boolean>>();
 const BOOKING_CHECK_MS = 3_600_000;
+/** How long a page waits for the check: the booking site usually answers well within this. */
+const BOOKING_WAIT_MS = 800;
+
+function checkBooking(url: string): Promise<boolean> {
+  const running = bookingPending.get(url);
+  if (running) return running;
+  const check = fetch(url, { redirect: "follow", signal: AbortSignal.timeout(4000), next: { revalidate: 3600, tags: ["booking"] } })
+    .then((res) => {
+      void res.body?.cancel().catch(() => undefined); // only the status matters
+      if (res.status === 404 || res.status === 410) {
+        console.warn(`[booking] The configured booking URL answers ${res.status}; using the contact form instead.`);
+        return false;
+      }
+      return true;
+    })
+    .catch(() => true) // unreachable right now: keep the configured link
+    .then((usable) => {
+      bookingChecks.set(url, { at: Date.now(), usable });
+      bookingPending.delete(url);
+      return usable;
+    });
+  bookingPending.set(url, check);
+  return check;
+}
 
 /**
  * A booking page that answers 404 or 410 is treated as unset, so every
  * "Book a consultation" button falls back to the contact form instead of a
- * dead page. Checked at most once an hour; network trouble keeps the link.
+ * dead page. Checked at most once an hour per Worker instance. A page waits
+ * at most BOOKING_WAIT_MS for the answer (it used to wait up to 4 s on a
+ * slow booking site); a slower check finishes after the response and
+ * applies from the next page on. Network trouble keeps the link.
  */
 async function usableBookingUrl(url: string | undefined): Promise<string | undefined> {
   if (!url || !/^https?:\/\//.test(url)) return url;
   const seen = bookingChecks.get(url);
   if (seen && Date.now() - seen.at < BOOKING_CHECK_MS) return seen.usable ? url : undefined;
-  let usable = true;
-  try {
-    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(4000), next: { revalidate: 3600, tags: ["booking"] } });
-    if (res.status === 404 || res.status === 410) {
-      console.warn(`[booking] The configured booking URL answers ${res.status}; using the contact form instead.`);
-      usable = false;
-    }
-  } catch {
-    /* unreachable right now: keep the configured link */
-  }
-  bookingChecks.set(url, { at: Date.now(), usable });
+  const check = checkBooking(url);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const usable = await Promise.race([check, new Promise<boolean>((done) => (timer = setTimeout(() => done(true), BOOKING_WAIT_MS)))]);
+  clearTimeout(timer);
+  if (bookingPending.has(url)) afterResponse(check);
   return usable ? url : undefined;
 }
 

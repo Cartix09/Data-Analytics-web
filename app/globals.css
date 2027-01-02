@@ -560,6 +560,11 @@ dialog.admin-dialog::backdrop {
   }
 }
 
+/* A lesson whose course content panel the student hid (set before the page draws, in PlayerLayout). */
+html[data-course-panel="hidden"] .course-panel {
+  display: none;
+}
+
 /* Lesson player: the seek and volume sliders (native range inputs, restyled). */
 .lp-range {
   -webkit-appearance: none;

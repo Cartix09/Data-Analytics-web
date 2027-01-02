@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronRight as Sep } from "lucide-react";
 import { cn } from "@/lib/cn";

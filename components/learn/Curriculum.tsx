@@ -1,25 +1,38 @@
-import Link from "next/link";
-import { ChevronDown, CircleCheck, FileDown, FileText, Link2, ListChecks, Lock, PencilRuler, PlayCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { Locale } from "@/content/types";
 import type { Dictionary } from "@/content/i18n/en";
-import type { LessonKind, PortalCourse, PortalModule } from "@/lib/server/learning";
+import type { PortalCourse, PortalModule } from "@/lib/server/learning";
 import { fmt } from "@/lib/locale";
 import { longDate, money } from "@/lib/learn-format";
 import { cn } from "@/lib/cn";
+import { compactLesson, CurriculumRow, type CompactLesson, type RowLabels } from "./CurriculumRow";
+import { DeferredLessons } from "./DeferredLessons";
 
-export const LESSON_ICON: Record<LessonKind, typeof PlayCircle> = {
-  video: PlayCircle,
-  text: FileText,
-  download: FileDown,
-  external: Link2,
-  quiz: ListChecks,
-  exercise: PencilRuler,
+export { LESSON_ICON } from "./CurriculumRow";
+
+// One compact list per module, so the sidebar and the phone tab share it in the page data.
+const compactRows = new WeakMap<PortalModule, CompactLesson[]>();
+const rowsOf = (m: PortalModule) => {
+  let rows = compactRows.get(m);
+  if (!rows) compactRows.set(m, (rows = m.lessons.map(compactLesson)));
+  return rows;
+};
+const labelCache = new WeakMap<Dictionary, RowLabels>();
+const rowLabels = (dict: Dictionary): RowLabels => {
+  let l = labelCache.get(dict);
+  if (!l)
+    labelCache.set(
+      dict,
+      (l = { types: dict.learn.lesson.types, minutes: dict.learn.app.dashboard.minutes, preview: dict.learn.app.course.preview, draft: dict.learn.app.course.draft, completed: dict.learn.lesson.completed, locked: dict.learn.dashboard.locked })
+    );
+  return l;
 };
 
 /**
  * The course's modules and lessons, with what is done, where the student
- * is and what is locked. Native details elements, so it works before (and
- * without) JavaScript.
+ * is and what is locked. Native details elements; the expanded modules
+ * are rendered on the server, and a collapsed module builds its lesson rows
+ * when it is opened (see DeferredLessons).
  */
 export function Curriculum({
   course,
@@ -40,7 +53,7 @@ export function Curriculum({
   askHref?: string | null;
 }) {
   const t = dict.learn.app.course;
-  const types = dict.learn.lesson.types;
+  const labels = rowLabels(dict);
   const side = variant === "sidebar";
   return (
     <ol className={cn(side ? "divide-y divide-line" : "space-y-3")}>
@@ -57,43 +70,15 @@ export function Curriculum({
             </summary>
             {!side && m.summary ? <p className="-mt-1 px-5 pb-3 pl-[3.25rem] text-[14px] leading-relaxed text-fg-muted sm:px-6 sm:pl-[3.5rem]">{m.summary}</p> : null}
             {m.lessons.length ? (
-              <ul className={cn(side ? "pb-2" : "border-t border-line")}>
-                {m.lessons.map((l) => {
-                  const Icon = l.completed ? CircleCheck : l.open ? LESSON_ICON[l.type] : Lock;
-                  const current = l.id === currentLessonId;
-                  const inner = (
-                    <>
-                      <Icon className={cn("mt-[2px] h-4 w-4 shrink-0", l.completed ? "text-accent-ink" : l.open ? "text-fg-muted" : "text-fg-subtle")} aria-hidden />
-                      <span className="min-w-0 flex-1">
-                        <span className={cn("block leading-snug", side ? "text-[14px]" : "text-[15px]", !l.open && "text-fg-muted", current && "font-semibold")}>{l.title}</span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-fg-subtle">
-                          <span>{types[l.type]}</span>
-                          {l.minutes ? <span className="tabular">{fmt(dict.learn.app.dashboard.minutes, { n: l.minutes })}</span> : null}
-                          {l.preview && !m.unlocked && l.open ? <span className="rounded bg-accent-wash px-1.5 font-medium text-accent-ink">{t.preview}</span> : null}
-                          {l.draft ? <span className="rounded bg-warning/15 px-1.5 font-medium text-[#7a5410]">{t.draft}</span> : null}
-                        </span>
-                      </span>
-                      <span className="sr-only">{l.completed ? dict.learn.lesson.completed : l.open ? "" : dict.learn.dashboard.locked}</span>
-                    </>
-                  );
-                  const row = cn("flex items-start gap-3", side ? "px-4 py-2.5 pl-[2.6rem]" : "px-5 py-3 pl-[3.25rem] sm:px-6 sm:pl-[3.5rem]");
-                  return (
-                    <li key={l.id} className={cn(!side && "border-t border-line first:border-t-0")}>
-                      {l.open ? (
-                        <Link
-                          href={`/learn/${course.slug}/${m.slug}/${l.slug}`}
-                          aria-current={current ? "page" : undefined}
-                          className={cn(row, "relative transition-colors hover:bg-paper", current && "bg-accent-wash/70 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent-ink")}
-                        >
-                          {inner}
-                        </Link>
-                      ) : (
-                        <div className={row}>{inner}</div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+              openModules.has(m.id) ? (
+                <ul className={cn(side ? "pb-2" : "border-t border-line")}>
+                  {m.lessons.map((l) => (
+                    <CurriculumRow key={l.id} l={l} href={`/learn/${course.slug}/${m.slug}/${l.slug}`} side={side} current={l.id === currentLessonId} moduleUnlocked={m.unlocked} labels={labels} />
+                  ))}
+                </ul>
+              ) : (
+                <DeferredLessons lessons={rowsOf(m)} courseSlug={course.slug} moduleSlug={m.slug} moduleUnlocked={m.unlocked} side={side} labels={labels} currentLessonId={currentLessonId} />
+              )
             ) : (
               <p className={cn("text-[13.5px] text-fg-muted", side ? "px-4 pb-3 pl-[2.6rem]" : "border-t border-line px-5 py-3 pl-[3.25rem] sm:px-6 sm:pl-[3.5rem]")}>{t.empty}</p>
             )}

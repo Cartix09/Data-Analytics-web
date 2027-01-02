@@ -1,5 +1,5 @@
 import "server-only";
-import { all, batch, first, run, stmt } from "./db";
+import { all, batch, first, stmt } from "./db";
 
 /**
  * Google Drive video access.
@@ -41,31 +41,38 @@ export interface GrantRow {
 
 const today = () => new Date().toISOString().slice(0, 10);
 export const normEmail = (e: string) => e.trim().toLowerCase();
-const key = (fileId: string, email: string) => `${fileId}|${normEmail(email)}`;
 
 /**
  * Every (student, Drive file, Google account) the portal's own rules allow
- * today: active student account, active and unexpired enrollment in a
+ * today (?1): active student account, active and unexpired enrollment in a
  * published course, a published module whose release date has come, and a
  * published Drive video lesson in it that the enrollment opens (full
  * access, the module granted, a free module, or a free preview lesson).
- * The same conditions as courseAccess() and lessonAccess() in
+ * The same conditions as courseAccess() and accessQuery() in
  * lib/server/learning.ts. Videos streamed by the website ('stream') are
  * never shared: students watch them without a Google account.
+ *
+ * It starts from the Drive lessons (a handful, through lessons_gdrive_ref)
+ * and walks out to their students; CROSS JOIN keeps SQLite to that order,
+ * instead of reading every lesson of every enrollment. The email is TEXT
+ * so the lookups below can use an index on the materialised rows.
  */
-export async function desiredGrants() {
-  return all<{ user_id: string; file_id: string; google_email: string }>(
-    `SELECT DISTINCT u.id AS user_id, l.video_ref AS file_id, LOWER(COALESCE(NULLIF(TRIM(u.google_email), ''), u.email)) AS google_email
-       FROM enrollments e
-       JOIN users u ON u.id = e.user_id AND u.role = 'student' AND u.status <> 'suspended'
-       JOIN courses c ON c.id = e.course_id AND c.status = 'published'
-       JOIN course_modules m ON m.course_id = c.id AND m.status = 'published' AND (m.release_on IS NULL OR m.release_on <= ?1)
-       JOIN lessons l ON l.module_id = m.id AND l.status = 'published' AND l.video_provider = 'gdrive' AND l.video_delivery = 'embed' AND l.video_ref IS NOT NULL AND l.video_ref <> ''
-      WHERE e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?1)
-        AND (e.full_access = 1 OR m.free = 1 OR l.preview = 1 OR EXISTS (SELECT 1 FROM enrollment_modules em WHERE em.enrollment_id = e.id AND em.module_id = m.id))`,
-    today()
-  );
-}
+const DESIRED = `WITH d AS MATERIALIZED (
+  SELECT DISTINCT u.id AS user_id, l.video_ref AS file_id, CAST(LOWER(TRIM(COALESCE(NULLIF(TRIM(u.google_email), ''), u.email))) AS TEXT) AS google_email
+    FROM lessons l CROSS JOIN course_modules m CROSS JOIN courses c CROSS JOIN enrollments e CROSS JOIN users u
+   WHERE l.video_provider = 'gdrive' AND l.status = 'published' AND l.video_delivery = 'embed' AND l.video_ref IS NOT NULL AND l.video_ref <> ''
+     AND m.id = l.module_id AND m.status = 'published' AND (m.release_on IS NULL OR m.release_on <= ?1)
+     AND c.id = m.course_id AND c.status = 'published'
+     AND e.course_id = c.id AND e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?1)
+     AND u.id = e.user_id AND u.role = 'student' AND u.status <> 'suspended'
+     AND (e.full_access = 1 OR m.free = 1 OR l.preview = 1 OR EXISTS (SELECT 1 FROM enrollment_modules em WHERE em.enrollment_id = e.id AND em.module_id = m.id)))`;
+
+/** This grant row's own student still needs it. */
+const MINE = `EXISTS (SELECT 1 FROM d WHERE d.user_id = drive_grants.user_id AND d.file_id = drive_grants.file_id AND d.google_email = drive_grants.google_email)`;
+/** Some student using this Google account still needs the file. */
+const WANTED = `EXISTS (SELECT 1 FROM d WHERE d.file_id = drive_grants.file_id AND d.google_email = drive_grants.google_email)`;
+/** The student has no row for this file and account yet. */
+const NO_ROW = `NOT EXISTS (SELECT 1 FROM drive_grants o WHERE o.user_id = d.user_id AND o.file_id = d.file_id AND o.google_email = d.google_email)`;
 
 export interface SyncResult {
   added: number;
@@ -79,74 +86,41 @@ export interface SyncResult {
  * time and as often as needed; it only writes what changed. Called after
  * every change that can affect access, and periodically for expiry dates.
  * Then, if the Drive API is connected, carries out the queued changes.
+ *
+ * The comparison runs in the database, in one transaction: the Worker
+ * never loads the grants (thousands of rows with many students), so its
+ * CPU time stays the same at any size. In order:
+ *   1. a removal not yet done in Drive, for a file and account someone
+ *      still needs, is cancelled (the access is still there);
+ *   2. a student who needs a file already shared with their Google account
+ *      (for another student or an earlier enrollment) is recorded as shared;
+ *   3. everyone else who needs a file is queued to be shared;
+ *   4. queued shares nobody needs any more are dropped (nothing to undo);
+ *   5. a shared row whose own student no longer needs it is dropped when
+ *      another student with the same Google account still does;
+ *   6. otherwise the access is queued for removal.
  */
 export async function syncDriveAccess(_scope?: { userIds?: string[] }): Promise<SyncResult> {
-  const [desired, current] = await Promise.all([desiredGrants(), all<GrantRow>(`SELECT * FROM drive_grants`)]);
   const now = Date.now();
-  const wanted = new Map<string, Set<string>>(); // file|email -> user ids
-  for (const d of desired) {
-    const k = key(d.file_id, d.google_email);
-    if (!wanted.has(k)) wanted.set(k, new Set());
-    wanted.get(k)!.add(d.user_id);
-  }
-  // What Drive has (or will have, once pending work is done), per file and account.
-  const shared = new Map<string, GrantRow>();
-  for (const r of current) if (r.state !== "pending") shared.set(key(r.file_id, r.google_email), r);
-  const rowFor = new Map(current.map((r) => [`${r.user_id ?? ""}|${key(r.file_id, r.google_email)}`, r]));
-
-  const statements: D1PreparedStatement[] = [];
-  const result: SyncResult = { added: 0, revokes: 0, restored: 0, removed: 0 };
-
-  // 1. Access that should exist.
-  for (const d of desired) {
-    const k = key(d.file_id, d.google_email);
-    const row = rowFor.get(`${d.user_id}|${k}`);
-    if (row) {
-      if (row.state === "revoke_pending") {
-        // Still shared in Drive (the removal was not done yet) and needed again.
-        statements.push(stmt(`UPDATE drive_grants SET state = 'granted', error = NULL, updated_at = ? WHERE id = ?`, now, row.id));
-        result.restored++;
-      }
-      continue;
-    }
-    const existing = shared.get(k);
-    if (existing && (existing.state === "granted" || existing.state === "revoke_pending")) {
-      // Already shared with this Google account (for another student or an earlier enrollment).
-      statements.push(
-        stmt(
-          `INSERT INTO drive_grants (user_id, file_id, google_email, state, method, permission_id, created_at, updated_at) VALUES (?, ?, ?, 'granted', ?, ?, ?, ?)`,
-          d.user_id, d.file_id, normEmail(d.google_email), existing.method, existing.permission_id, now, now
-        )
-      );
-      if (existing.state === "revoke_pending") statements.push(stmt(`UPDATE drive_grants SET state = 'granted', error = NULL, updated_at = ? WHERE id = ?`, now, existing.id));
-    } else {
-      statements.push(stmt(`INSERT INTO drive_grants (user_id, file_id, google_email, state, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)`, d.user_id, d.file_id, normEmail(d.google_email), now, now));
-      result.added++;
-    }
-  }
-
-  // 2. Access that should no longer exist.
-  for (const r of current) {
-    const k = key(r.file_id, r.google_email);
-    const stillMine = r.user_id !== null && wanted.get(k)?.has(r.user_id);
-    if (stillMine) continue;
-    if (r.state === "pending") {
-      // Never shared: nothing to undo in Drive.
-      statements.push(stmt(`DELETE FROM drive_grants WHERE id = ?`, r.id));
-      result.removed++;
-    } else if (r.state === "granted") {
-      if (wanted.has(k)) {
-        // Another student with the same Google account still needs it: keep the access, drop this row.
-        statements.push(stmt(`DELETE FROM drive_grants WHERE id = ?`, r.id));
-        result.removed++;
-      } else {
-        statements.push(stmt(`UPDATE drive_grants SET state = 'revoke_pending', attempts = 0, error = NULL, updated_at = ? WHERE id = ?`, now, r.id));
-        result.revokes++;
-      }
-    }
-  }
-  if (statements.length) await batch(statements);
-  await run(`INSERT INTO app_meta (key, value) VALUES ('drive_synced_at', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, String(now));
+  const t = today();
+  const results = await batch([
+    stmt(`${DESIRED} UPDATE drive_grants SET state = 'granted', error = NULL, updated_at = ?2 WHERE state = 'revoke_pending' AND ${WANTED}`, t, now),
+    stmt(
+      `${DESIRED} INSERT OR IGNORE INTO drive_grants (user_id, file_id, google_email, state, method, permission_id, created_at, updated_at)
+         SELECT d.user_id, d.file_id, d.google_email, 'granted', s.method, s.permission_id, ?2, ?2 FROM d
+           JOIN drive_grants s ON s.id = (SELECT g.id FROM drive_grants g WHERE g.file_id = d.file_id AND g.google_email = d.google_email AND g.state = 'granted' ORDER BY g.permission_id IS NULL, g.id LIMIT 1)
+          WHERE ${NO_ROW}`,
+      t,
+      now
+    ),
+    stmt(`${DESIRED} INSERT OR IGNORE INTO drive_grants (user_id, file_id, google_email, state, created_at, updated_at) SELECT d.user_id, d.file_id, d.google_email, 'pending', ?2, ?2 FROM d WHERE ${NO_ROW}`, t, now),
+    stmt(`${DESIRED} DELETE FROM drive_grants WHERE state = 'pending' AND NOT ${MINE}`, t),
+    stmt(`${DESIRED} DELETE FROM drive_grants WHERE state = 'granted' AND NOT ${MINE} AND ${WANTED}`, t),
+    stmt(`${DESIRED} UPDATE drive_grants SET state = 'revoke_pending', attempts = 0, error = NULL, updated_at = ?2 WHERE state = 'granted' AND NOT ${WANTED}`, t, now),
+    stmt(`INSERT INTO app_meta (key, value) VALUES ('drive_synced_at', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, String(now)),
+  ]);
+  const changed = (i: number) => Number(results[i]?.meta?.changes ?? 0);
+  const result: SyncResult = { restored: changed(0), added: changed(2), removed: changed(3) + changed(4), revokes: changed(5) };
 
   const { driveApiConnected, processDriveQueue } = await import("./drive-api");
   if (await driveApiConnected()) await processDriveQueue().catch(() => undefined);
@@ -183,15 +157,20 @@ export interface GrantListRow extends GrantRow {
   lesson_titles: string | null;
 }
 
-/** Work to do in Drive, with the student and the lessons the file belongs to. */
-export async function driveQueue() {
-  return all<GrantListRow>(
-    `SELECT g.*, u.name AS student_name, u.email AS student_email,
-            (SELECT GROUP_CONCAT(json_extract(l.content, '$.title.en'), ' · ') FROM lessons l WHERE l.video_provider = 'gdrive' AND l.video_ref = g.file_id) AS lesson_titles
-       FROM drive_grants g LEFT JOIN users u ON u.id = g.user_id
-      WHERE g.state IN ('pending', 'revoke_pending')
-      ORDER BY g.state, g.google_email, g.created_at`
-  );
+/** Work to do in Drive, with the student and the lessons the file belongs to (the first `limit` rows of each kind). */
+export async function driveQueue(limit = 100) {
+  const rows = (state: GrantState) =>
+    all<GrantListRow>(
+      `SELECT g.*, u.name AS student_name, u.email AS student_email,
+              (SELECT GROUP_CONCAT(json_extract(l.content, '$.title.en'), ' · ') FROM lessons l WHERE l.video_provider = 'gdrive' AND l.video_ref = g.file_id) AS lesson_titles
+         FROM drive_grants g LEFT JOIN users u ON u.id = g.user_id
+        WHERE g.state = ?
+        ORDER BY g.google_email, g.created_at LIMIT ?`,
+      state,
+      limit
+    );
+  const [pending, revoke] = await Promise.all([rows("pending"), rows("revoke_pending")]);
+  return [...pending, ...revoke];
 }
 
 export async function driveCounts() {

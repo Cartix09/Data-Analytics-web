@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { ClipboardList } from "lucide-react";
 import { requireStaffPage } from "@/lib/server/auth";
 import { bootcampApplicationCounts, listBootcampApplications } from "@/lib/server/bootcamp-admin";

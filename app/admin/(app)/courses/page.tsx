@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { BookOpen } from "lucide-react";
 import { requireStaffPage } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";
@@ -64,7 +64,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
                 return (
                   <tr key={c.id} className="hover:bg-paper/50">
                     <Td>
-                      <Link href={`/admin/courses/${c.id}`} className="font-medium hover:underline underline-offset-4">
+                      <Link href={`/admin/courses/${c.id}`} prefetch={false} className="font-medium hover:underline underline-offset-4">
                         {enTitle(c.content)}
                       </Link>
                       <span className="block text-[12.5px] text-fg-subtle">/courses/{c.slug}</span>

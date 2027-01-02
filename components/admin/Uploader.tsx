@@ -52,6 +52,26 @@ async function json<T>(res: Response): Promise<T> {
   return body;
 }
 
+/**
+ * Parts in flight at once on this page, across every file and uploader: a
+ * batch of twenty files used to send sixty 10 MiB parts together, which
+ * starves the connection (each part then risks a timeout) and the Worker.
+ */
+const MAX_PARTS_IN_FLIGHT = 4;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_PARTS_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
+  else inFlight++;
+  try {
+    return await fn();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); // the slot passes straight to the next part
+    else inFlight--;
+  }
+}
+
 /** Sends one part with XHR (fetch has no upload progress), retrying network failures. */
 function sendPart(id: string, n: number, blob: Blob, onProgress: (bytes: number) => void, signal: AbortSignal): Promise<void> {
   const attempt = () =>
@@ -69,16 +89,19 @@ function sendPart(id: string, n: number, blob: Blob, onProgress: (bytes: number)
         reject(Object.assign(new Error(msg), { fatal: xhr.status >= 400 && xhr.status < 500 }));
       };
       xhr.onerror = () => reject(new Error("Network error."));
-      signal.addEventListener("abort", () => xhr.abort(), { once: true });
+      const stop = () => xhr.abort();
+      if (signal.aborted) return reject(Object.assign(new Error("Cancelled."), { fatal: true }));
+      signal.addEventListener("abort", stop, { once: true });
+      xhr.onloadend = () => signal.removeEventListener("abort", stop);
       xhr.onabort = () => reject(Object.assign(new Error("Cancelled."), { fatal: true }));
       xhr.send(blob);
     });
   return (async () => {
     for (let i = 0; ; i++) {
       try {
-        return await attempt();
+        return await withSlot(attempt);
       } catch (e) {
-        if ((e as { fatal?: boolean }).fatal || i >= 3) throw e;
+        if ((e as { fatal?: boolean }).fatal || i >= 3 || signal.aborted) throw e;
         onProgress(0);
         await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
       }
@@ -87,7 +110,8 @@ function sendPart(id: string, n: number, blob: Blob, onProgress: (bytes: number)
 }
 
 /**
- * Uploads files to the media library in 10 MiB parts, three at a time.
+ * Uploads files to the media library in 10 MiB parts, three at a time per
+ * file and at most MAX_PARTS_IN_FLIGHT on the page.
  * Progress is exact; a failed part is retried; an interrupted upload
  * (closed tab, lost connection) resumes when the same file is chosen again.
  */
@@ -105,6 +129,7 @@ export function Uploader({ bucket, accept, multiple = true, label, onUploaded, c
     controllers.current.set(key, ctrl);
     setItems((l) => [...l, { key, file, loaded: 0, state: "uploading" }]);
     const rk = fileKey(file, bucket);
+    let reportTimer: number | undefined;
     try {
       let id = resumeMap()[rk];
       let partSize = 0;
@@ -132,16 +157,30 @@ export function Uploader({ bucket, accept, multiple = true, label, onUploaded, c
       }
       const progress = new Map<number, number>();
       for (const n of done) progress.set(n, Math.min(partSize, file.size - (n - 1) * partSize));
-      const report = () => update(key, { loaded: [...progress.values()].reduce((a, b) => a + b, 0) });
-      report();
+      // Progress events arrive many times a second for each part: the list re-renders at most every 150 ms.
+      const push = () => update(key, { loaded: [...progress.values()].reduce((a, b) => a + b, 0) });
+      const report = () => {
+        if (reportTimer === undefined) reportTimer = window.setTimeout(() => ((reportTimer = undefined), push()), 150);
+      };
+      push();
+      // One failed part stops the others: the upload can be resumed, and the rest would only be wasted.
+      const parts = new AbortController();
+      const abortParts = () => parts.abort();
+      ctrl.signal.addEventListener("abort", abortParts, { once: true });
+      const send = (n: number, blob: Blob) =>
+        sendPart(id!, n, blob, (b) => {
+          progress.set(n, b);
+          report();
+        }, parts.signal).catch((e) => {
+          parts.abort();
+          throw e;
+        });
       const queue = Array.from({ length: partCount }, (_, i) => i + 1).filter((n) => !done.has(n));
       const worker = async () => {
         for (let n = queue.shift(); n; n = queue.shift()) {
+          if (parts.signal.aborted) return;
           const blob = file.slice((n - 1) * partSize, Math.min(file.size, n * partSize));
-          await sendPart(id, n, blob, (b) => {
-            progress.set(n!, b);
-            report();
-          }, ctrl.signal);
+          await send(n, blob);
           progress.set(n, blob.size);
           report();
         }
@@ -150,14 +189,13 @@ export function Uploader({ bucket, accept, multiple = true, label, onUploaded, c
       if (queue[0] === 1) {
         queue.shift();
         const blob = file.slice(0, Math.min(file.size, partSize));
-        await sendPart(id, 1, blob, (b) => {
-          progress.set(1, b);
-          report();
-        }, ctrl.signal);
+        await send(1, blob);
         progress.set(1, blob.size);
         report();
       }
       await Promise.all([worker(), worker(), worker()]);
+      ctrl.signal.removeEventListener("abort", abortParts);
+      window.clearTimeout(reportTimer);
       const res = await json<{ media: UploadedMedia }>(await fetch(`/api/admin/uploads/${id}/complete`, { method: "POST" }));
       remember(rk, null);
       update(key, { state: "done", loaded: file.size, media: res.media });
@@ -167,6 +205,7 @@ export function Uploader({ bucket, accept, multiple = true, label, onUploaded, c
       if (/no longer active|does not match|not accepted|larger than|empty/i.test(msg)) remember(rk, null);
       update(key, ctrl.signal.aborted ? { state: "cancelled" } : { state: "error", error: msg });
     } finally {
+      window.clearTimeout(reportTimer);
       controllers.current.delete(key);
     }
   };

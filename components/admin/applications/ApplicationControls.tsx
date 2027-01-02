@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { convertApplication, setApplicationStage } from "@/app/admin/actions/applications";

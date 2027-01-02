@@ -6,6 +6,14 @@ import { PanelRightClose, PanelRightOpen } from "lucide-react";
 const KEY = "anl-course-content";
 
 /**
+ * Runs while the page is still loading, before the panel is drawn: a student
+ * who hid the course content gets the wide video straight away, instead of
+ * the panel appearing and then collapsing after the page loads (a layout
+ * shift of the whole lesson). globals.css hides .course-panel from it.
+ */
+const EARLY = `try{if(localStorage.getItem("${KEY}")==="hidden")document.documentElement.dataset.coursePanel="hidden"}catch(e){}`;
+
+/**
  * The lesson and, on large screens, the course content beside it. The
  * student can hide the course content for a wider video; the choice is
  * remembered on this device.
@@ -27,6 +35,7 @@ export function PlayerLayout({ children, sidebar, title, labels }: { children: R
   }, [hidden]);
   const set = (h: boolean) => {
     setHidden(h);
+    document.documentElement.dataset.coursePanel = h ? "hidden" : "shown";
     try {
       localStorage.setItem(KEY, h ? "hidden" : "shown");
     } catch {
@@ -35,6 +44,7 @@ export function PlayerLayout({ children, sidebar, title, labels }: { children: R
   };
   return (
     <div className="flex">
+      <script dangerouslySetInnerHTML={{ __html: EARLY }} />
       <div className="min-w-0 flex-1">{children}</div>
       {hidden ? (
         <button
@@ -46,7 +56,7 @@ export function PlayerLayout({ children, sidebar, title, labels }: { children: R
           {labels.show}
         </button>
       ) : (
-        <aside aria-label={title} className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[23rem] shrink-0 flex-col border-l border-line bg-white lg:flex">
+        <aside aria-label={title} className="course-panel sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[23rem] shrink-0 flex-col border-l border-line bg-white lg:flex">
           <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pl-4 pr-2">
             <h2 className="text-[15px] font-semibold">{title}</h2>
             <button type="button" onClick={() => set(true)} aria-label={labels.hide} title={labels.hide} className="grid h-9 w-9 place-items-center rounded-md text-fg-muted hover:bg-paper hover:text-fg">

@@ -1,5 +1,5 @@
 import "server-only";
-import { all, first, placeholders } from "./db";
+import { batch, first, stmt, type SqlValue } from "./db";
 import type { SessionUser } from "./auth";
 import { tr, type L } from "@/lib/content-merge";
 import type { Locale } from "@/content/types";
@@ -35,7 +35,9 @@ interface CourseRow {
   id: string;
   slug: string;
   status: string;
-  content: string;
+  /** The title and outcome of the course content, read in SQL (the full content is not needed here). */
+  title_json: string | null;
+  outcome_json: string | null;
   instructor_id: string | null;
   image_key: string | null;
   price_minor: number | null;
@@ -71,9 +73,36 @@ export interface LessonRow {
   preview: number;
 }
 
-const COURSE_COLS = `c.id, c.slug, c.status, c.content, c.instructor_id, c.price_minor, c.currency, (SELECT storage_key FROM media WHERE id = c.image_id AND bucket = 'public' AND status = 'ready') AS image_key`;
+/**
+ * Lists need only a title, so it is read from the stored JSON in SQL:
+ * a lesson's content holds the whole written lesson in two languages,
+ * which a course page with hundreds of lessons must not load and parse.
+ */
+const jsonPart = (col: string, path: string, as: string) => `CASE WHEN json_valid(${col}) THEN json_extract(${col}, '${path}') END AS ${as}`;
+const COURSE_COLS = `c.id, c.slug, c.status, ${jsonPart("c.content", "$.title", "title_json")}, ${jsonPart("c.content", "$.outcome", "outcome_json")}, c.instructor_id, c.price_minor, c.currency, (SELECT storage_key FROM media WHERE id = c.image_id AND bucket = 'public' AND status = 'ready') AS image_key`;
 const MODULE_COLS = `id, course_id, slug, position, status, content, release_on, free, price_minor`;
 const LESSON_COLS = `id, module_id, slug, position, type, status, minutes, video_media_id, video_url, video_provider, video_ref, video_delivery, content, activity, activity_data, preview`;
+const LESSON_LIST_COLS = `l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.activity, l.preview, ${jsonPart("l.content", "$.title", "title_json")}, m.course_id`;
+
+interface LessonListRow {
+  id: string;
+  module_id: string;
+  course_id: string;
+  slug: string;
+  position: number;
+  type: LessonType;
+  status: string;
+  minutes: number | null;
+  activity: "quiz" | "exercise" | null;
+  preview: number;
+  title_json: string | null;
+}
+/** The student's enrollment in a course, joined onto the course row. */
+interface CourseSel extends CourseRow {
+  enrollment_id: string | null;
+  full_access: number | null;
+  expires_on: string | null;
+}
 
 const parse = <T>(s: string | null | undefined): T => {
   try {
@@ -99,25 +128,23 @@ export interface Access {
 
 const isPreviewer = (user: SessionUser, course: Pick<CourseRow, "instructor_id">) => user.role === "owner" || user.role === "admin" || (user.role === "instructor" && course.instructor_id === user.id);
 
-/** The access a person has to one course, or null when they have none. */
-export async function courseAccess(user: SessionUser, course: CourseRow, modules: ModuleRow[]): Promise<Access | null> {
+/**
+ * The access a person has to one course, or null when they have none.
+ * `course` carries the person's active, unexpired enrollment (joined in
+ * SQL) and `grants` the modules staff granted in it.
+ */
+export function courseAccess(user: SessionUser, course: CourseSel, modules: ModuleRow[], grants: ReadonlySet<string> | undefined): Access | null {
   if (isPreviewer(user, course)) {
     return { course, staff: true, unlocked: new Set(modules.filter((m) => m.status !== "archived").map((m) => m.id)), scheduled: new Set(), expiresOn: null };
   }
   if (user.role !== "student" || course.status !== "published") return null;
-  const e = await first<{ id: string; full_access: number; expires_on: string | null }>(
-    `SELECT id, full_access, expires_on FROM enrollments WHERE user_id = ? AND course_id = ? AND status = 'active' AND (expires_on IS NULL OR expires_on >= ?)`,
-    user.id,
-    course.id,
-    today()
-  );
-  if (!e) return null;
+  if (!course.enrollment_id) return null;
+  const e = { full_access: course.full_access ?? 0, expires_on: course.expires_on };
   const published = modules.filter((m) => m.status === "published");
   let granted: Set<string>;
   if (e.full_access) granted = new Set(published.map((m) => m.id));
   else {
-    const grants = await all<{ module_id: string }>(`SELECT module_id FROM enrollment_modules WHERE enrollment_id = ?`, e.id);
-    const ids = new Set(grants.map((g) => g.module_id));
+    const ids = grants ?? new Set<string>();
     granted = new Set(published.filter((m) => ids.has(m.id) || m.free).map((m) => m.id));
   }
   const unlocked = new Set<string>();
@@ -127,16 +154,7 @@ export async function courseAccess(user: SessionUser, course: CourseRow, modules
 }
 
 const visibleModules = (modules: ModuleRow[], staff: boolean) => modules.filter((m) => (staff ? m.status !== "archived" : m.status === "published"));
-const visibleLessons = (lessons: LessonRow[], staff: boolean) => lessons.filter((l) => (staff ? l.status !== "archived" : l.status === "published"));
-
-async function modulesOf(courseIds: string[]) {
-  if (!courseIds.length) return [];
-  return all<ModuleRow>(`SELECT ${MODULE_COLS} FROM course_modules WHERE course_id IN (${placeholders(courseIds.length)}) ORDER BY position`, ...courseIds);
-}
-async function lessonsOf(moduleIds: string[]) {
-  if (!moduleIds.length) return [];
-  return all<LessonRow>(`SELECT ${LESSON_COLS} FROM lessons WHERE module_id IN (${placeholders(moduleIds.length)}) ORDER BY position`, ...moduleIds);
-}
+const visibleLessons = <T extends { status: string }>(lessons: T[], staff: boolean) => lessons.filter((l) => (staff ? l.status !== "archived" : l.status === "published"));
 
 export interface ProgressRow {
   lesson_id: string;
@@ -144,21 +162,70 @@ export interface ProgressRow {
   position_seconds: number;
   duration_seconds: number | null;
   updated_at: number;
+  revealed_at: number | null;
 }
-async function progressOf(userId: string, lessonIds: string[]) {
-  const map = new Map<string, ProgressRow>();
-  // D1 allows 100 bound parameters per query.
-  for (let i = 0; i < lessonIds.length; i += 90) {
-    const ids = lessonIds.slice(i, i + 90);
-    const rows = await all<ProgressRow>(
-      `SELECT lesson_id, completed_at, position_seconds, duration_seconds, updated_at FROM lesson_progress WHERE user_id = ? AND lesson_id IN (${placeholders(ids.length)})`,
-      userId,
-      ...ids
-    );
-    for (const r of rows) map.set(r.lesson_id, r);
+
+/**
+ * Which courses a portal view covers, as a subquery returning course ids,
+ * so modules, lessons and progress load in one round trip without long
+ * IN lists (D1 allows 100 bound parameters per query).
+ */
+interface Scope {
+  sql: string;
+  params: SqlValue[];
+}
+const ENROLLMENT_JOIN = `LEFT JOIN enrollments e ON e.course_id = c.id AND e.user_id = ? AND e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?)`;
+
+interface CourseData {
+  courses: CourseSel[];
+  modules: ModuleRow[];
+  lessons: LessonListRow[];
+  progress: Map<string, ProgressRow>;
+  grants: Map<string, Set<string>>;
+  /** Results of the extra statements, in order. */
+  extra: D1Result[];
+}
+
+async function loadCourses(user: SessionUser, scope: Scope, extra: D1PreparedStatement[] = []): Promise<CourseData> {
+  const student = user.role === "student";
+  const statements = [
+    stmt(`SELECT ${COURSE_COLS}, e.id AS enrollment_id, e.full_access, e.expires_on FROM courses c ${ENROLLMENT_JOIN} WHERE c.id IN (${scope.sql}) ORDER BY c.position`, user.id, today(), ...scope.params),
+    stmt(`SELECT ${MODULE_COLS} FROM course_modules WHERE course_id IN (${scope.sql}) ORDER BY position`, ...scope.params),
+    stmt(`SELECT ${LESSON_LIST_COLS} FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id IN (${scope.sql}) ORDER BY l.position`, ...scope.params),
+    // The person's own progress: a primary-key prefix read.
+    stmt(`SELECT lesson_id, completed_at, position_seconds, duration_seconds, updated_at, revealed_at FROM lesson_progress WHERE user_id = ?`, user.id),
+    ...(student ? [stmt(`SELECT em.enrollment_id, em.module_id FROM enrollment_modules em JOIN enrollments e ON e.id = em.enrollment_id WHERE e.user_id = ? AND e.full_access = 0`, user.id)] : []),
+    ...extra,
+  ];
+  const res = await batch(statements);
+  const rows = <T>(i: number) => (res[i]?.results ?? []) as T[];
+  const grants = new Map<string, Set<string>>();
+  if (student)
+    for (const g of rows<{ enrollment_id: string; module_id: string }>(4)) {
+      const set = grants.get(g.enrollment_id) ?? new Set<string>();
+      set.add(g.module_id);
+      grants.set(g.enrollment_id, set);
+    }
+  return {
+    courses: rows<CourseSel>(0),
+    modules: rows<ModuleRow>(1),
+    lessons: rows<LessonListRow>(2),
+    progress: new Map(rows<ProgressRow>(3).map((p) => [p.lesson_id, p])),
+    grants,
+    extra: res.slice(student ? 5 : 4),
+  };
+}
+
+const groupBy = <T, K>(list: T[], key: (t: T) => K) => {
+  const map = new Map<K, T[]>();
+  for (const t of list) {
+    const k = key(t);
+    const g = map.get(k);
+    if (g) g.push(t);
+    else map.set(k, [t]);
   }
   return map;
-}
+};
 
 /* ------------------------------------------------------------------ */
 /* Portal views                                                        */
@@ -214,38 +281,37 @@ export interface PortalCourse {
   completedCount: number;
   /** When the student last worked on this course (ms), or null. */
   lastActive: number | null;
+  /** The lesson of this course the person last worked on, for "Continue". */
+  lastLessonId: string | null;
 }
 
-type CourseContent = { title?: L<string>; outcome?: L<string> };
 type ModuleContent = { title?: L<string>; summary?: L<string> };
 type LessonContent = { title?: L<string>; body?: L<string>; summary?: L<string> };
 
-async function buildCourses(user: SessionUser, courses: CourseRow[], locale: Locale): Promise<PortalCourse[]> {
-  const modules = await modulesOf(courses.map((c) => c.id));
-  const pending: { course: CourseRow; access: Access; mods: ModuleRow[] }[] = [];
-  for (const course of courses) {
-    const mods = modules.filter((m) => m.course_id === course.id);
-    const access = await courseAccess(user, course, mods);
-    if (access) pending.push({ course, access, mods: visibleModules(mods, access.staff) });
-  }
-  const lessons = await lessonsOf(pending.flatMap((p) => p.mods.map((m) => m.id)));
-  const progress = await progressOf(user.id, lessons.map((l) => l.id));
+function buildCourses(user: SessionUser, data: CourseData, locale: Locale): PortalCourse[] {
+  const { progress } = data;
+  const modulesByCourse = groupBy(data.modules, (m) => m.course_id);
+  const lessonsByModule = groupBy(data.lessons, (l) => l.module_id);
+  const lessonsByCourse = groupBy(data.lessons, (l) => l.course_id);
   const result: PortalCourse[] = [];
-  for (const { course, access, mods } of pending) {
-    const c = parse<CourseContent>(course.content);
+  for (const course of data.courses) {
+    const all = modulesByCourse.get(course.id) ?? [];
+    const access = courseAccess(user, course, all, course.enrollment_id ? data.grants.get(course.enrollment_id) : undefined);
+    if (!access) continue;
+    const mods = visibleModules(all, access.staff);
     const portalModules = mods.map((m): PortalModule => {
       const mc = parse<ModuleContent>(m.content);
       const open = access.unlocked.has(m.id);
       const state: ModuleState = open ? "open" : access.scheduled.has(m.id) ? "scheduled" : "locked";
       // Staff see everything but archived; students the published lessons, locked ones by title only.
-      const ls = visibleLessons(lessons.filter((l) => l.module_id === m.id), access.staff);
+      const ls = visibleLessons(lessonsByModule.get(m.id) ?? [], access.staff);
       const list = ls.map((l): PortalLesson => {
         const lessonOpen = open || (!!l.preview && released(m) && m.status === "published");
         const p = lessonOpen ? progress.get(l.id) : undefined;
         return {
           id: l.id,
           slug: l.slug,
-          title: tr(parse<LessonContent>(l.content).title, locale),
+          title: tr(parse<L<string>>(l.title_json), locale),
           type: kindOf(l),
           minutes: l.minutes,
           completed: !!p?.completed_at,
@@ -274,17 +340,27 @@ async function buildCourses(user: SessionUser, courses: CourseRow[], locale: Loc
         minutes: list.reduce((s, l) => s + (l.minutes ?? 0), 0),
       };
     });
-    const ids = new Set(portalModules.flatMap((m) => m.lessons.filter((l) => l.open).map((l) => l.id)));
     let lastActive: number | null = null;
-    for (const id of ids) {
-      const p = progress.get(id);
-      if (p && (lastActive === null || p.updated_at > lastActive)) lastActive = p.updated_at;
+    for (const m of portalModules)
+      for (const l of m.lessons) {
+        const p = l.open ? progress.get(l.id) : undefined;
+        if (p && (lastActive === null || p.updated_at > lastActive)) lastActive = p.updated_at;
+      }
+    // Any lesson of the course, as before: the resume point is then looked up among the open ones.
+    let lastLessonId: string | null = null;
+    let lastAt = -1;
+    for (const l of lessonsByCourse.get(course.id) ?? []) {
+      const p = progress.get(l.id);
+      if (p && p.updated_at > lastAt) {
+        lastAt = p.updated_at;
+        lastLessonId = l.id;
+      }
     }
     result.push({
       id: course.id,
       slug: course.slug,
-      title: tr(c.title, locale),
-      summary: tr(c.outcome, locale),
+      title: tr(parse<L<string>>(course.title_json), locale),
+      summary: tr(parse<L<string>>(course.outcome_json), locale),
       staff: access.staff,
       expiresOn: access.expiresOn,
       imageUrl: course.image_key ? publicMediaUrl(course.image_key) : null,
@@ -294,33 +370,32 @@ async function buildCourses(user: SessionUser, courses: CourseRow[], locale: Loc
       lessonCount: portalModules.reduce((s, m) => s + m.total, 0),
       completedCount: portalModules.reduce((s, m) => s + m.completed, 0),
       lastActive,
+      lastLessonId,
     });
   }
   return result;
 }
 
+const dashboardScope = (user: SessionUser): Scope | null => {
+  if (user.role === "student")
+    return {
+      sql: `SELECT e.course_id FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.user_id = ? AND e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?) AND c.status = 'published'`,
+      params: [user.id, today()],
+    };
+  if (user.role === "owner" || user.role === "admin") return { sql: `SELECT id FROM courses WHERE status <> 'archived'`, params: [] };
+  if (user.role === "instructor") return { sql: `SELECT id FROM courses WHERE instructor_id = ? AND status <> 'archived'`, params: [user.id] };
+  return null;
+};
+const slugScope = (slug: string): Scope => ({ sql: `SELECT id FROM courses WHERE slug = ?`, params: [slug] });
+
 /** The courses on a person's portal dashboard. */
 export async function portalCourses(user: SessionUser, locale: Locale): Promise<PortalCourse[]> {
-  let courses: CourseRow[];
-  if (user.role === "student") {
-    courses = await all<CourseRow>(
-      `SELECT ${COURSE_COLS} FROM courses c JOIN enrollments e ON e.course_id = c.id
-        WHERE e.user_id = ? AND e.status = 'active' AND (e.expires_on IS NULL OR e.expires_on >= ?) AND c.status = 'published' ORDER BY c.position`,
-      user.id,
-      today()
-    );
-  } else if (user.role === "owner" || user.role === "admin") {
-    courses = await all<CourseRow>(`SELECT ${COURSE_COLS} FROM courses c WHERE c.status <> 'archived' ORDER BY c.position`);
-  } else if (user.role === "instructor") {
-    courses = await all<CourseRow>(`SELECT ${COURSE_COLS} FROM courses c WHERE c.instructor_id = ? AND c.status <> 'archived' ORDER BY c.position`, user.id);
-  } else courses = [];
-  return buildCourses(user, courses, locale);
+  const scope = dashboardScope(user);
+  return scope ? buildCourses(user, await loadCourses(user, scope), locale) : [];
 }
 
 export async function portalCourse(user: SessionUser, slug: string, locale: Locale): Promise<PortalCourse | null> {
-  const course = await first<CourseRow>(`SELECT ${COURSE_COLS} FROM courses c WHERE c.slug = ?`, slug);
-  if (!course) return null;
-  return (await buildCourses(user, [course], locale))[0] ?? null;
+  return buildCourses(user, await loadCourses(user, slugScope(slug)), locale)[0] ?? null;
 }
 
 export interface Resume {
@@ -338,15 +413,11 @@ const openLessons = (c: PortalCourse) => c.modules.flatMap((m) => m.lessons.filt
  * unfinished one after it when it is complete; the first lesson when the
  * course is new.
  */
-export async function resumeFor(user: SessionUser, course: PortalCourse): Promise<Resume | null> {
+export function resumeFor(course: PortalCourse): Resume | null {
   const flat = openLessons(course);
   if (!flat.length) return null;
-  const row = await first<{ lesson_id: string }>(
-    `SELECT lesson_id FROM lesson_progress WHERE user_id = ? AND lesson_id IN (SELECT l.id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id = ?) ORDER BY updated_at DESC LIMIT 1`,
-    user.id,
-    course.id
-  );
-  const i = row ? flat.findIndex((x) => x.l.id === row.lesson_id) : -1;
+  const last = course.lastLessonId;
+  const i = last ? flat.findIndex((x) => x.l.id === last) : -1;
   if (i < 0) {
     const firstOpen = flat.find((x) => !x.l.completed) ?? flat[0];
     return { course, module: firstOpen.m, lesson: firstOpen.l, upNext: false };
@@ -357,9 +428,9 @@ export async function resumeFor(user: SessionUser, course: PortalCourse): Promis
 }
 
 /** The lesson the student was last working on across courses, for "Continue". */
-export async function recentLesson(user: SessionUser, courses: PortalCourse[]): Promise<Resume | null> {
+export function recentLesson(courses: PortalCourse[]): Resume | null {
   const active = courses.filter((c) => c.lastActive !== null).sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0))[0];
-  return active ? resumeFor(user, active) : null;
+  return active ? resumeFor(active) : null;
 }
 
 export const lessonHref = (course: { slug: string }, module: { slug: string }, lesson: { slug: string }) => `/learn/${course.slug}/${module.slug}/${lesson.slug}`;
@@ -418,7 +489,19 @@ export interface LessonView {
 export type LessonLookup = LessonView | { locked: true; course: PortalCourse; module: PortalModule; lesson: PortalLesson | null } | null;
 
 export async function lessonView(user: SessionUser, courseSlug: string, moduleSlug: string, lessonSlug: string, locale: Locale): Promise<LessonLookup> {
-  const course = await portalCourse(user, courseSlug, locale);
+  // The lesson's own rows load in the same round trip as the course, by
+  // slug. They are only used, and only sent, once the access check below
+  // has passed.
+  const lessonId = `(SELECT l.id FROM lessons l JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id WHERE c.slug = ? AND m.slug = ? AND l.slug = ?)`;
+  const slugs = [courseSlug, moduleSlug, lessonSlug];
+  const data = await loadCourses(user, slugScope(courseSlug), [
+    stmt(`SELECT ${LESSON_COLS} FROM lessons WHERE id = ${lessonId}`, ...slugs),
+    stmt(`SELECT r.id, r.kind, r.title_en, r.title_az, r.url, r.solution, m.filename, m.size FROM lesson_resources r LEFT JOIN media m ON m.id = r.media_id WHERE r.lesson_id = ${lessonId} ORDER BY r.position`, ...slugs),
+    stmt(`SELECT id, lang FROM lesson_captions WHERE lesson_id = ${lessonId} ORDER BY lang`, ...slugs),
+    stmt(`SELECT body, updated_at FROM lesson_notes WHERE user_id = ? AND lesson_id = ${lessonId}`, user.id, ...slugs),
+    stmt(`SELECT score, total, passed, created_at, answers FROM quiz_attempts WHERE user_id = ? AND lesson_id = ${lessonId} ORDER BY created_at DESC LIMIT 10`, user.id, ...slugs),
+  ]);
+  const course = buildCourses(user, data, locale)[0];
   if (!course) return null;
   const mod = course.modules.find((m) => m.slug === moduleSlug);
   if (!mod) return null;
@@ -426,18 +509,14 @@ export async function lessonView(user: SessionUser, courseSlug: string, moduleSl
   // Locked lessons are listed by title, so an unknown slug is simply not found.
   if (!summary) return null;
   if (!summary.open) return { locked: true, course, module: mod, lesson: summary };
-  const row = await first<LessonRow>(`SELECT ${LESSON_COLS} FROM lessons WHERE id = ?`, summary.id);
-  if (!row) return null;
+  const [rowRes, resRes, capRes, noteRes, attemptRes] = data.extra;
+  const row = (rowRes?.results?.[0] ?? null) as LessonRow | null;
+  if (!row || row.id !== summary.id) return null;
   const content = parse<LessonContent>(row.content);
-  const [resources, progress, captions, note] = await Promise.all([
-    all<{ id: string; kind: "file" | "link"; title_en: string; title_az: string | null; url: string | null; filename: string | null; size: number | null; solution: number }>(
-      `SELECT r.id, r.kind, r.title_en, r.title_az, r.url, r.solution, m.filename, m.size FROM lesson_resources r LEFT JOIN media m ON m.id = r.media_id WHERE r.lesson_id = ? ORDER BY r.position`,
-      row.id
-    ),
-    first<{ position_seconds: number; revealed_at: number | null }>(`SELECT position_seconds, revealed_at FROM lesson_progress WHERE user_id = ? AND lesson_id = ?`, user.id, row.id),
-    row.type === "video" ? all<{ id: string; lang: "en" | "az" }>(`SELECT id, lang FROM lesson_captions WHERE lesson_id = ? ORDER BY lang`, row.id) : Promise.resolve([]),
-    first<{ body: string; updated_at: number }>(`SELECT body, updated_at FROM lesson_notes WHERE user_id = ? AND lesson_id = ?`, user.id, row.id),
-  ]);
+  const resources = (resRes?.results ?? []) as { id: string; kind: "file" | "link"; title_en: string; title_az: string | null; url: string | null; filename: string | null; size: number | null; solution: number }[];
+  const captions = row.type === "video" ? ((capRes?.results ?? []) as { id: string; lang: "en" | "az" }[]) : [];
+  const note = (noteRes?.results?.[0] ?? null) as { body: string; updated_at: number } | null;
+  const progress = data.progress.get(row.id);
   const revealed = course.staff || !!progress?.revealed_at;
   const flat = openLessons(course);
   const i = flat.findIndex((x) => x.l.id === row.id);
@@ -457,7 +536,7 @@ export async function lessonView(user: SessionUser, courseSlug: string, moduleSl
       note: note?.body ?? "",
       noteUpdatedAt: note?.updated_at ?? null,
     },
-    activity: await activityFor(user, row, locale, revealed),
+    activity: activityFor(row, locale, revealed, (attemptRes?.results ?? []) as QuizAttemptRow[]),
     resources: resources
       // Solution files appear once the student has chosen to see the solution.
       .filter((r) => !r.solution || revealed)
@@ -467,14 +546,11 @@ export async function lessonView(user: SessionUser, courseSlug: string, moduleSl
   };
 }
 
-async function activityFor(user: SessionUser, row: LessonRow, locale: Locale, revealed: boolean): Promise<LessonActivity> {
+type QuizAttemptRow = { score: number; total: number; passed: number; created_at: number; answers: string };
+
+function activityFor(row: LessonRow, locale: Locale, revealed: boolean, attempts: QuizAttemptRow[]): LessonActivity {
   if (row.activity === "quiz") {
     const quiz = parseQuiz(row.activity_data);
-    const attempts = await all<{ score: number; total: number; passed: number; created_at: number; answers: string }>(
-      `SELECT score, total, passed, created_at, answers FROM quiz_attempts WHERE user_id = ? AND lesson_id = ? ORDER BY created_at DESC LIMIT 10`,
-      user.id,
-      row.id
-    );
     const lastStored = attempts[0] ? parse<{ result?: QuizResult }>(attempts[0].answers).result ?? null : null;
     return {
       quiz: { quiz: publicQuiz(quiz, locale), attempts: attempts.map((a) => ({ score: a.score, total: a.total, passed: !!a.passed, at: a.created_at })), last: lastStored },
@@ -511,7 +587,7 @@ async function videoFor(user: SessionUser, row: LessonRow, staff: boolean): Prom
   }
 }
 
-export interface LessonAccessRow extends LessonRow {
+export interface LessonAccessRow extends Omit<LessonRow, "content"> {
   course_id: string;
   staff: boolean;
 }
@@ -519,26 +595,66 @@ export interface LessonAccessRow extends LessonRow {
 /**
  * The single check behind the video, caption, download, quiz, note and
  * progress endpoints: the lesson exists, is visible to this person, and is
- * open to them now (see the rules at the top of this file).
+ * open to them now (see the rules at the top of this file). One query
+ * reads the lesson, its module and course, and the person's enrollment
+ * with the module grant; the rules are then the same as courseAccess().
  */
 export async function lessonAccess(user: SessionUser, lessonId: string): Promise<LessonAccessRow | null> {
-  const lesson = await first<LessonRow & { course_id: string }>(
-    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.video_delivery, l.content, l.activity, l.activity_data, l.preview, m.course_id
-       FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ?`,
+  return accessQuery(user, lessonId, false);
+}
+
+export interface VideoFile {
+  storage_key: string;
+  size: number;
+  content_type: string;
+}
+/** lessonAccess() plus the lesson's uploaded video file (ready, in private storage), in the same query. */
+export async function videoAccess(user: SessionUser, lessonId: string): Promise<(LessonAccessRow & { file: VideoFile | null }) | null> {
+  return accessQuery(user, lessonId, true);
+}
+
+async function accessQuery(user: SessionUser, lessonId: string, withFile: false): Promise<LessonAccessRow | null>;
+async function accessQuery(user: SessionUser, lessonId: string, withFile: true): Promise<(LessonAccessRow & { file: VideoFile | null }) | null>;
+async function accessQuery(user: SessionUser, lessonId: string, withFile: boolean): Promise<(LessonAccessRow & { file?: VideoFile | null }) | null> {
+  const r = await first<
+    Omit<LessonRow, "content"> & {
+      course_id: string;
+      module_status: string;
+      release_on: string | null;
+      free: number;
+      course_status: string;
+      instructor_id: string | null;
+      enrollment_id: string | null;
+      full_access: number | null;
+      granted: number;
+      file_key?: string | null;
+      file_size?: number | null;
+      file_type?: string | null;
+    }
+  >(
+    `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref, l.video_delivery, l.activity, l.activity_data, l.preview,
+            m.course_id, m.status AS module_status, m.release_on, m.free, c.status AS course_status, c.instructor_id, e.id AS enrollment_id, e.full_access,
+            CASE WHEN e.id IS NULL THEN 0 ELSE EXISTS (SELECT 1 FROM enrollment_modules em WHERE em.enrollment_id = e.id AND em.module_id = m.id) END AS granted
+            ${withFile ? ", vf.storage_key AS file_key, vf.size AS file_size, vf.content_type AS file_type" : ""}
+       FROM lessons l JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id
+       ${ENROLLMENT_JOIN}
+       ${withFile ? "LEFT JOIN media vf ON vf.id = l.video_media_id AND vf.status = 'ready' AND vf.bucket = 'private'" : ""}
+      WHERE l.id = ?`,
+    user.id,
+    today(),
     lessonId
   );
-  if (!lesson) return null;
-  const course = await first<CourseRow>(`SELECT ${COURSE_COLS} FROM courses c WHERE c.id = ?`, lesson.course_id);
-  if (!course) return null;
-  const modules = await all<ModuleRow>(`SELECT ${MODULE_COLS} FROM course_modules WHERE course_id = ?`, course.id);
-  const access = await courseAccess(user, course, modules);
-  if (!access) return null;
-  const mod = modules.find((m) => m.id === lesson.module_id);
-  if (!mod) return null;
-  if (access.staff) return access.unlocked.has(mod.id) ? { ...lesson, staff: true } : null;
-  if (lesson.status !== "published") return null;
-  if (access.unlocked.has(mod.id)) return { ...lesson, staff: false };
-  if (lesson.preview && mod.status === "published" && released(mod)) return { ...lesson, staff: false };
+  if (!r) return null;
+  const { module_status, release_on, free, course_status, instructor_id, enrollment_id, full_access, granted, file_key, file_size, file_type, ...rest } = r;
+  const lesson = withFile ? { ...rest, file: file_key ? { storage_key: file_key, size: file_size ?? 0, content_type: file_type ?? "video/mp4" } : null } : rest;
+  const mod = { status: module_status, release_on };
+  if (isPreviewer(user, { instructor_id })) return module_status !== "archived" ? { ...lesson, staff: true } : null;
+  if (user.role !== "student" || course_status !== "published" || !enrollment_id) return null;
+  if (lesson.status !== "published" || mod.status !== "published" || !released(mod)) return null;
+  // The module is open: in the enrollment (full access or granted) or free.
+  if (full_access || granted || free) return { ...lesson, staff: false };
+  // A free preview lesson in a published, released module of the course.
+  if (lesson.preview) return { ...lesson, staff: false };
   return null;
 }
 

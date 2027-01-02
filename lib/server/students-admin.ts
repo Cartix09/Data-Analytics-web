@@ -1,11 +1,11 @@
 import "server-only";
-import { all, first, placeholders, type SqlValue } from "./db";
+import { all, first, placeholders, type SqlValue, titleOnly, likeParam } from "./db";
 import type { SessionUser } from "./auth";
 import { enTitle } from "./courses-admin";
 
 export const PAGE_SIZE = 25;
 export const today = () => new Date().toISOString().slice(0, 10);
-export const likeParam = (q: string) => `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+export { likeParam } from "./db";
 
 /** Instructors see only students enrolled in courses assigned to them. */
 function studentScope(user: SessionUser): { sql: string; params: SqlValue[] } {
@@ -115,7 +115,7 @@ export interface EnrollmentView {
 export async function studentEnrollments(user: SessionUser, userId: string): Promise<EnrollmentView[]> {
   const cs = courseScope(user);
   const rows = await all<{ id: string; course_id: string; content: string; slug: string; cstatus: string; status: EnrollmentView["status"]; full_access: number; payment_status: string; expires_on: string | null; created_at: number; updated_at: number }>(
-    `SELECT e.id, e.course_id, c.content, c.slug, c.status AS cstatus, e.status, e.full_access, e.payment_status, e.expires_on, e.created_at, e.updated_at
+    `SELECT e.id, e.course_id, ${titleOnly("c.content")} AS content, c.slug, c.status AS cstatus, e.status, e.full_access, e.payment_status, e.expires_on, e.created_at, e.updated_at
        FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.user_id = ?${cs.sql} ORDER BY e.created_at`,
     userId,
     ...cs.params
@@ -170,7 +170,7 @@ export async function studentNotes(userId: string) {
 
 export async function recentProgress(userId: string) {
   return all<{ lesson_id: string; content: string; module: string; course: string; completed_at: number | null; updated_at: number }>(
-    `SELECT p.lesson_id, l.content, m.content AS module, c.content AS course, p.completed_at, p.updated_at
+    `SELECT p.lesson_id, ${titleOnly("l.content")} AS content, ${titleOnly("m.content")} AS module, ${titleOnly("c.content")} AS course, p.completed_at, p.updated_at
        FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id
       WHERE p.user_id = ? ORDER BY p.updated_at DESC LIMIT 10`,
     userId
@@ -180,7 +180,7 @@ export async function recentProgress(userId: string) {
 /** Courses a person may enroll students in. */
 export async function enrollableCourses(user: SessionUser) {
   const cs = courseScope(user);
-  const rows = await all<{ id: string; content: string; status: string }>(`SELECT c.id, c.content, c.status FROM courses c WHERE c.status <> 'archived'${cs.sql} ORDER BY c.position`, ...cs.params);
+  const rows = await all<{ id: string; content: string; status: string }>(`SELECT c.id, ${titleOnly("c.content")} AS content, c.status FROM courses c WHERE c.status <> 'archived'${cs.sql} ORDER BY c.position`, ...cs.params);
   return rows.map((r) => ({ value: r.id, label: `${enTitle(r.content)}${r.status === "draft" ? " (draft)" : ""}` }));
 }
 
@@ -213,7 +213,7 @@ export async function listEnrollments(user: SessionUser, f: { q?: string; course
   const base = `FROM enrollments e JOIN users u ON u.id = e.user_id JOIN courses c ON c.id = e.course_id WHERE ${whereSql}`;
   const [rows, total] = await Promise.all([
     all<{ id: string; user_id: string; email: string; name: string; course: string; status: string; full_access: number; payment_status: string; expires_on: string | null; updated_at: number; granted: number; modules: number }>(
-      `SELECT e.id, e.user_id, u.email, u.name, c.content AS course, e.status, e.full_access, e.payment_status, e.expires_on, e.updated_at,
+      `SELECT e.id, e.user_id, u.email, u.name, ${titleOnly("c.content")} AS course, e.status, e.full_access, e.payment_status, e.expires_on, e.updated_at,
          (SELECT COUNT(*) FROM enrollment_modules g JOIN course_modules m ON m.id = g.module_id WHERE g.enrollment_id = e.id AND m.status = 'published') AS granted,
          (SELECT COUNT(*) FROM course_modules m WHERE m.course_id = e.course_id AND m.status = 'published') AS modules
        ${base} ORDER BY e.updated_at DESC LIMIT ? OFFSET ?`,
@@ -264,7 +264,7 @@ export function paymentQuery(f: { q?: string; status?: string; course?: string; 
   return {
     sql: `FROM payments p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN courses c ON c.id = p.course_id LEFT JOIN users r ON r.id = p.recorded_by WHERE ${where.join(" AND ")}`,
     params,
-    select: `SELECT p.id, p.user_id, p.payer_label, p.course_id, c.content AS course, p.amount_minor, p.currency, p.paid_on, p.method, p.reference, p.status, p.notes, COALESCE(NULLIF(r.name, ''), r.email) AS recorded_by, p.created_at, u.email AS email`,
+    select: `SELECT p.id, p.user_id, p.payer_label, p.course_id, ${titleOnly("c.content")} AS course, p.amount_minor, p.currency, p.paid_on, p.method, p.reference, p.status, p.notes, COALESCE(NULLIF(r.name, ''), r.email) AS recorded_by, p.created_at, u.email AS email`,
   };
 }
 

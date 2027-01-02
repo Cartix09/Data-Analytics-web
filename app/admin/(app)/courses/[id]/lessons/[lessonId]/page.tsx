@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { canManageCourse, requireStaffPage } from "@/lib/server/auth";
-import { captionFiles, enTitle, getCourse, getLesson, getModule, lessonCaptions, lessonResources, parseJson, privateFiles } from "@/lib/server/courses-admin";
+import { captionFiles, enTitle, getCourse, getLesson as readLesson, getModule, lessonCaptions, lessonResources, parseJson, privateFiles } from "@/lib/server/courses-admin";
 import { acceptFor, getMedia } from "@/lib/server/media";
 import { deleteLesson, setLessonStatus } from "@/app/admin/actions/courses";
 import { LessonEditor } from "@/components/admin/courses/LessonEditor";
@@ -12,6 +13,9 @@ import { driveApiStatus, explainStreamError, lastStreamError } from "@/lib/serve
 import { parseExercise, parseQuiz } from "@/lib/quiz";
 import { ActionButton } from "@/components/admin/client";
 import { Badge, LinkButton, PageHeader, statusTone } from "@/components/admin/ui";
+
+// Read once for the title and the page in the same request.
+const getLesson = cache(readLesson);
 
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
   const l = await getLesson((await params).lessonId);

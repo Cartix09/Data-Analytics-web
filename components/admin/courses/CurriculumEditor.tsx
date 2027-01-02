@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FileDown, FileText, Link2, ListChecks, Loader2, Pencil, Plus, PlayCircle, PencilRuler, Trash2, Users } from "lucide-react";
@@ -131,7 +131,7 @@ export function CurriculumEditor({ courseId, courseSlug, currency, modules }: { 
             {m.lessons.map((l, j) => (
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 sm:px-5">
                 <span className="text-fg-subtle">{TYPE_ICON[l.type]}</span>
-                <Link href={`/admin/courses/${courseId}/lessons/${l.id}`} className="min-w-0 flex-1 truncate text-[14px] font-medium hover:underline underline-offset-4">
+                <Link href={`/admin/courses/${courseId}/lessons/${l.id}`} prefetch={false} className="min-w-0 flex-1 truncate text-[14px] font-medium hover:underline underline-offset-4">
                   {l.title}
                 </Link>
                 <span className="hidden text-[12.5px] text-fg-subtle sm:inline">
@@ -146,22 +146,7 @@ export function CurriculumEditor({ courseId, courseSlug, currency, modules }: { 
                   <IconBtn label="Move lesson down" disabled={j === m.lessons.length - 1 || pending} onClick={() => call(() => moveLesson(l.id, 1))}>
                     <ArrowDown className="h-3.5 w-3.5" />
                   </IconBtn>
-                  {modules.length > 1 ? (
-                    <select
-                      aria-label={`Move ${l.title} to another module`}
-                      value=""
-                      disabled={pending}
-                      onChange={(e) => e.target.value && call(() => moveLessonToModule(l.id, e.target.value))}
-                      className={cn(inputBase, "ml-1 h-8 w-32 px-2 text-[12.5px]")}
-                    >
-                      <option value="">Move to...</option>
-                      {modules.filter((x) => x.id !== m.id).map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.title}
-                        </option>
-                      ))}
-                    </select>
-                  ) : null}
+                  {modules.length > 1 ? <MoveToModule label={`Move ${l.title} to another module`} modules={modules} current={m.id} disabled={pending} onMove={(to) => call(() => moveLessonToModule(l.id, to))} /> : null}
                 </div>
               </li>
             ))}
@@ -182,6 +167,41 @@ export function CurriculumEditor({ courseId, courseSlug, currency, modules }: { 
         </section>
       ))}
     </div>
+  );
+}
+
+/**
+ * The list of other modules is added when the select is first pressed or
+ * focused, not for every lesson up front: a course with hundreds of
+ * lessons would otherwise render thousands of options.
+ */
+function MoveToModule({ label, modules, current, disabled, onMove }: { label: string; modules: CurriculumModule[]; current: string; disabled: boolean; onMove: (moduleId: string) => void }) {
+  const [armed, setArmed] = useState(false);
+  const arm = () => setArmed(true);
+  return (
+    <select
+      aria-label={label}
+      value=""
+      disabled={disabled}
+      onFocus={arm}
+      onPointerDown={arm}
+      onMouseDown={arm}
+      onTouchStart={arm}
+      onKeyDown={arm}
+      onChange={(e) => e.target.value && onMove(e.target.value)}
+      className={cn(inputBase, "ml-1 h-8 w-32 px-2 text-[12.5px]")}
+    >
+      <option value="">Move to...</option>
+      {armed
+        ? modules
+            .filter((x) => x.id !== current)
+            .map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.title}
+              </option>
+            ))
+        : null}
+    </select>
   );
 }
 
@@ -256,76 +276,81 @@ function ModuleDialog({ courseId, courseSlug, currency, module, trigger }: { cou
     <>
       {trigger(open)}
       <dialog ref={ref} className="admin-dialog m-auto w-[min(48rem,calc(100vw-2rem))] rounded-xl border border-line bg-white p-0 text-fg shadow-lift" aria-label={module ? "Edit module" : "Add module"}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <h2 className="text-[15.5px] font-semibold">{module ? "Edit module" : "Add module"}</h2>
-          <LanguageSwitch mode={mode} onChange={setMode} />
-        </div>
-        <div className="max-h-[65vh] space-y-5 overflow-y-auto p-5">
-          <SchemaForm key={round} fields={def.fields} data={data} onChange={setData} mode={mode} images={[]} errors={errors} />
-          <fieldset className="rounded-lg border border-line p-4">
-            <legend className="px-1 text-[14px] font-semibold">Access</legend>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor={`release-${fid}`} className="mb-1.5 block text-[13.5px] font-medium">
-                  Opens on (optional)
-                </label>
-                <input id={`release-${fid}`} type="date" value={access.releaseOn} onChange={(e) => setAccess((a) => ({ ...a, releaseOn: e.target.value }))} className={inputCls} />
-                <p className="mt-1 text-[12.5px] text-fg-subtle">Students see the date and the lesson titles until then. Leave empty to open when published.</p>
-              </div>
-              <div>
-                <label htmlFor={`price-${fid}`} className="mb-1.5 block text-[13.5px] font-medium">
-                  Price for this module (optional)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input id={`price-${fid}`} inputMode="decimal" value={access.price} onChange={(e) => setAccess((a) => ({ ...a, price: e.target.value.replace(/[^\d.,]/g, "") }))} className={cn(inputBase, "block px-3 py-2 text-[14.5px] w-32")} />
-                  <span className="text-[14px] text-fg-muted">{currency}</span>
+        {/* The form is built when the dialog first opens, not for every module on the page. */}
+        {round > 0 ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+              <h2 className="text-[15.5px] font-semibold">{module ? "Edit module" : "Add module"}</h2>
+              <LanguageSwitch mode={mode} onChange={setMode} />
+            </div>
+            <div className="max-h-[65vh] space-y-5 overflow-y-auto p-5">
+              <SchemaForm key={round} fields={def.fields} data={data} onChange={setData} mode={mode} images={[]} errors={errors} />
+              <fieldset className="rounded-lg border border-line p-4">
+                <legend className="px-1 text-[14px] font-semibold">Access</legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor={`release-${fid}`} className="mb-1.5 block text-[13.5px] font-medium">
+                      Opens on (optional)
+                    </label>
+                    <input id={`release-${fid}`} type="date" value={access.releaseOn} onChange={(e) => setAccess((a) => ({ ...a, releaseOn: e.target.value }))} className={inputCls} />
+                    <p className="mt-1 text-[12.5px] text-fg-subtle">Students see the date and the lesson titles until then. Leave empty to open when published.</p>
+                  </div>
+                  <div>
+                    <label htmlFor={`price-${fid}`} className="mb-1.5 block text-[13.5px] font-medium">
+                      Price for this module (optional)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input id={`price-${fid}`} inputMode="decimal" value={access.price} onChange={(e) => setAccess((a) => ({ ...a, price: e.target.value.replace(/[^\d.,]/g, "") }))} className={cn(inputBase, "block px-3 py-2 text-[14.5px] w-32")} />
+                      <span className="text-[14px] text-fg-muted">{currency}</span>
+                    </div>
+                    <p className="mt-1 text-[12.5px] text-fg-subtle">Shown to students who do not have the module, beside Ask about access. No payment is taken on the website.</p>
+                  </div>
                 </div>
-                <p className="mt-1 text-[12.5px] text-fg-subtle">Shown to students who do not have the module, beside Ask about access. No payment is taken on the website.</p>
-              </div>
+                <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+                  <input type="checkbox" checked={access.free} onChange={(e) => setAccess((a) => ({ ...a, free: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[#0b6f80]" />
+                  <span>
+                    <span className="font-medium">Free for every enrolled student</span>
+                    <span className="block text-[12.5px] text-fg-subtle">Anyone enrolled in this course can open it, whatever modules they were given.</span>
+                  </span>
+                </label>
+              </fieldset>
+              {module ? (
+                <div>
+                  <label htmlFor={`slug-${module.id}`} className="mb-1.5 block text-[13.5px] font-medium">
+                    Web address in the portal
+                  </label>
+                  <input id={`slug-${module.id}`} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} className={inputCls} />
+                </div>
+              ) : null}
             </div>
-            <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13.5px]">
-              <input type="checkbox" checked={access.free} onChange={(e) => setAccess((a) => ({ ...a, free: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[#0b6f80]" />
-              <span>
-                <span className="font-medium">Free for every enrolled student</span>
-                <span className="block text-[12.5px] text-fg-subtle">Anyone enrolled in this course can open it, whatever modules they were given.</span>
-              </span>
-            </label>
-          </fieldset>
-          {module ? (
-            <div>
-              <label htmlFor={`slug-${module.id}`} className="mb-1.5 block text-[13.5px] font-medium">
-                Web address in the portal
-              </label>
-              <input id={`slug-${module.id}`} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} className={inputCls} />
-            </div>
-          ) : null}
-        </div>
-        <div className="flex justify-end gap-2 border-t border-line bg-paper/60 px-5 py-3">
-          <button type="button" className={btn("secondary")} onClick={() => ref.current?.close()}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={btn("primary")}
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const r = await saveModule(courseId, module?.id ?? null, JSON.stringify(data), slug, access);
-                if (!r.ok) {
-                  setErrors(r.fields ?? {});
-                  return toast("error", r.error);
+            <div className="flex justify-end gap-2 border-t border-line bg-paper/60 px-5 py-3">
+              <button type="button" className={btn("secondary")} onClick={() => ref.current?.close()}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={btn("primary")}
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await saveModule(courseId, module?.id ?? null, JSON.stringify(data), slug, access);
+                    if (!r.ok) {
+                      setErrors(r.fields ?? {});
+                      return toast("error", r.error);
+                    }
+                    setErrors({});
+                    ref.current?.close();
+                    toast("success", r.message ?? "Saved.");
+                    router.refresh();
+                  })
                 }
-                setErrors({});
-                ref.current?.close();
-                toast("success", r.message ?? "Saved.");
-                router.refresh();
-              })
-            }
-          >
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-            {module ? "Save module" : "Add module"}
-          </button>
-        </div>
+              >
+                {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                {module ? "Save module" : "Add module"}
+              </button>
+            </div>
+          </>
+        ) : null}
       </dialog>
     </>
   );

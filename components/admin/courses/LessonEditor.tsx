@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FileDown, Link2, Loader2, Lock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -63,7 +63,8 @@ export function LessonEditor({
   // Saved straight away: shows the new state at once, and the saved one after the refresh.
   const [preview, setPreview] = useSynced(lesson.preview);
   const stamp = useRef(lesson.updatedAt);
-  const check = validateSection(lessonDef, data, { dashes: false });
+  // Only when the content changes, not on every other state change (the language switch, saving).
+  const check = useMemo(() => validateSection(lessonDef, data, { dashes: false }), [data]);
 
   const call = (fn: () => Promise<ActionResult>) =>
     start(async () => {

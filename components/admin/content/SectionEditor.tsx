@@ -607,7 +607,10 @@ function IconBtn({ label, onClick, children, disabled, danger }: { label: string
 
 function ImagePicker({ ctx, selected, onChange, single }: { ctx: Ctx; selected: string[]; onChange: (ids: string[]) => void; single?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const byId = new Map(ctx.images.map((i) => [i.id, i]));
+  // The library grid exists only while the dialog is open: a section with many image fields
+  // used to keep a hidden copy of every library image for each field.
+  const [open, setOpen] = useState(false);
+  const byId = useMemo(() => new Map(ctx.images.map((i) => [i.id, i])), [ctx.images]);
   return (
     <div>
       <div className="flex flex-wrap gap-3">
@@ -639,13 +642,19 @@ function ImagePicker({ ctx, selected, onChange, single }: { ctx: Ctx; selected: 
           );
         })}
         {!single || !selected.length ? (
-          <button type="button" onClick={() => dialog.current?.showModal()} className="flex aspect-[4/3] w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-white text-[13px] text-fg-muted hover:border-ink hover:text-fg">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              dialog.current?.showModal();
+            }}
+            className="flex aspect-[4/3] w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-white text-[13px] text-fg-muted hover:border-ink hover:text-fg">
             <ImagePlus className="h-5 w-5" aria-hidden />
             {selected.length ? "Add image" : "Choose image"}
           </button>
         ) : null}
       </div>
-      <dialog ref={dialog} className="admin-dialog m-auto w-[min(56rem,calc(100vw-2rem))] rounded-xl border border-line bg-white p-0 text-fg shadow-lift" aria-label="Choose an image">
+      <dialog ref={dialog} onClose={() => setOpen(false)} className="admin-dialog m-auto w-[min(56rem,calc(100vw-2rem))] rounded-xl border border-line bg-white p-0 text-fg shadow-lift" aria-label="Choose an image">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-[15.5px] font-semibold">Choose an image</h2>
           <IconBtn label="Close" onClick={() => dialog.current?.close()}>
@@ -663,7 +672,7 @@ function ImagePicker({ ctx, selected, onChange, single }: { ctx: Ctx; selected: 
               ctx.addImage({ id: m.id, url: `/media/${m.storageKey}`, filename: m.filename, alt: "" });
             }}
           />
-          {ctx.images.length ? (
+          {!open ? null : ctx.images.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {ctx.images.map((img) => {
                 const on = selected.includes(img.id);

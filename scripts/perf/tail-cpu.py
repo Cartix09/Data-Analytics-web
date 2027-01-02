@@ -27,9 +27,13 @@ for line in sys.stdin:
             break
         buf = s[i:]
         req = (obj.get("event") or {}).get("request") or {}
+        u = urlparse(req.get("url", ""))
+        hdrs = {k.lower(): v for k, v in (req.get("headers") or {}).items()}
+        # Page loads and link prefetches (RSC) are counted apart.
+        kind = " (prefetch)" if "_rsc=" in u.query or "rsc" in hdrs else ""
         rows.append(
             {
-                "path": urlparse(req.get("url", "")).path,
+                "path": u.path + kind,
                 "outcome": obj.get("outcome"),
                 "cpu": obj.get("cpuTime"),
                 "wall": obj.get("wallTime"),

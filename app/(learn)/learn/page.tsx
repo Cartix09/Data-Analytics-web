@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { NotebookPen, PlayCircle } from "lucide-react";
 import { ContactLink } from "@/components/forms/FormStatus";
 import { getLocale } from "@/lib/i18n";
@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 import { fmt } from "@/lib/locale";
 import { authConfigured, currentUser, signInAvailable } from "@/lib/server/auth";
 import { lessonHref, portalCourses, recentLesson, resumeFor } from "@/lib/server/learning";
-import { quizSummaries, studentNotes, studyActivity } from "@/lib/server/learning-stats";
+import { quizSummaries, studentNoteCount, studyActivity } from "@/lib/server/learning-stats";
 import { longDate, percent, shortDate, studyTime } from "@/lib/learn-format";
 import { clock } from "@/lib/notes";
 import { LearnHeader } from "@/components/learn/LearnHeader";
@@ -63,12 +63,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
 
   /* -------- Signed in -------- */
   const courses = await portalCourses(user, locale);
-  const [recent, resumes, days, quizzes, notes] = await Promise.all([
-    recentLesson(user, courses),
-    Promise.all(courses.map((c) => resumeFor(user, c))),
+  const recent = recentLesson(courses);
+  const resumes = courses.map((c) => resumeFor(c));
+  const [days, quizzes, noteCount] = await Promise.all([
     studyActivity(user.id, 28),
     quizSummaries(user.id, courses),
-    studentNotes(user.id, courses),
+    studentNoteCount(user.id, courses),
   ]);
   const staff = courses.some((c) => c.staff);
   const week = days.slice(-7);
@@ -229,7 +229,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                   <NotebookPen className="h-6 w-6 shrink-0 text-accent-ink" aria-hidden />
                   <span>
                     <span className="block text-title-sm">{a.dashboard.notesTitle}</span>
-                    <span className="block text-[13.5px] text-fg-muted">{notes.length ? (notes.length === 1 ? a.dashboard.notesOne : fmt(a.dashboard.notesCount, { n: notes.length })) : a.dashboard.notesEmpty}</span>
+                    <span className="block text-[13.5px] text-fg-muted">{noteCount ? (noteCount === 1 ? a.dashboard.notesOne : fmt(a.dashboard.notesCount, { n: noteCount })) : a.dashboard.notesEmpty}</span>
                   </span>
                 </Link>
 

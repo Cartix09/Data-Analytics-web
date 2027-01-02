@@ -1,5 +1,5 @@
 import "server-only";
-import { all, first } from "./db";
+import { all, first, titleOnly } from "./db";
 import type { SessionUser } from "./auth";
 
 export interface CourseRow {
@@ -74,8 +74,9 @@ export const enTitle = (content: string) => {
 /** Courses this person may see in the admin panel. */
 export async function listCourses(user: SessionUser) {
   const scope = user.role === "instructor" ? `WHERE c.instructor_id = ?` : "";
-  return all<CourseRow & { modules: number; lessons: number; students: number; instructor: string | null }>(
-    `SELECT c.*,
+  // The list shows the title only: the course page content stays in the database.
+  return all<Pick<CourseRow, "id" | "slug" | "status" | "position" | "content" | "updated_at" | "created_at" | "instructor_id"> & { modules: number; lessons: number; students: number; instructor: string | null }>(
+    `SELECT c.id, c.slug, c.status, c.position, ${titleOnly("c.content")} AS content, c.updated_at, c.created_at, c.instructor_id,
        (SELECT COUNT(*) FROM course_modules m WHERE m.course_id = c.id AND m.status <> 'archived') AS modules,
        (SELECT COUNT(*) FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id = c.id AND l.status <> 'archived') AS lessons,
        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id AND e.status = 'active') AS students,
@@ -99,14 +100,25 @@ export async function curriculum(courseId: string) {
     `SELECT ${MODULE_COLS}, (SELECT COUNT(*) FROM enrollment_modules g WHERE g.module_id = m.id) AS grants FROM course_modules m WHERE m.course_id = ? ORDER BY m.position`,
     courseId
   );
+  // The list needs each lesson's title only: the written lesson (up to
+  // 30,000 characters in each language) stays in the database.
   const lessons = modules.length
     ? await all<LessonRow & { resources: number }>(
-        `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.content, l.updated_at, l.activity, l.preview, (SELECT COUNT(*) FROM lesson_resources r WHERE r.lesson_id = l.id) AS resources
+        `SELECT l.id, l.module_id, l.slug, l.position, l.type, l.status, l.minutes, l.video_media_id, l.video_url, l.video_provider, l.video_ref,
+                CASE WHEN json_valid(l.content) THEN json_object('title', json_extract(l.content, '$.title')) ELSE '{}' END AS content,
+                l.updated_at, l.activity, l.preview, (SELECT COUNT(*) FROM lesson_resources r WHERE r.lesson_id = l.id) AS resources
            FROM lessons l WHERE l.module_id IN (SELECT id FROM course_modules WHERE course_id = ?) ORDER BY l.position`,
         courseId
       )
     : [];
-  return modules.map((m) => ({ ...m, lessons: lessons.filter((l) => l.module_id === m.id) }));
+  const byModule = new Map<string, typeof lessons>();
+  for (const l of lessons) byModule.set(l.module_id, [...(byModule.get(l.module_id) ?? []), l]);
+  return modules.map((m) => ({ ...m, lessons: byModule.get(m.id) ?? [] }));
+}
+
+/** How many modules a course has, for the tab label (the curriculum loads on its own tab). */
+export async function moduleCount(courseId: string) {
+  return (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM course_modules WHERE course_id = ?`, courseId))?.n ?? 0;
 }
 
 export async function instructorOptions() {

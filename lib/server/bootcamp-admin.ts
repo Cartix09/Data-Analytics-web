@@ -1,5 +1,5 @@
 import "server-only";
-import { all, first } from "./db";
+import { all, first, likeParam } from "./db";
 import { enTitle, parseJson } from "./courses-admin";
 import { BOOTCAMP_SETTINGS } from "@/content/bootcamp/settings";
 import { BOOTCAMP_OFFER_KEY, BOOTCAMP_SECTIONS, BOOTCAMP_STATUS_KEY, BOOTCAMP_TEXT_SECTIONS } from "@/lib/cms/bootcamp-schema";
@@ -97,7 +97,7 @@ export async function listBootcampApplications(f: { stage?: string; intent?: str
     params.push(f.intent);
   }
   if (f.q) {
-    const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    const like = likeParam(f.q);
     where.push(`(e.name LIKE ? ESCAPE '\\' OR e.email LIKE ? ESCAPE '\\' OR e.ref LIKE ? ESCAPE '\\' OR COALESCE(a.phone, '') LIKE ? ESCAPE '\\')`);
     params.push(like, like, like, like);
   }

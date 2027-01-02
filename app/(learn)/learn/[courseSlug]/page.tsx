@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, PlayCircle } from "lucide-react";
 import { getLocale } from "@/lib/i18n";
@@ -27,7 +27,7 @@ export default async function PortalCoursePage({ params }: { params: Promise<{ c
   if (!course) notFound();
   const t = dict.learn;
   const a = t.app;
-  const resume = await resumeFor(user, course);
+  const resume = resumeFor(course);
   const left = course.lessonCount - course.completedCount;
   const done = course.lessonCount > 0 && left === 0;
   const started = course.lastActive !== null;

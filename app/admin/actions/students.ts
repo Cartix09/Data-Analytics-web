@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireCourse, requirePermission, revokeSessionsStmt, sendInvitation, type SessionUser } from "@/lib/server/auth";
-import { all, batch, bumpContentVersion, first, stmt, type SqlValue } from "@/lib/server/db";
+import { all, batch, bumpContentVersion, first, stmt, type SqlValue, titleOnly } from "@/lib/server/db";
 import { newId } from "@/lib/server/crypto";
 import { auditStmt } from "@/lib/server/audit";
 import { parseAmount } from "@/lib/money";
@@ -185,7 +185,7 @@ export async function deleteStudent(id: string, fd: FormData): Promise<ActionRes
 
 async function loadEnrollment(id: string) {
   const e = await first<{ id: string; user_id: string; course_id: string; status: string; full_access: number; payment_status: string; expires_on: string | null; course: string; email: string; name: string }>(
-    `SELECT e.id, e.user_id, e.course_id, e.status, e.full_access, e.payment_status, e.expires_on, c.content AS course, u.email, u.name FROM enrollments e JOIN courses c ON c.id = e.course_id JOIN users u ON u.id = e.user_id WHERE e.id = ?`,
+    `SELECT e.id, e.user_id, e.course_id, e.status, e.full_access, e.payment_status, e.expires_on, ${titleOnly("c.content")} AS course, u.email, u.name FROM enrollments e JOIN courses c ON c.id = e.course_id JOIN users u ON u.id = e.user_id WHERE e.id = ?`,
     id
   );
   if (!e) throw new ActionError("This enrollment no longer exists.");

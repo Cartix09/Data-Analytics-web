@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { requireStaffPage } from "@/lib/server/auth";
 import { can } from "@/lib/auth/roles";
-import { all } from "@/lib/server/db";
-import { likeParam } from "@/lib/server/students-admin";
+import { all, likeParam, titleOnly } from "@/lib/server/db";
 import { enTitle } from "@/lib/server/courses-admin";
 import { KIND_LABELS } from "@/lib/server/enquiries";
 import { SECTIONS } from "@/lib/cms/schema";
@@ -35,12 +34,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           )
         : [],
       can(r, "courses.view")
-        ? all<{ id: string; content: string; slug: string }>(`SELECT id, content, slug FROM courses WHERE (content LIKE ? ESCAPE '\\' OR slug LIKE ? ESCAPE '\\')${r === "instructor" ? ` AND instructor_id = ?` : ""} LIMIT 8`, like, like, ...(r === "instructor" ? [user.id] : []))
+        ? // The titles in both languages and the address, not the raw JSON (where "title" itself would match every course).
+          all<{ id: string; content: string; slug: string }>(
+            `SELECT id, ${titleOnly("content")} AS content, slug FROM courses
+              WHERE (json_extract(content, '$.title.en') LIKE ? ESCAPE '\\' OR json_extract(content, '$.title.az') LIKE ? ESCAPE '\\' OR slug LIKE ? ESCAPE '\\')${r === "instructor" ? ` AND instructor_id = ?` : ""} LIMIT 8`,
+            like, like, like, ...(r === "instructor" ? [user.id] : [])
+          )
         : [],
       can(r, "courses.view")
         ? all<{ id: string; content: string; course_id: string; course: string }>(
-            `SELECT l.id, l.content, m.course_id, c.content AS course FROM lessons l JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id WHERE json_extract(l.content, '$.title.en') LIKE ? ESCAPE '\\'${r === "instructor" ? ` AND c.instructor_id = ?` : ""} LIMIT 8`,
-            like, ...(r === "instructor" ? [user.id] : [])
+            `SELECT l.id, ${titleOnly("l.content")} AS content, m.course_id, ${titleOnly("c.content")} AS course FROM lessons l JOIN course_modules m ON m.id = l.module_id JOIN courses c ON c.id = m.course_id
+              WHERE (json_extract(l.content, '$.title.en') LIKE ? ESCAPE '\\' OR json_extract(l.content, '$.title.az') LIKE ? ESCAPE '\\')${r === "instructor" ? ` AND c.instructor_id = ?` : ""} LIMIT 8`,
+            like, like, ...(r === "instructor" ? [user.id] : [])
           )
         : [],
       can(r, "team.manage") ? all<{ id: string; name: string; email: string }>(`SELECT id, name, email FROM users WHERE role <> 'student' AND (name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\') LIMIT 5`, like, like) : [],

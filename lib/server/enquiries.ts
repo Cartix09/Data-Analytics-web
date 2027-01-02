@@ -1,5 +1,5 @@
 import "server-only";
-import { all, batch, first, run, stmt } from "./db";
+import { all, batch, first, run, stmt, likeParam } from "./db";
 import { newId } from "./crypto";
 import { inboxConfigured, sendEmail } from "@/lib/email";
 import { internalEmail, type Block, type Row } from "@/lib/email-templates";
@@ -222,7 +222,7 @@ export async function enquiryActivity(id: string) {
   );
 }
 
-export const countNewEnquiries = async () => (await first<{ n: number }>(`SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new' AND kind NOT IN ('application', 'waitlist')`))?.n ?? 0;
+export const NEW_ENQUIRIES_SQL = `SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new' AND kind NOT IN ('application', 'waitlist')`;
 
 export async function setNotifyPending(id: string) {
   await run(`UPDATE enquiries SET notify_status = 'pending' WHERE id = ?`, id);
@@ -252,7 +252,7 @@ export function enquiryQuery(f: { q?: string; status?: string; kind?: string; as
   if (f.assigned === "none") where.push(`e.assigned_to IS NULL`);
   else if (f.assigned) { where.push(`e.assigned_to = ?`); params.push(f.assigned); }
   if (f.q) {
-    const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    const like = likeParam(f.q);
     where.push(`(e.name LIKE ? ESCAPE '\\' OR e.email LIKE ? ESCAPE '\\' OR COALESCE(e.company, '') LIKE ? ESCAPE '\\' OR e.ref LIKE ? ESCAPE '\\' OR COALESCE(e.message, '') LIKE ? ESCAPE '\\')`);
     params.push(like, like, like, like, like);
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/DynamicLink";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { signOut } from "@/app/actions/portal";
 import { cn } from "@/lib/cn";
